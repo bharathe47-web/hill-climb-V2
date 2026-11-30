@@ -16,3 +16,7 @@ build/
 # OS specific files
 .DS_Store
 Thumbs.db
+
+# Local bug reports / screenshots & archives (never push)
+01bugs/
+*.zip

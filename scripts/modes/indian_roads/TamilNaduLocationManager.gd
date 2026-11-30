@@ -100,6 +100,37 @@ func get_zone_index(distance_m: float) -> int:
 func get_zone_config(index: int) -> Dictionary:
 	return ZONES[clampi(index, 0, ZONES.size() - 1)]
 
+## PERF (#3): non-blocking readiness check for a zone's sky/dist/mid textures. Polls finished
+## threaded loads and queues any missing ones; never blocks the main thread. The controller waits
+## for this before swapping zone visuals instead of forcing a synchronous load mid-drive.
+func is_zone_ready(index: int) -> bool:
+	var z := get_zone_config(index)
+	var ready := true
+	for key in ["sky", "dist", "mid"]:
+		var p: String = z[key]
+		if p == "" or _tex_cache.has(p):
+			continue
+		if _pending_paths.has(p):
+			var st := ResourceLoader.load_threaded_get_status(p)
+			if st == ResourceLoader.THREAD_LOAD_LOADED:
+				var tex := ResourceLoader.load_threaded_get(p) as Texture2D
+				_pending_paths.erase(p)
+				if tex:
+					_tex_cache[p] = tex
+					continue
+			elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				ready = false
+				continue
+			else:
+				# Failed/invalid: drop it so get_texture() can fall back to a direct load
+				_pending_paths.erase(p)
+				continue
+		elif ResourceLoader.exists(p):
+			if ResourceLoader.load_threaded_request(p, "Texture2D") == OK:
+				_pending_paths[p] = true
+				ready = false
+	return ready
+
 func get_texture(path: String) -> Texture2D:
 	if path == "":
 		return null
@@ -108,7 +139,9 @@ func get_texture(path: String) -> Texture2D:
 
 	if _pending_paths.has(path):
 		var status := ResourceLoader.load_threaded_get_status(path)
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
+		if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			# Last-resort path only (controller waits for is_zone_ready first). Reuse the in-flight
+			# threaded load rather than starting a second full synchronous load of the same file.
 			var loaded := ResourceLoader.load_threaded_get(path) as Texture2D
 			_pending_paths.erase(path)
 			if loaded:

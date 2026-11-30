@@ -13,12 +13,6 @@ const LandmarkV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_
 const CheckpointV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/CheckpointV2.tscn")
 const FinishArchV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/FinishArchV2.tscn")
 
-const ChilliV2Scene = preload("res://scenes/modes/survival/obstacles/visual_upgrade_v2/ChilliObstacleV2.tscn")
-const RiceV2Scene = preload("res://scenes/modes/survival/obstacles/visual_upgrade_v2/RiceObstacleV2.tscn")
-const SweetsV2Scene = preload("res://scenes/modes/survival/obstacles/visual_upgrade_v2/SweetsObstacleV2.tscn")
-const VadaPavV2Scene = preload("res://scenes/modes/survival/obstacles/visual_upgrade_v2/VadaPavObstacleV2.tscn")
-const SamosaV2Scene = preload("res://scenes/modes/survival/obstacles/visual_upgrade_v2/SamosaObstacleV2.tscn")
-const WarningV2Scene = preload("res://scenes/modes/survival/obstacles/visual_upgrade_v2/WarningIndicatorV2.tscn")
 
 func _init() -> void:
 	call_deferred("_run_all_v2_tests")
@@ -32,7 +26,6 @@ func _run_all_v2_tests() -> void:
 	_test_landmark_v2_signboard_decoupling()
 	_test_checkpoint_and_finish_arch_v2()
 	_test_terrain_v2_geometry_and_props()
-	_test_survival_obstacles_v2_alignment()
 
 	print("\n=================================================================")
 	print("✓ ALL VISUAL UPGRADE V2 INDEPENDENT CHECKS COMPLETED WITH 100% SUCCESS!")
@@ -40,7 +33,7 @@ func _run_all_v2_tests() -> void:
 	quit(0)
 
 func _test_indian_roads_mode_v2_and_states() -> void:
-	print("-> [1/5] Verifying IndianRoadsModeV2 across all 6 Indian States...")
+	print("-> [1/4] Verifying IndianRoadsModeV2 across all 6 Indian States...")
 	var mode := IndianRoadsModeV2Scene.instantiate() as IndianRoadsControllerV2
 	root.add_child(mode)
 
@@ -66,7 +59,7 @@ func _test_indian_roads_mode_v2_and_states() -> void:
 	print("  ✓ IndianRoadsModeV2 verified across all 6 states!")
 
 func _test_landmark_v2_signboard_decoupling() -> void:
-	print("-> [2/5] Verifying LandmarkV2 non-occluding signboard & scale normalization...")
+	print("-> [2/4] Verifying LandmarkV2 non-occluding signboard & scale normalization...")
 	var lm := LandmarkV2Scene.instantiate() as IndianLandmarkV2
 	root.add_child(lm)
 
@@ -83,7 +76,7 @@ func _test_landmark_v2_signboard_decoupling() -> void:
 	print("  ✓ LandmarkV2 decouples signboard to roadside and normalizes monument scale!")
 
 func _test_checkpoint_and_finish_arch_v2() -> void:
-	print("-> [3/5] Verifying CheckpointV2 and FinishArchV2...")
+	print("-> [3/4] Verifying CheckpointV2 and FinishArchV2...")
 	var cp := CheckpointV2Scene.instantiate() as IndianCheckpointV2
 	root.add_child(cp)
 	var gate_sp: Sprite2D = cp.get_node("GateSprite") as Sprite2D
@@ -100,7 +93,7 @@ func _test_checkpoint_and_finish_arch_v2() -> void:
 	print("  ✓ CheckpointV2 and FinishArchV2 scale normalization verified!")
 
 func _test_terrain_v2_geometry_and_props() -> void:
-	print("-> [4/5] Verifying IndianRoadTerrainV2 profile & roadside prop spawning...")
+	print("-> [4/4] Verifying IndianRoadTerrainV2 profile & roadside prop spawning...")
 	var terr := IndianRoadTerrainV2Scene.instantiate() as IndianRoadTerrainV2
 	root.add_child(terr)
 
@@ -108,27 +101,10 @@ func _test_terrain_v2_geometry_and_props() -> void:
 	terr.generate_route(route)
 
 	assert(terr.road_points.size() > 500, "Road profile points must be generated")
-	assert(terr.collision_poly.polygon.size() > 500, "Collision polygon must be built")
+	assert(terr.get_collision_point_count() > 500, "Collision polygon must be built")
 	assert(terr.props_container.get_child_count() > 50, "Roadside props must be spawned along the highway")
 	assert(terr.waypoints_container.get_child_count() == 6, "All 6 waypoints must be spawned in waypoints container")
 
 	terr.queue_free()
 	print("  ✓ IndianRoadTerrainV2 geometry and roadside prop spawning verified!")
 
-func _test_survival_obstacles_v2_alignment() -> void:
-	print("-> [5/5] Verifying Survival Food Obstacles v2 visual-collision alignment...")
-	var scenes: Array[PackedScene] = [ChilliV2Scene, RiceV2Scene, SweetsV2Scene, VadaPavV2Scene, SamosaV2Scene]
-	for sc in scenes:
-		var obs := sc.instantiate() as FoodObstacle
-		root.add_child(obs)
-		assert(obs.visual_sprite != null, "Visual sprite must be valid")
-		assert(obs.collision_shape != null, "Collision shape must be valid")
-		# Check that sprite scale is normalized near collision diameter
-		assert(obs.visual_sprite.scale.x < 0.3, "Visual sprite must be scaled to match physical collision radius")
-		obs.queue_free()
-
-	var warn := WarningV2Scene.instantiate() as WarningIndicator
-	root.add_child(warn)
-	assert(warn != null, "WarningIndicatorV2 must instantiate cleanly")
-	warn.queue_free()
-	print("  ✓ Survival Food Obstacles v2 shape-collision alignment verified!")

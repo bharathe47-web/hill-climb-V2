@@ -524,19 +524,52 @@ func _calculate_tamil_nadu_road_height(x: float) -> float:
 
 	return h
 
+## PERF: number of road points per collision chunk (40px step -> ~4000px per chunk).
+const COLLISION_CHUNK_POINTS := 100
+
 func _build_collision() -> void:
 	if not is_instance_valid(collision_poly) or road_points.is_empty():
 		return
 
-	var poly := PackedVector2Array()
-	# Top surface matches road_points exactly (wheels roll with pixel-perfect contact on road surface)
-	poly.append_array(road_points)
-	# Bottom closing polygon with generous containment margin
-	var last_x := road_points[road_points.size() - 1].x
-	var first_x := road_points[0].x
-	poly.append(Vector2(last_x, base_y + bottom_depth + 500.0))
-	poly.append(Vector2(first_x, base_y + bottom_depth + 500.0))
-	collision_poly.polygon = poly
+	# PERF: The road used to be ONE CollisionPolygon2D with 3000-4500 vertices. Godot's convex
+	# decomposition of a polygon that size is super-linear (0.25s-0.9s stall at route start).
+	# We now split the exact same solid into ~4000px CollisionPolygon2D chunks on the same
+	# StaticBody2D. Neighbouring chunks share their boundary road vertex, so the top surface the
+	# wheels touch is identical, point for point, to the old single polygon.
+	var static_body_node := collision_poly.get_parent()
+	for child in static_body_node.get_children():
+		if child != collision_poly and child is CollisionPolygon2D and String(child.name).begins_with("RoadCollisionChunk_"):
+			static_body_node.remove_child(child)
+			child.queue_free()
+	collision_poly.polygon = PackedVector2Array()
+
+	var bottom := base_y + bottom_depth + 500.0
+	var n := road_points.size()
+	if n < 2:
+		return
+	var i0 := 0
+	var chunk_idx := 0
+	while i0 < n - 1:
+		var i1 := mini(i0 + COLLISION_CHUNK_POINTS, n - 1)
+		var poly := road_points.slice(i0, i1 + 1)
+		poly.append(Vector2(road_points[i1].x, bottom))
+		poly.append(Vector2(road_points[i0].x, bottom))
+		var chunk := CollisionPolygon2D.new()
+		chunk.name = "RoadCollisionChunk_%03d" % chunk_idx
+		chunk.polygon = poly
+		static_body_node.add_child(chunk)
+		chunk_idx += 1
+		i0 = i1
+
+## Total number of vertices across all road collision chunks (diagnostics / tests).
+func get_collision_point_count() -> int:
+	var total := 0
+	if not is_instance_valid(collision_poly):
+		return 0
+	for child in collision_poly.get_parent().get_children():
+		if child is CollisionPolygon2D:
+			total += (child as CollisionPolygon2D).polygon.size()
+	return total
 
 func _spawn_waypoints() -> void:
 	if active_route == null or not is_instance_valid(waypoints_container):

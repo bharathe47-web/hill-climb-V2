@@ -38,6 +38,8 @@ var game_ref: Node = null
 var is_restart_in_progress: bool = false
 
 func _ready() -> void:
+	# PERF (#4): lets pickups find the manager via an O(1) group lookup instead of a full-tree find_child
+	add_to_group(&"game_manager")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_input_actions()
 	best_distance = SaveManager.get_best_distance()

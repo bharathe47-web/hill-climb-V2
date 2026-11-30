@@ -18,6 +18,31 @@ const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/m
 
 @onready var music_player: AudioStreamPlayer = get_node_or_null("MusicPlayer")
 
+# PERF (#5): physics interpolation, scoped to Indian Roads only. The camera and vehicle move in
+# the 60Hz physics step; without interpolation any uneven frame (a dropped/late frame) shows the
+# world in steps = judder. With it, Godot renders the in-between positions. It is switched on
+# when this mode enters the tree and restored on exit, so other modes are unaffected.
+var _prev_physics_interpolation: bool = false
+
+func _enter_tree() -> void:
+	_prev_physics_interpolation = get_tree().physics_interpolation
+	get_tree().physics_interpolation = true
+
+func _exit_tree() -> void:
+	get_tree().physics_interpolation = _prev_physics_interpolation
+
+func _setup_camera() -> void:
+	super._setup_camera()
+	# Camera was teleported onto the vehicle: don't interpolate from its old position
+	if is_instance_valid(follow_camera):
+		follow_camera.reset_physics_interpolation()
+
+func _on_vehicle_crashed() -> void:
+	super._on_vehicle_crashed()
+	# Vehicle was teleported upright onto the road: snap the render, no slide from the crash spot
+	if is_instance_valid(active_vehicle):
+		active_vehicle.reset_physics_interpolation()
+
 func _ready() -> void:
 	_setup_audio()
 	super._ready()
@@ -304,8 +329,159 @@ func _process(delta: float) -> void:
 	_update_rajasthan_environment_zones()
 	_update_telangana_environment_zones()
 	_update_tamil_nadu_environment_zones()
+	_layout_background_to_road(delta)
+
+# BACKGROUND FIX: road-anchored distant / midground layout (all 6 states, every zone)
+# The parallax art used to be pinned to fixed screen heights (595 / 610 - h/2) that were designed
+# for a 0.9 camera zoom; the camera actually runs at 1.2+ (and zooms further with speed), and the
+# layers never move vertically. The art therefore sat mostly BELOW where the road/land starts on
+# screen and was hidden by the opaque ground. Now, every frame, each layer is placed so its solid
+# art begins a fixed height above the road as it actually appears on screen, at any zoom, on any
+# climb/bridge. A solid "skirt" in the image's own bottom colour extends below each image so lifting
+# the art can never open a sky-coloured gap above the land.
+
+## Screen-height fractions of solid art shown above the road (720px screen -> ~170px / ~95px)
+const BG_DIST_RISE_FRAC := 0.236
+const BG_MID_RISE_FRAC := 0.132
+## How fast the road "horizon" follows terrain height changes (per second); filters speed bumps
+const BG_HORIZON_FOLLOW := 6.0
+const BG_SKIRT_NAME := "BgSkirt"
+
+var _bg_horizon_world_y: float = INF
+static var _bg_art_info_cache: Dictionary = {}
+
+func _layout_background_to_road(delta: float) -> void:
+	if not is_instance_valid(parallax_bg) or not parallax_bg.visible:
+		return
+	if not is_instance_valid(follow_camera) or not is_instance_valid(active_terrain) or not active_terrain.has_method("get_height_at"):
+		return
+	var vp_rect := get_viewport().get_visible_rect()
+	var screen_h := vp_rect.size.y
+	var cam_xf := follow_camera.get_canvas_transform()
+	var inv := cam_xf.affine_inverse()
+	# Average road height across the visible width = where the land starts on screen
+	var left_x: float = (inv * Vector2(0.0, 0.0)).x
+	var right_x: float = (inv * Vector2(vp_rect.size.x, 0.0)).x
+	var sum := 0.0
+	for i in 5:
+		sum += float(active_terrain.get_height_at(lerpf(left_x, right_x, (float(i) + 0.5) / 5.0)))
+	var target_y := sum / 5.0
+	if _bg_horizon_world_y == INF or absf(target_y - _bg_horizon_world_y) > 400.0:
+		_bg_horizon_world_y = target_y
+	else:
+		_bg_horizon_world_y = lerpf(_bg_horizon_world_y, target_y, clampf(BG_HORIZON_FOLLOW * delta, 0.0, 1.0))
+	var center_x: float = (inv * (vp_rect.size * 0.5)).x
+	var road_screen_y: float = (cam_xf * Vector2(center_x, _bg_horizon_world_y)).y
+	road_screen_y = clampf(road_screen_y, screen_h * 0.35, screen_h * 0.95)
+
+	_place_bg_sprite(parallax_plains_sprite, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+	var mid_layer: Node = parallax_bg.get_node_or_null("MidgroundLayer")
+	if is_instance_valid(mid_layer):
+		_place_bg_sprite(mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D, road_screen_y - screen_h * BG_MID_RISE_FRAC)
+
+## Moves a parallax sprite vertically so its solid art starts at art_top_screen_y (screen px).
+func _place_bg_sprite(spr: Sprite2D, art_top_screen_y: float) -> void:
+	if not is_instance_valid(spr) or spr.texture == null or not spr.visible:
+		return
+	var info := _bg_art_info(spr.texture)
+	var parent_ci := spr.get_parent() as CanvasItem
+	if parent_ci == null:
+		return
+	var pxf := parent_ci.get_global_transform_with_canvas()
+	var sy := pxf.get_scale().y
+	if absf(sy) < 0.0001:
+		return
+	# Local y (in the layer) that maps to the requested screen y
+	var local_art_top := (art_top_screen_y - pxf.origin.y) / sy
+	var tex_h := float(spr.texture.get_height())
+	var spr_scale_y := spr.scale.y
+	var top_edge_offset := (-tex_h * 0.5) if spr.centered else 0.0
+	spr.position.y = local_art_top - (top_edge_offset + float(info["solid_top"])) * spr_scale_y
+	_ensure_bg_skirt(spr, info)
+
+## Solid colour block under the image, so the art can be lifted without a gap above the land.
+func _ensure_bg_skirt(spr: Sprite2D, info: Dictionary) -> void:
+	var skirt := spr.get_node_or_null(BG_SKIRT_NAME) as Polygon2D
+	if skirt == null:
+		skirt = Polygon2D.new()
+		skirt.name = BG_SKIRT_NAME
+		skirt.show_behind_parent = true
+		spr.add_child(skirt)
+	if skirt.has_meta("tex") and skirt.get_meta("tex") == spr.texture:
+		return
+	skirt.set_meta("tex", spr.texture)
+	var w := float(spr.texture.get_width())
+	var h := float(spr.texture.get_height())
+	var x0 := -w * 0.5 if spr.centered else 0.0
+	var bottom := h * 0.5 if spr.centered else h
+	# 1px overlap into the image bottom (drawn behind it) so there is never a hairline seam
+	skirt.polygon = PackedVector2Array([
+		Vector2(x0, bottom - 1.0), Vector2(x0 + w, bottom - 1.0),
+		Vector2(x0 + w, bottom + 1600.0), Vector2(x0, bottom + 1600.0)])
+	skirt.color = info["bottom_color"]
+	skirt.visible = info["bottom_opaque"]
+
+## Where the image's solid art begins (first row >30% opaque) and its bottom colour, measured on
+## a small downscaled copy (cheap, ~1ms) and cached per texture for the whole session.
+func _bg_art_info(tex: Texture2D) -> Dictionary:
+	if _bg_art_info_cache.has(tex):
+		return _bg_art_info_cache[tex]
+	var info := {"solid_top": 0, "bottom_color": Color(0, 0, 0, 0), "bottom_opaque": false}
+	var img := tex.get_image()
+	if img != null and not img.is_empty():
+		img = img.duplicate()
+		if img.is_compressed():
+			img.decompress()
+		var sw := 160
+		var sh := maxi(8, int(round(float(img.get_height()) * float(sw) / float(img.get_width()))))
+		img.resize(sw, sh, Image.INTERPOLATE_BILINEAR)
+		var row_scale := float(tex.get_height()) / float(sh)
+		for y in sh:
+			var n := 0
+			for x in sw:
+				if img.get_pixel(x, y).a > 0.1:
+					n += 1
+			if n > int(sw * 0.3):
+				info["solid_top"] = int(floor(float(y) * row_scale))
+				break
+		var acc := Color(0, 0, 0, 0)
+		var cnt := 0
+		for x in sw:
+			var c := img.get_pixel(x, sh - 1)
+			if c.a > 0.5:
+				acc += c
+				cnt += 1
+		if cnt > int(sw * 0.6):
+			acc /= float(cnt)
+			acc.a = 1.0
+			info["bottom_color"] = acc
+			info["bottom_opaque"] = true
+	_bg_art_info_cache[tex] = info
+	return info
 
 var _tn_env_zone: String = ""
+
+# PERF (#3): zone-change texture gate. Waits (without blocking) for the background thread to
+# finish loading the next zone's sky/distant/midground art, so crossing a zone boundary never
+# forces a synchronous disk load + decode on the main thread. After ZONE_TEXTURE_MAX_WAIT_MS it
+# proceeds anyway (finishing the in-flight load) so visuals can never get stuck on the old zone.
+const ZONE_TEXTURE_MAX_WAIT_MS := 1500
+var _zone_wait_key: String = ""
+var _zone_wait_start_ms: int = 0
+
+func _zone_textures_ready(mgr: RefCounted, zone_idx: int, key: String) -> bool:
+	if mgr.is_zone_ready(zone_idx):
+		_zone_wait_key = ""
+		return true
+	var now := Time.get_ticks_msec()
+	if _zone_wait_key != key:
+		_zone_wait_key = key
+		_zone_wait_start_ms = now
+		return false
+	if now - _zone_wait_start_ms >= ZONE_TEXTURE_MAX_WAIT_MS:
+		_zone_wait_key = ""
+		return true
+	return false
 
 func _update_tamil_nadu_environment_zones() -> void:
 	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "tamil_nadu" or not is_instance_valid(parallax_bg):
@@ -315,6 +491,9 @@ func _update_tamil_nadu_environment_zones() -> void:
 	var cfg := _tn_loc_mgr.get_zone_config(zone_idx)
 	var zone: String = cfg["id"]
 	if zone == _tn_env_zone:
+		return
+	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
+	if not _zone_textures_ready(_tn_loc_mgr, zone_idx, "tamil_nadu:" + zone):
 		return
 	_tn_env_zone = zone
 
@@ -456,6 +635,9 @@ func _update_kerala_environment_zones() -> void:
 
 	if zone == _kerala_env_zone:
 		return
+	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
+	if not _zone_textures_ready(_kerala_loc_mgr, zone_idx, "kerala:" + zone):
+		return
 	_kerala_env_zone = zone
 
 	var sky_path: String = cfg["sky"]
@@ -547,6 +729,9 @@ func _update_rajasthan_environment_zones() -> void:
 	var zone: String = cfg["id"]
 	if zone == _rj_env_zone:
 		return
+	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
+	if not _zone_textures_ready(_rj_loc_mgr, zone_idx, "rajasthan:" + zone):
+		return
 	_rj_env_zone = zone
 
 	if is_instance_valid(hud):
@@ -572,6 +757,9 @@ func _update_telangana_environment_zones() -> void:
 	var cfg := _tg_loc_mgr.get_zone_config(zone_idx)
 	var zone: String = cfg["id"]
 	if zone == _tg_env_zone:
+		return
+	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
+	if not _zone_textures_ready(_tg_loc_mgr, zone_idx, "telangana:" + zone):
 		return
 	_tg_env_zone = zone
 

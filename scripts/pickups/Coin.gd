@@ -57,6 +57,9 @@ func _ready() -> void:
 			coin_animated_sprite.play(&"default")
 	if is_instance_valid(visual):
 		_initial_visual_y = visual.position.y
+		# #5: bob animation runs in _process (every frame), so render it as-is rather than
+		# physics-interpolated (which would lag it by a tick). No effect when interpolation is off.
+		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if is_instance_valid(popup_label):
 		popup_label.visible = false
 	if is_instance_valid(sparkle_particles):
@@ -103,7 +106,9 @@ func _collect() -> void:
 	collected.emit(coin_value)
 	
 	# Inform GameManager if in tree
-	var gm = get_tree().root.find_child("GameManager", true, false)
+	# PERF (#4): group lookup instead of get_tree().root.find_child("GameManager", true, false),
+	# which walked every node in the scene (thousands in Indian Roads) on every single coin.
+	var gm = get_tree().get_first_node_in_group(&"game_manager")
 	if is_instance_valid(gm) and gm.has_method("add_coins"):
 		gm.add_coins(coin_value)
 	
