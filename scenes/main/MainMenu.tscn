@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3 uid="uid://main_menu_scene_001"]
+[gd_scene load_steps=33 format=3 uid="uid://main_menu_scene_001"]
 
 [ext_resource type="Script" path="res://scripts/core/MainMenuController.gd" id="1_controller"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="4_font_future"]
@@ -25,6 +25,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/navigation/timber_frame_left.png" id="35_frame_l"]
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/navigation/timber_frame_right.png" id="36_frame_r"]
 [ext_resource type="Script" path="res://scripts/ui/home/HomeSignChains.gd" id="39_sign_chains"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/interface_menu_music.mp3" id="40_menu_music"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_crossbar_l"]
 atlas = ExtResource("35_frame_l")
@@ -94,6 +95,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_controller")
+
+[node name="MenuMusicPlayer" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("40_menu_music")
+bus = &"Music"
+autoplay = false
 
 [node name="SkyBackdrop" type="TextureRect" parent="."]
 layout_mode = 1

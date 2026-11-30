@@ -36,6 +36,7 @@ const QUIT_MARGIN_TOP := 56.0
 @onready var quit_no_button: Button = %QuitNoButton
 @onready var difficulty_layer: Control = %DifficultyLayer
 @onready var difficulty_menu: Control = %SurvivalDifficultyMenu
+@onready var menu_music_player: AudioStreamPlayer = get_node_or_null("MenuMusicPlayer")
 
 # Idle parallax drift on the home screen's sky layers, so the scene feels alive while the
 # player reads the signboards rather than sitting perfectly static.
@@ -54,6 +55,10 @@ func _ready() -> void:
 		_distant_mountains = stage.get_node_or_null("DistantMountains")
 		_hills_forest = stage.get_node_or_null("MidgroundHillsForest")
 	_parallax_time = randf() * TAU
+	if is_instance_valid(menu_music_player):
+		if not menu_music_player.finished.is_connected(_on_menu_music_finished):
+			menu_music_player.finished.connect(_on_menu_music_finished)
+		menu_music_player.play()
 
 func _process(delta: float) -> void:
 	_parallax_time += delta
@@ -132,6 +137,10 @@ func _on_quit_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	settings_requested.emit()
+
+func _on_menu_music_finished() -> void:
+	if is_instance_valid(menu_music_player):
+		menu_music_player.play()
 
 func _close_quit_dialog() -> void:
 	quit_dialog.visible = false
