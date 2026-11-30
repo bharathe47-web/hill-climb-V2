@@ -105,13 +105,17 @@ func _run_tests() -> void:
 	veh.global_rotation = deg_to_rad(180.0)
 	controller._check_vehicle_rollover(0.6)
 	assert(controller.current_state == controller.RunState.PLAYING, "Still within grace duration (0.6s / 1.0s)")
+	var lives_before: int = controller.current_lives
 	controller._check_vehicle_rollover(0.5) # Total 1.1s
-	
-	assert(controller.current_state == controller.RunState.FINISHED, "Sustained inversion must trigger FINISHED state")
-	assert(controller.game_over_panel.visible == true, "Game Over panel must be displayed")
-	var reason_lbl: Label = controller.game_over_panel.find_child("ReasonLabel", true, false)
-	assert(reason_lbl != null and "OVERTURNED" in reason_lbl.text, "Reason must indicate vehicle overturned")
-	print("  ✓ Sustained rollover triggered existing Game Over with reason: ", reason_lbl.text)
+
+	# Overturn rule: costs ONE life and sets the car back upright; the run continues
+	# (game over / extra-life ad only when that was the last life).
+	assert(controller.current_state == controller.RunState.PLAYING, "Sustained inversion with lives left must keep the run PLAYING")
+	assert(controller.current_lives == lives_before - 1, "Sustained inversion must cost exactly one life")
+	assert(controller.game_over_panel.visible == false, "No Game Over while lives remain")
+	assert(absf(wrapf(veh.global_rotation, -PI, PI)) < 0.6, "Vehicle must be set back upright")
+	assert(controller._rollover_timer == 0.0, "Rollover timer resets after recovery")
+	print("  ✓ Sustained rollover cost one life (%d -> %d) and the car was set upright" % [lives_before, controller.current_lives])
 
 	# =========================================================================
 	# TEST C: Interaction Between Pause & Rollover
@@ -140,9 +144,11 @@ func _run_tests() -> void:
 	controller.pause_run(false)
 	assert(controller.current_state == controller.RunState.PLAYING, "Resumed")
 	# Now finish the rollover
+	var lives_pre: int = controller.current_lives
 	controller._check_vehicle_rollover(0.6) # 0.5 + 0.6 = 1.1s > 1.0s grace
-	assert(controller.current_state == controller.RunState.FINISHED, "Game Over triggers after resumption")
-	print("  ✓ Rollover timer froze while paused and finished correctly after resume!")
+	assert(controller.current_lives == lives_pre - 1, "Overturn completes after resumption and costs one life")
+	assert(controller.current_state == controller.RunState.PLAYING, "Run continues with lives remaining")
+	print("  ✓ Rollover timer froze while paused and completed correctly after resume!")
 
 	# =========================================================================
 	# TEST D: PauseMenu Retry & Main Menu Navigation

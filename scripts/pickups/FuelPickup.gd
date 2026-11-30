@@ -59,6 +59,9 @@ func _ready() -> void:
 			fuel_animated_sprite.play(&"default")
 	if is_instance_valid(visual):
 		_initial_visual_y = visual.position.y
+		# #5: bob animation runs in _process (every frame), so render it as-is rather than
+		# physics-interpolated (which would lag it by a tick). No effect when interpolation is off.
+		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if is_instance_valid(popup_label):
 		popup_label.visible = false
 	if is_instance_valid(vapor_particles):

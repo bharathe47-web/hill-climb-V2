@@ -594,9 +594,44 @@ func _check_vehicle_rollover(delta: float) -> void:
 	if angle_deg >= rollover_threshold_degrees:
 		_rollover_timer += delta
 		if _rollover_timer >= rollover_grace_duration:
-			finish_run("VEHICLE OVERTURNED")
+			# FIX (issue 3): an overturn costs ONE life and the car is set back upright, on every
+			# difficulty. Previously this called finish_run(), ending the whole run instantly
+			# (no life deducted, no extra-life ad offer).
+			_rollover_timer = 0.0
+			_lose_life_and_recover("rollover")
 	else:
 		_rollover_timer = 0.0
+
+## FIX (issues 1-3): one place for "the vehicle crashed / overturned".
+## Deducts a life (debounced), then either puts the car back upright and drivable, or - if that
+## was the last life - goes through the normal extra-life ad offer (all difficulties).
+func _lose_life_and_recover(reason: String) -> void:
+	if current_state != RunState.PLAYING:
+		return
+	register_obstacle_hit(reason)
+	# Still racing (lives left, or the hit was inside the debounce window): the car must never be
+	# left dead. If lives ran out, register_obstacle_hit() already paused for the ad offer.
+	if current_state == RunState.PLAYING:
+		_recover_vehicle_upright()
+
+## Places the vehicle upright on the road at its current x and re-enables driving.
+func _recover_vehicle_upright() -> void:
+	if not is_instance_valid(vehicle):
+		return
+	var x: float = vehicle.global_position.x
+	var pos := Vector2(x, get_terrain_surface_y(x) - 38.0)
+	if vehicle.has_method("recover_vehicle"):
+		vehicle.recover_vehicle(pos)
+	elif vehicle.has_method("reset_vehicle"):
+		vehicle.reset_vehicle(pos)
+	else:
+		vehicle.global_position = pos
+		vehicle.rotation = 0.0
+		if vehicle is RigidBody2D:
+			vehicle.linear_velocity = Vector2.ZERO
+			vehicle.angular_velocity = 0.0
+	unlock_vehicle()
+	_rollover_timer = 0.0
 
 ## Computes safe sky spawn Y above the camera viewport in world coordinates
 func get_sky_spawn_y(target_x: float) -> float:
@@ -884,14 +919,21 @@ func _on_reward_result_received(result: Dictionary) -> void:
 			ad_offer_panel.visible = false
 		_update_heart_display()
 		lives_changed.emit(current_lives, max_lives)
-		unlock_vehicle()
+		# FIX: continue with the car upright and drivable (it may have died upside down / crashed)
+		_recover_vehicle_upright()
+		# Short grace period so the revived car isn't instantly hit again
+		is_invulnerable = true
+		_invulnerability_timer = maxf(invulnerability_duration, 1.5)
 	else:
 		if is_instance_valid(ad_offer_panel):
 			ad_offer_panel.visible = false
 		finish_run("EXTRA LIFE SKIPPED OR FAILED")
 
 func _on_vehicle_crashed() -> void:
-	register_obstacle_hit("crash")
+	# FIX (issue 2): the vehicle's roof crash detector switches the car off (is_active = false).
+	# Previously Survival only deducted a life and never switched it back on, so the car stopped
+	# dead mid-race (and inside the 0.8s debounce window it died without even losing a life).
+	_lose_life_and_recover("crash")
 
 func finish_run(reason: String = "GAME OVER") -> void:
 	_run_generation += 1
