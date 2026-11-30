@@ -14,6 +14,8 @@ const TelanganaLocationManager = preload("res://scripts/modes/indian_roads/Telan
 const TelanganaTerrainHelper = preload("res://scripts/modes/indian_roads/TelanganaTerrainHelper.gd")
 const TamilNaduLocationManager = preload("res://scripts/modes/indian_roads/TamilNaduLocationManager.gd")
 const TamilNaduTerrainHelper = preload("res://scripts/modes/indian_roads/TamilNaduTerrainHelper.gd")
+const GujaratLocationManager = preload("res://scripts/modes/indian_roads/GujaratLocationManager.gd")
+const GujaratTerrainHelper = preload("res://scripts/modes/indian_roads/GujaratTerrainHelper.gd")
 
 func _setup_terrain() -> void:
 	if not is_instance_valid(terrain_slot):
@@ -52,6 +54,10 @@ var _tn_loc_mgr: TamilNaduLocationManager = TamilNaduLocationManager.new()
 # so _update_goa_environment_zones() never calls synchronous load() during gameplay.
 var _goa_tex_cache: Dictionary = {}
 
+var _gj_env_zone: String = ""
+var _gj_announced_zones: Dictionary = {}
+var _gj_loc_mgr: GujaratLocationManager = GujaratLocationManager.new()
+
 func _setup_parallax_textures() -> void:
 	if active_route == null or not is_instance_valid(parallax_bg):
 		return
@@ -70,6 +76,8 @@ func _setup_parallax_textures() -> void:
 	_tg_announced_zones.clear()
 	_tn_env_zone = ""
 	_tn_announced_zones.clear()
+	_gj_env_zone = ""
+	_gj_announced_zones.clear()
 
 	match state_id:
 		"tamil_nadu":
@@ -123,10 +131,14 @@ func _setup_parallax_textures() -> void:
 			_rj_env_zone = r_cfg["id"]
 			_rj_announced_zones[_rj_env_zone] = true
 		"gujarat":
-			sky_path = "res://assets/indian_locations/gujarat/backgrounds/sky/gujarat_sky_pale_azure.png"
-			bg_path = "res://assets/indian_locations/gujarat/backgrounds/distant_landscape/gujarat_great_rann_white_salt.png"
-			mid_path = "res://assets/indian_locations/gujarat/backgrounds/distant_landscape/gujarat_saurashtra_savanna_midground.png"
-			cloud_path = "res://assets/indian_locations/common/clouds/cloud_stratus_horizon.png"
+			_gj_loc_mgr.reset(0.0)
+			var gj_cfg := _gj_loc_mgr.get_zone_config(0)
+			sky_path = gj_cfg["sky"]
+			bg_path  = gj_cfg["dist"]
+			mid_path = gj_cfg["mid"]
+			cloud_path = ""
+			_gj_env_zone = gj_cfg["id"]
+			_gj_announced_zones[_gj_env_zone] = true
 		"telangana":
 			_tg_loc_mgr.reset(0.0)
 			var t_cfg := _tg_loc_mgr.get_zone_config(0)
@@ -140,7 +152,7 @@ func _setup_parallax_textures() -> void:
 			sky_path = active_route.sky_texture_path
 			bg_path = active_route.parallax_bg_path
 
-	var is_scenic_v3 := (state_id in ["goa", "kerala", "rajasthan", "telangana", "tamil_nadu"])
+	var is_scenic_v3 := (state_id in ["goa", "kerala", "rajasthan", "telangana", "tamil_nadu", "gujarat"])
 
 	# 1. Sky Plane (motion_scale 0.01 for Goa/Kerala, 0.02 for others, centered at w * 0.5, h * 0.5)
 	var sky_layer: ParallaxLayer = parallax_bg.get_node_or_null("SkyLayer")
@@ -205,6 +217,10 @@ func _setup_ui() -> void:
 				hud.show_announcement_toast("ROUTE STARTED: HYDERABAD", "Old Hyderabad • Charminar to Golconda Fort")
 		elif active_route.state_id == "tamil_nadu" and hud.has_method("set_section_badge"):
 			hud.set_section_badge("1. Kanyakumari Coast")
+		elif active_route.state_id == "gujarat" and hud.has_method("set_section_badge"):
+			hud.set_section_badge("1. AHMEDABAD • SABARMATI")
+			if hud.has_method("show_announcement_toast"):
+				hud.show_announcement_toast("ROUTE STARTED: GUJARAT", "Ahmedabad • Sabarmati Riverfront")
 		elif hud.has_method("set_section_badge"):
 			hud.set_section_badge("")
 
@@ -232,11 +248,16 @@ func _process(delta: float) -> void:
 		_tn_loc_mgr.update_streaming(session_distance_m)
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			TamilNaduTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
+	elif active_route != null and active_route.state_id == "gujarat":
+		_gj_loc_mgr.update_streaming(session_distance_m)
+		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
+			GujaratTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
 	_update_goa_environment_zones()
 	_update_kerala_environment_zones()
 	_update_rajasthan_environment_zones()
 	_update_telangana_environment_zones()
 	_update_tamil_nadu_environment_zones()
+	_update_gujarat_environment_zones()
 
 var _tn_env_zone: String = ""
 
@@ -264,6 +285,32 @@ func _update_tamil_nadu_environment_zones() -> void:
 		_tn_loc_mgr.get_texture(cfg["dist"]),
 		cfg["mid"],
 		"tamil_nadu"
+	)
+
+func _update_gujarat_environment_zones() -> void:
+	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "gujarat" or not is_instance_valid(parallax_bg):
+		return
+
+	var zone_idx := _gj_loc_mgr.get_zone_index(session_distance_m)
+	var cfg := _gj_loc_mgr.get_zone_config(zone_idx)
+	var zone: String = cfg["id"]
+	if zone == _gj_env_zone:
+		return
+	_gj_env_zone = zone
+
+	if is_instance_valid(hud):
+		if hud.has_method("set_section_badge"):
+			hud.set_section_badge(cfg["badge"])
+		if not _gj_announced_zones.has(zone):
+			_gj_announced_zones[zone] = true
+			if hud.has_method("show_announcement_toast"):
+				hud.show_announcement_toast(cfg["title"], cfg["sub"])
+
+	_apply_v3_zone_visuals(
+		_gj_loc_mgr.get_texture(cfg["sky"]),
+		_gj_loc_mgr.get_texture(cfg["dist"]),
+		cfg["mid"],
+		"gujarat"
 	)
 
 func _update_goa_environment_zones() -> void:
@@ -609,7 +656,7 @@ func _setup_clouds_layer(cloud_path: String) -> void:
 			parallax_bg.add_child(cloud_layer)
 			parallax_bg.move_child(cloud_layer, 1)
 
-		var is_scenic_v3 := (active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan", "telangana", "tamil_nadu"])
+		var is_scenic_v3 := (active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan", "telangana", "tamil_nadu", "gujarat"])
 		cloud_layer.motion_scale = Vector2(0.05, 0) if is_scenic_v3 else Vector2(0.06, 0)
 		cloud_layer.motion_mirroring = Vector2(w, 0)
 		var spr: Sprite2D = cloud_layer.get_node_or_null("CloudsSprite")
@@ -630,16 +677,17 @@ func _setup_midground_layer(mid_path: String) -> void:
 	if not is_instance_valid(parallax_bg):
 		return
 
-	var is_scenic_v3 := (active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan", "telangana", "tamil_nadu"])
+	var is_scenic_v3 := (active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan", "telangana", "tamil_nadu", "gujarat"])
 	var is_kerala := (active_route != null and active_route.state_id == "kerala")
 	var is_rajasthan := (active_route != null and active_route.state_id == "rajasthan")
 	var is_telangana := (active_route != null and active_route.state_id == "telangana")
 	var is_tamil_nadu := (active_route != null and active_route.state_id == "tamil_nadu")
+	var is_gujarat := (active_route != null and active_route.state_id == "gujarat")
 	var mid_layer: ParallaxLayer = parallax_bg.get_node_or_null("MidgroundLayer")
 	if mid_path != "" and ResourceLoader.exists(mid_path):
 		# PERF: use state-specific preloaded cache; Goa uses _goa_tex_cache to avoid sync load()
 		var is_goa := (active_route != null and active_route.state_id == "goa")
-		var tex: Texture2D = _kerala_loc_mgr.get_texture(mid_path) if is_kerala else (_rj_loc_mgr.get_texture(mid_path) if is_rajasthan else (_tg_loc_mgr.get_texture(mid_path) if is_telangana else (_tn_loc_mgr.get_texture(mid_path) if is_tamil_nadu else (_goa_tex_cache.get(mid_path, null) if is_goa else null))))
+		var tex: Texture2D = _kerala_loc_mgr.get_texture(mid_path) if is_kerala else (_rj_loc_mgr.get_texture(mid_path) if is_rajasthan else (_tg_loc_mgr.get_texture(mid_path) if is_telangana else (_tn_loc_mgr.get_texture(mid_path) if is_tamil_nadu else (_gj_loc_mgr.get_texture(mid_path) if is_gujarat else (_goa_tex_cache.get(mid_path, null) if is_goa else null)))))
 		if tex == null:
 			tex = load(mid_path) as Texture2D
 		var w: float = float(tex.get_width())

@@ -16,6 +16,7 @@ const KeralaTerrainHelper = preload("res://scripts/modes/indian_roads/KeralaTerr
 const RajasthanTerrainHelper = preload("res://scripts/modes/indian_roads/RajasthanTerrainHelper.gd")
 const TelanganaTerrainHelper = preload("res://scripts/modes/indian_roads/TelanganaTerrainHelper.gd")
 const TamilNaduTerrainHelper = preload("res://scripts/modes/indian_roads/TamilNaduTerrainHelper.gd")
+const GujaratTerrainHelper = preload("res://scripts/modes/indian_roads/GujaratTerrainHelper.gd")
 const KanyakumariGlassBridgeScene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/KanyakumariGlassBridge.tscn")
 const KanyakumariGlassBridgeScript = preload("res://scripts/modes/indian_roads/KanyakumariGlassBridge.gd")
 const CoinScene = preload("res://scenes/pickups/Coin.tscn")
@@ -98,8 +99,9 @@ func _plan_road_features() -> void:
 	var is_kerala := (state_id == "kerala")
 	var is_rajasthan := (state_id == "rajasthan")
 	var is_telangana := (state_id == "telangana")
+	var is_gujarat := (state_id == "gujarat")
 
-	if is_goa or is_kerala or is_rajasthan or is_telangana or is_tamil_nadu:
+	if is_goa or is_kerala or is_rajasthan or is_telangana or is_tamil_nadu or is_gujarat:
 		landmark_x_positions.clear()
 		for lm_d in RoadsideLandmarkRegistry.get_landmarks_for_state(state_id):
 			landmark_x_positions.append(float(lm_d.get("distance_m", 0.0)) * 100.0)
@@ -131,7 +133,7 @@ func _plan_road_features() -> void:
 				if absf(sb_cursor - lx) < 2800.0:
 					safe = false
 					break
-		if is_rajasthan or is_telangana or is_tamil_nadu:
+		if is_rajasthan or is_telangana or is_tamil_nadu or is_gujarat:
 			for lx in landmark_x_positions:
 				if absf(sb_cursor - lx) < 2800.0:
 					safe = false
@@ -772,6 +774,8 @@ func _spawn_roadside_props() -> void:
 		_populate_pickups_and_coins(total_length_px, state_id, tn_rng)
 		TamilNaduTerrainHelper.finalize_pickup_chunks(self)
 		return
+	elif state_id == "gujarat":
+		GujaratTerrainHelper.build_road_chunks(self)
 
 	var is_clear := func(check_x: float, min_gap: float = 1200.0) -> bool:
 		for lx in landmark_x_positions:
@@ -911,9 +915,30 @@ func _spawn_roadside_props() -> void:
 				12: # TN-13 Chennai (Metropolitan destination)
 					active_buildings = _filter_by_name(buildings, ["modern_terrace", "chettinad"])
 					active_props = _filter_by_name(props, ["kolam"])
+		elif state_id == "gujarat":
+			var zone_px: float = current_x
+			if zone_px < 28000.0: # Ahmedabad
+				active_buildings = _filter_by_name(buildings, ["pol", "delo", "stepwell"])
+				active_vegetation = _filter_by_name(vegetation, ["babul", "neem"])
+				active_shops = _filter_by_name(shops, ["fafda", "bandhani"])
+			elif zone_px < 56000.0: # Saurashtra
+				active_buildings = _filter_by_name(buildings, ["saurashtra", "delo"])
+				active_vegetation = _filter_by_name(vegetation, ["babul", "date", "flame"])
+				active_shops = _filter_by_name(shops, ["dhaba", "clay"])
+			elif zone_px < 82000.0: # Kutch Border
+				active_buildings = _filter_by_name(buildings, ["kutch"])
+				active_vegetation = _filter_by_name(vegetation, ["mangrove", "salt_grass"])
+				active_props = _filter_by_name(props, ["salt_harvest", "water_pot"])
+			elif zone_px < 100000.0: # Flamingo Pass
+				active_vegetation = _filter_by_name(vegetation, ["mangrove", "salt_grass"])
+				active_props = _filter_by_name(props, ["salt_harvest", "sanedo"])
+			else: # White Desert Rann of Kutch
+				active_buildings = _filter_by_name(buildings, ["rann_salt"])
+				active_vegetation = _filter_by_name(vegetation, ["salt_grass"])
+				active_props = _filter_by_name(props, ["salt_harvest", "water_pot"])
 
 		# Only spawn village buildings at start/end settlement zones to eliminate repetitive housing
-		var is_settlement_zone: bool = (norm_pos < 0.18 or norm_pos > 0.85 or (state_id == "tamil_nadu" and (int(current_x / 10000.0) in [0, 5, 7, 11, 12])))
+		var is_settlement_zone: bool = (norm_pos < 0.18 or norm_pos > 0.85 or (state_id == "tamil_nadu" and (int(current_x / 10000.0) in [0, 5, 7, 11, 12])) or (state_id == "gujarat" and (current_x < 20000.0 or current_x > 95000.0)))
 
 		if is_settlement_zone and roll < 0.35 and not active_buildings.is_empty():
 			# Place architectural building (Z-index -3, behind road) with generous spacing
@@ -982,6 +1007,8 @@ func _spawn_roadside_props() -> void:
 
 	# 5. Populate structured coins and fuel canister pickups
 	_populate_pickups_and_coins(total_length_px, state_id, rng)
+	if state_id == "gujarat":
+		GujaratTerrainHelper.finalize_pickup_chunks(self)
 
 func _populate_pickups_and_coins(total_len: float, state_id: String, rng: RandomNumberGenerator) -> void:
 	var pickup_x := 1000.0
@@ -1139,6 +1166,9 @@ func _draw() -> void:
 		return
 	elif active_route != null and active_route.state_id == "tamil_nadu":
 		TamilNaduTerrainHelper.draw_tamil_nadu_world(self)
+		return
+	elif active_route != null and active_route.state_id == "gujarat":
+		GujaratTerrainHelper.draw_gujarat_world(self)
 		return
 
 	var is_tamil_nadu := (active_route != null and active_route.state_id == "tamil_nadu")

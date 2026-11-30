@@ -918,7 +918,7 @@ static func _get_master_catalog() -> Dictionary:
 		},
 
 		# =========================================================================
-		# 5. GUJARAT (5 LANDMARKS)
+		# 5. GUJARAT (8 LANDMARKS)
 		# =========================================================================
 		"LOC-GJ-01": {
 			"id": "LOC-GJ-01",
@@ -928,6 +928,15 @@ static func _get_master_catalog() -> Dictionary:
 			"description": "The tranquil riverside ashram founded by Mahatma Gandhi in 1917 on the banks of the Sabarmati River.",
 			"why_famous": "The spiritual birthplace of India's non-violent freedom struggle and the launchpad for the historic 1930 Dandi Salt March.",
 			"fact": "Preserves Gandhi's original spinning charkha wheel, writing desk, and simple living quarters ('Hriday Kunj') exactly as they were in 1930."
+		},
+		"LOC-GJ-03": {
+			"id": "LOC-GJ-03",
+			"name": "Teen Darwaza Gateway",
+			"state": "Gujarat",
+			"location": "Bhadra Fort Approach, Ahmedabad",
+			"description": "A monumental 15th-century triple-arched sandstone gateway built by Sultan Ahmed Shah I in 1415 CE.",
+			"why_famous": "Served as the royal entrance to the Maidan Shahi (Royal Square) and remains the iconic emblem of Ahmedabad's UNESCO World Heritage Walled City.",
+			"fact": "An eternal lamp has burned inside one of its niches for centuries, symbolizing prosperity and civic harmony in old Ahmedabad."
 		},
 		"LOC-GJ-02": {
 			"id": "LOC-GJ-02",
@@ -947,6 +956,15 @@ static func _get_master_catalog() -> Dictionary:
 			"why_famous": "Features the grand Surya Kund (sacred stepwell) adorned with 108 miniature carved shrines descending rhythmically into the water.",
 			"fact": "Engineered with precise astronomical alignment so that on the equinoxes, the rising sun's first beam directly illuminated the diamond on the deity's crown."
 		},
+		"LOC-GJ-08": {
+			"id": "LOC-GJ-08",
+			"name": "Rani Ki Vav Stepwell",
+			"state": "Gujarat",
+			"location": "Patan, Gujarat",
+			"description": "An extraordinary 11th-century subterranean stepwell commissioned by Queen Udayamati in memory of King Bhima I.",
+			"why_famous": "A UNESCO World Heritage Site designed as an inverted temple honouring the sanctity of water, adorned with over 500 principal sculptures.",
+			"fact": "Its seven levels of sculpted pavilions remained buried under Saraswati River silt for centuries before being excavated by the Archaeological Survey of India."
+		},
 		"LOC-GJ-11": {
 			"id": "LOC-GJ-11",
 			"name": "Somnath Temple Jyotirlinga Shrine",
@@ -955,6 +973,15 @@ static func _get_master_catalog() -> Dictionary:
 			"description": "A magnificent seashore temple constructed in the traditional Chaulukya (Kailash Mahameru Prasad) architectural style.",
 			"why_famous": "Revered as the first ('Prathama') among the twelve holy Jyotirlinga shrines of Lord Shiva across India.",
 			"fact": "Features the ancient Baan Stambh (Arrow Pillar), noting that an unobstructed line of sea latitude extends from Somnath all the way to Antarctica."
+		},
+		"LOC-GJ-17": {
+			"id": "LOC-GJ-17",
+			"name": "Dwarkadhish Temple (Jagat Mandir)",
+			"state": "Gujarat",
+			"location": "Gomti Creek, Dwarka, Gujarat",
+			"description": "A towering five-storey limestone temple supported by 72 intricately carved pillars overlooking the Arabian Sea.",
+			"why_famous": "One of the sacred Char Dham pilgrimage sites dedicated to Lord Krishna, revered as the ancient kingdom of Dwaraka.",
+			"fact": "The temple's 52-yard-long saffron and white flag (Dhwaja) is ceremonially hoisted five times every day."
 		},
 		"LOC-GJ-16": {
 			"id": "LOC-GJ-16",
