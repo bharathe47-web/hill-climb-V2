@@ -1,0 +1,18 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Imported assets cache & editor temporary files
+*.translation
+export_presets.cfg
+
+# Build artifacts & packages
+build/
+*.apk
+*.apkm
+*.aab
+*.idsig
+
+# OS specific files
+.DS_Store
+Thumbs.db
