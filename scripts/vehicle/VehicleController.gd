@@ -43,12 +43,12 @@ signal clean_landed(bonus_coins: int)
 		_recalculate_upgrades()
 
 @export_group("Base Stats (Level 1)")
-@export var base_motor_torque: float = 75000.0
+@export var base_motor_torque: float = 92000.0
 @export var base_brake_torque: float = 45000.0
 @export var base_reverse_torque: float = 67500.0
 @export var base_max_wheel_speed: float = 80.0
 @export var base_wheel_friction: float = 1.6
-@export var base_suspension_softness: float = 0.01
+@export var base_suspension_softness: float = 0.07
 @export var base_max_fuel: float = 100.0
 
 @export_group("Current Active Physics")
@@ -65,9 +65,9 @@ var is_reverse_blocked: bool = false
 ## Maximum rotational wheel velocity in radians/sec
 @export var max_wheel_speed: float = 80.0
 ## Rotational torque applied for mid-air flips and tilt balancing
-@export var air_tilt_torque: float = 24000.0
+@export var air_tilt_torque: float = 16000.0
 ## Maximum rotational velocity in the air to prevent uncontrolled spinning
-@export var max_air_angular_velocity: float = 6.5
+@export var max_air_angular_velocity: float = 3.8
 ## Angular damping applied when airborne without tilt input to assist clean landings
 @export var airborne_angular_damping: float = 2.0
 
@@ -641,10 +641,10 @@ func _handle_input(delta: float) -> void:
 			# Drive forward (apply torque to wheels with smooth saturation at top speed)
 			var effective_accel: float = accel_input * sputter_mult
 			if rear_wheel and rear_wheel.angular_velocity < active_max_speed:
-				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.25), 0.0, 1.0)
+				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
 				rear_wheel.apply_torque(active_motor_torque * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
-				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.25), 0.0, 1.0)
+				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
 				front_wheel.apply_torque(active_motor_torque * 0.75 * effective_accel * front_factor)
 				
 	elif accel_input < -0.05:
@@ -678,8 +678,12 @@ func _handle_input(delta: float) -> void:
 			else:
 				angular_velocity = lerpf(angular_velocity, signf(tilt_input) * max_air_angular_velocity, 5.0 * delta)
 		else:
-			# Auto-stabilize when airborne and tilt input is neutral
+			# Auto-stabilize when airborne and tilt input is neutral: damp spin AND actively pull
+			# rotation back toward upright, so releasing input after an over-rotation self-corrects
+			# instead of leaving the car stuck at whatever tilt it stopped spinning at.
 			angular_velocity = lerpf(angular_velocity, 0.0, airborne_angular_damping * delta)
+			var upright_error: float = wrapf(-rotation, -PI, PI)
+			angular_velocity += clampf(upright_error * 4.0, -3.0, 3.0) * delta
 	elif absf(tilt_input) > 0.1:
 		# Minor ground pitch assist
 		apply_torque(air_tilt_torque * 0.3 * tilt_input)
@@ -731,20 +735,20 @@ func _update_struts() -> void:
 			_front_shock.scale = Vector2(0.12, clampf(dist / 140.0, 0.08, 0.22))
 
 func _enforce_wheel_attachment_safety() -> void:
-	# Unbreakable safety constraint: prevent physics solver stretching beyond 3.0 px under any extreme shock
+	# Unbreakable safety constraint: prevent physics solver exploding beyond 16.0 px under extreme shock
 	if rear_wheel:
 		var current_r_local: Vector2 = to_local(rear_wheel.global_position)
 		var r_drift: float = current_r_local.distance_to(_initial_rear_wheel_offset)
-		if r_drift > 2.5:
-			var corrected_local: Vector2 = _initial_rear_wheel_offset + (current_r_local - _initial_rear_wheel_offset).limit_length(2.5)
+		if r_drift > 16.0:
+			var corrected_local: Vector2 = _initial_rear_wheel_offset + (current_r_local - _initial_rear_wheel_offset).limit_length(16.0)
 			var corrected_global: Vector2 = to_global(corrected_local)
 			rear_wheel.global_position = corrected_global
 			PhysicsServer2D.body_set_state(rear_wheel.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rear_wheel.rotation, corrected_global))
 	if front_wheel:
 		var current_f_local: Vector2 = to_local(front_wheel.global_position)
 		var f_drift: float = current_f_local.distance_to(_initial_front_wheel_offset)
-		if f_drift > 2.5:
-			var corrected_local: Vector2 = _initial_front_wheel_offset + (current_f_local - _initial_front_wheel_offset).limit_length(2.5)
+		if f_drift > 16.0:
+			var corrected_local: Vector2 = _initial_front_wheel_offset + (current_f_local - _initial_front_wheel_offset).limit_length(16.0)
 			var corrected_global: Vector2 = to_global(corrected_local)
 			front_wheel.global_position = corrected_global
 			PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(front_wheel.rotation, corrected_global))
@@ -873,8 +877,8 @@ func _recalculate_upgrades() -> void:
 	_current_base_friction = eff_friction
 	_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
 	
-	# 3. Suspension: firmer damping, maintains rigid joint alignment across all upgrade tiers
-	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.0015, 0.003, 0.01)
+	# 3. Suspension: firmer damping, maintains aligned joint travel across upgrade tiers
+	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.004, 0.02, 0.09)
 	if rear_joint:
 		rear_joint.softness = eff_softness
 	if front_joint:

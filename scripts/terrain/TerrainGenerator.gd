@@ -20,7 +20,8 @@ signal segment_despawned(segment: TerrainSegment)
 ## How far ahead of the target terrain should be generated (in pixels)
 @export var generate_ahead_distance: float = 3000.0
 ## How far behind the target terrain should be removed (in pixels)
-@export var despawn_behind_distance: float = 2000.0
+@export var despawn_behind_distance: float = 40000.0
+@export var portal_despawn_behind_distance: float = 60000.0
 ## Default length of each generated terrain segment
 @export var default_segment_length: float = 1000.0
 ## Starting origin position for terrain generation
@@ -391,12 +392,13 @@ func _update_culling(target_x: float) -> void:
 			remaining_enc.append(enc)
 	active_encounters = remaining_enc
 
-	# Cull portals behind despawn threshold
+	# Cull portals behind their own, more generous despawn threshold
+	var portal_cull_threshold := target_x - portal_despawn_behind_distance
 	var remaining_portals: Array[Node2D] = []
 	for portal in active_portals:
 		if not is_instance_valid(portal):
 			continue
-		if portal.global_position.x < cull_threshold:
+		if portal.global_position.x < portal_cull_threshold:
 			portal.queue_free()
 		else:
 			remaining_portals.append(portal)
