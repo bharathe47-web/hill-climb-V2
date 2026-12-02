@@ -13,6 +13,22 @@ const ObstacleWarningClass = preload("res://scripts/components/survival_obstacle
 const SurvivalDifficultyConfig = preload("res://scripts/modes/survival/SurvivalDifficultyConfig.gd")
 const CollectibleSpawnerClass = preload("res://scripts/modes/survival/collectibles/SurvivalCollectibleSpawner.gd")
 const PotholeHazardClass = preload("res://scripts/components/survival_obstacles/pothole_hazard.gd")
+const FinishLineScene: PackedScene = preload("res://scenes/modes/survival/finish/SurvivalFinishLine.tscn")
+const LevelCompletePanelClass = preload("res://scripts/ui/survival/SurvivalLevelCompletePanel.gd")
+const VictoryConfettiClass = preload("res://scripts/ui/survival/SurvivalVictoryConfetti.gd")
+
+## Survival distance scale: 1 m of the distance counter = 100 world px of forward travel.
+const PX_PER_METER: float = 100.0
+## No new obstacles land within this many px before the finish line (keeps the approach clear).
+const FINISH_OBSTACLE_CLEAR_ZONE: float = 1500.0
+## The "FINISH AHEAD" toast shows once this many meters remain.
+const FINISH_AHEAD_TOAST_METERS: float = 50.0
+## After the finish the car coasts and brakes to a stop for at most this long, then is locked.
+const FINISH_BRAKE_DURATION: float = 1.6
+## Delay between crossing the line and the completion popup (lets the celebration play).
+const LEVEL_COMPLETE_PANEL_DELAY: float = 1.1
+## Reverse torque multiplier in Survival Mode so reverse is controlled without affecting braking or forward drive.
+const SURVIVAL_REVERSE_TORQUE_SCALE: float = 0.45
 
 const DEFAULT_OBSTACLES: Array[PackedScene] = [
 	preload("res://scenes/modes/survival/obstacles/idli_obstacle.tscn"),
@@ -42,6 +58,10 @@ signal run_paused(is_paused: bool)
 signal run_finished(final_time: float, final_distance: float, reason: String)
 signal lives_changed(current_lives: int, max_lives: int)
 signal warning_requested(target_position: Vector2, duration: float)
+signal survival_nitro_state_changed(can_buy: bool, cost: int, has_nitro: bool, charges: int)
+signal survival_nitro_offer_opened(cost: int)
+signal survival_nitro_purchased
+signal level_completed(difficulty: int, destination_m: float, distance_m: float, time_s: float)
 
 @export var selected_difficulty: int = 0
 @export var max_lives: int = 3
@@ -52,6 +72,8 @@ signal warning_requested(target_position: Vector2, duration: float)
 @export var spawn_interval: float = 2.4
 @export var spawn_height_offset: float = -450.0
 @export var warning_lead_time: float = 1.0
+## Coins required to unlock/buy 1 nitro tank during a Survival run.
+@export var nitro_coin_cost: int = 200
 
 ## Dedicated configuration to enable/disable obstacle spawning pipeline
 @export var enable_obstacle_spawning: bool = false
@@ -127,6 +149,26 @@ var _run_generation: int = 0
 var vehicle: Node = null
 var collectible_spawner: SurvivalCollectibleSpawner = null
 var reward_provider: SurvivalRewardProvider = null
+var has_survival_nitro: bool = false
+var survival_nitro_charges: int = 0
+var _is_nitro_offer_open: bool = false
+var _next_nitro_prompt_coins: int = 200
+var _run_coins_banked: int = 0
+
+# --- Destination / finish line (distance-based Survival) ---
+## Destination for the selected difficulty (SurvivalDifficultyConfig.get_destination_distance).
+var destination_distance_m: float = 0.0
+## Fixed world x of the finish line for the current run.
+var finish_world_x: float = -1.0
+var is_level_completed: bool = false
+var completed_distance_m: float = 0.0
+var finish_line: SurvivalFinishLine = null
+var level_complete_panel: SurvivalLevelCompletePanel = null
+## Screen-space confetti celebration; plays once per successful finish.
+var victory_confetti: SurvivalVictoryConfetti = null
+var has_played_victory_effect: bool = false
+var _finish_brake_timer: float = 0.0
+var _finish_ahead_toast_shown: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -145,6 +187,7 @@ func _ready() -> void:
 	_apply_difficulty_config()
 	_setup_vehicle()
 	_setup_camera()
+	_setup_finish_line()
 	_setup_ui()
 	_setup_collectibles()
 	start_run()
@@ -304,18 +347,21 @@ func _setup_vehicle() -> void:
 
 	if is_instance_valid(veh):
 		veh.name = "Vehicle"
-		veh.nitro_enabled = false # Survival mode has no nitro (no HUD button, keys ignored)
+		_configure_vehicle_for_survival(veh, false)
 		var spawn_surface_y := get_terrain_surface_y(0.0)
 		veh.global_position = Vector2(0.0, spawn_surface_y - 38.0)
 		vehicle_slot.add_child(veh)
 		vehicle = veh
+		_configure_vehicle_for_survival(veh, false)
 		if "allow_reverse" in veh:
-			veh.allow_reverse = false
+			veh.allow_reverse = true
 		_start_x = veh.global_position.x
 		if is_instance_valid(terrain_generator):
 			terrain_generator.target = veh
 		if veh.has_signal("crashed") and not veh.crashed.is_connected(_on_vehicle_crashed):
 			veh.crashed.connect(_on_vehicle_crashed)
+		if veh.has_signal("nitro_changed") and not veh.nitro_changed.is_connected(_on_vehicle_nitro_changed):
+			veh.nitro_changed.connect(_on_vehicle_nitro_changed)
 
 ## Creates the coin / fuel-can spawner and binds its coin count to the HUD.
 func _setup_collectibles() -> void:
@@ -328,6 +374,8 @@ func _setup_collectibles() -> void:
 	collectible_spawner.name = "CollectibleSpawner"
 	add_child(collectible_spawner)
 	collectible_spawner.setup(vehicle, terrain_generator, obstacle_container, self, holder)
+	if not collectible_spawner.coins_changed.is_connected(_on_survival_coins_changed):
+		collectible_spawner.coins_changed.connect(_on_survival_coins_changed)
 	if is_instance_valid(hud) and hud.has_method("set_survival_coins"):
 		collectible_spawner.coins_changed.connect(hud.set_survival_coins)
 
@@ -342,6 +390,7 @@ func _setup_ui() -> void:
 		game_over_panel.visible = false
 	if is_instance_valid(ad_offer_panel):
 		ad_offer_panel.visible = false
+	_setup_level_complete_panel()
 	
 	if is_instance_valid(hud):
 		if hud.has_method("bind_survival_controller"):
@@ -384,6 +433,10 @@ func start_run() -> void:
 		ad_offer_panel.visible = false
 	get_tree().paused = false
 
+	# Destination for the selected difficulty: fixed finish line in world space. Set before the
+	# terrain reset so the generator builds the finish pad at this x. 0.0 = vehicle spawn x below.
+	_prepare_destination(0.0)
+
 	# 5 & 6. Reset procedural terrain safely
 	if is_instance_valid(terrain_generator):
 		terrain_generator.reset_generator(terrain_generator.initial_spawn_point)
@@ -403,7 +456,8 @@ func start_run() -> void:
 				vehicle.angular_velocity = 0.0
 				vehicle.rotation = 0.0
 		if "allow_reverse" in vehicle:
-			vehicle.allow_reverse = false
+			vehicle.allow_reverse = true
+		_configure_vehicle_for_survival(vehicle, false)
 		_start_x = vehicle.global_position.x
 		if is_instance_valid(terrain_generator):
 			terrain_generator.target = vehicle
@@ -421,6 +475,11 @@ func start_run() -> void:
 	# 13. Reset HUD and three-life system
 	current_lives = max_lives
 	extra_life_used = false
+	has_survival_nitro = false
+	survival_nitro_charges = 0
+	_is_nitro_offer_open = false
+	_next_nitro_prompt_coins = nitro_coin_cost
+	_run_coins_banked = 0
 	is_invulnerable = false
 	_invulnerability_timer = 0.0
 	survival_time = 0.0
@@ -434,10 +493,14 @@ func start_run() -> void:
 	lives_changed.emit(current_lives, max_lives)
 
 	if is_instance_valid(hud):
+		if hud.has_method("set_survival_destination"):
+			hud.set_survival_destination(destination_distance_m)
 		if hud.has_method("set_survival_stats"):
 			hud.set_survival_stats(survival_time, survival_distance)
 		if hud.has_method("hide_message_banner"):
 			hud.hide_message_banner()
+		if hud.has_method("hide_survival_nitro_offer"):
+			hud.hide_survival_nitro_offer()
 
 	if is_instance_valid(time_label):
 		time_label.text = "TIME: 0.0s"
@@ -452,6 +515,7 @@ func start_run() -> void:
 	current_state = RunState.PLAYING
 	_start_bgm()
 	run_started.emit()
+	_sync_survival_nitro_ui()
 
 ## Centralized vehicle physics and input locking
 func lock_vehicle() -> void:
@@ -476,12 +540,18 @@ func unlock_vehicle() -> void:
 			vehicle.freeze = false
 
 func pause_run(is_paused: bool) -> void:
+	if _is_nitro_offer_open:
+		return
 	if current_state != RunState.PLAYING and current_state != RunState.PAUSED:
 		return
 	current_state = RunState.PAUSED if is_paused else RunState.PLAYING
 	get_tree().paused = is_paused
+	_set_audio_paused(is_paused)
 
-	# Audio handling: pause or resume background music and sfx
+	run_paused.emit(is_paused)
+	_sync_survival_nitro_ui()
+
+func _set_audio_paused(is_paused: bool) -> void:
 	if is_paused:
 		if is_instance_valid(music_player) and music_player.playing:
 			music_player.stream_paused = true
@@ -494,8 +564,6 @@ func pause_run(is_paused: bool) -> void:
 		for p in _sfx_players:
 			if is_instance_valid(p) and p.stream_paused:
 				p.stream_paused = false
-
-	run_paused.emit(is_paused)
 
 func toggle_pause() -> void:
 	if current_state == RunState.PLAYING:
@@ -510,6 +578,8 @@ func restart_run() -> void:
 
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("pause"):
+		if _is_nitro_offer_open:
+			return
 		if current_state != RunState.FINISHED:
 			toggle_pause()
 		return
@@ -525,7 +595,8 @@ func _process(delta: float) -> void:
 	survival_time += delta
 	if is_instance_valid(vehicle):
 		var dx: float = vehicle.global_position.x - _start_x
-		survival_distance = maxf(survival_distance, dx * 0.01)
+		survival_distance = maxf(survival_distance, dx / PX_PER_METER)
+	_check_finish_ahead_toast()
 
 	if is_instance_valid(hud) and hud.has_method("set_survival_stats"):
 		hud.set_survival_stats(survival_time, survival_distance)
@@ -698,6 +769,8 @@ func _trigger_obstacle_spawn() -> void:
 func _spawn_obstacle_at(target_x: float) -> Node2D:
 	if not enable_obstacle_spawning or current_state != RunState.PLAYING or obstacle_scenes.is_empty():
 		return null
+	if _is_in_finish_clear_zone(target_x):
+		return null
 
 	var scene_idx := randi() % obstacle_scenes.size()
 	var selected_scene: PackedScene = obstacle_scenes[scene_idx]
@@ -748,6 +821,8 @@ func _trigger_unburned_asteroid_spawn() -> Node2D:
 		target_x = vehicle.global_position.x + lead_dist + randf_range(160.0, 440.0)
 	else:
 		target_x = 250.0 + randf_range(50.0, 300.0)
+	if _is_in_finish_clear_zone(target_x):
+		return null
 
 	var surface_y := get_terrain_surface_y(target_x)
 	var spawn_y := get_sky_spawn_y(target_x)
@@ -786,6 +861,8 @@ func _trigger_burning_asteroid_spawn() -> Node2D:
 		target_x = vehicle.global_position.x + lead_dist + randf_range(180.0, 460.0)
 	else:
 		target_x = 300.0 + randf_range(50.0, 300.0)
+	if _is_in_finish_clear_zone(target_x):
+		return null
 
 	var surface_y := get_terrain_surface_y(target_x)
 	var spawn_y := get_sky_spawn_y(target_x)
@@ -894,6 +971,7 @@ func _handle_lives_depleted() -> void:
 func _prompt_extra_life_ad() -> void:
 	current_state = RunState.PAUSED
 	lock_vehicle()
+	_sync_survival_nitro_ui()
 	if is_instance_valid(ad_offer_panel):
 		ad_offer_panel.visible = true
 	else:
@@ -924,6 +1002,7 @@ func _on_reward_result_received(result: Dictionary) -> void:
 		# Short grace period so the revived car isn't instantly hit again
 		is_invulnerable = true
 		_invulnerability_timer = maxf(invulnerability_duration, 1.5)
+		_sync_survival_nitro_ui()
 	else:
 		if is_instance_valid(ad_offer_panel):
 			ad_offer_panel.visible = false
@@ -936,9 +1015,18 @@ func _on_vehicle_crashed() -> void:
 	_lose_life_and_recover("crash")
 
 func finish_run(reason: String = "GAME OVER") -> void:
+	# Reaching the finish line and running out of lives are exclusive end states.
+	if is_level_completed:
+		return
 	_run_generation += 1
+	_is_nitro_offer_open = false
+	if is_instance_valid(hud) and hud.has_method("hide_survival_nitro_offer"):
+		hud.hide_survival_nitro_offer()
+	_bank_survival_coins_to_wallet()
 	current_state = RunState.FINISHED
+	Input.action_release("nitro")
 	lock_vehicle()
+	_sync_survival_nitro_ui()
 	if is_instance_valid(ad_offer_panel):
 		ad_offer_panel.visible = false
 	if is_instance_valid(game_over_panel):
@@ -982,8 +1070,299 @@ func _on_retry_pressed() -> void:
 	start_run()
 
 func _on_menu_pressed() -> void:
+	if is_instance_valid(victory_confetti):
+		victory_confetti.reset()
+	_is_nitro_offer_open = false
+	if is_instance_valid(hud) and hud.has_method("hide_survival_nitro_offer"):
+		hud.hide_survival_nitro_offer()
+	_bank_survival_coins_to_wallet()
 	_stop_bgm()
 	return_to_main_menu_requested.emit()
 
 func _exit_tree() -> void:
 	_stop_bgm()
+
+## Configures a vehicle for Survival Mode nitro rules:
+## disabled until bought, zero passive recharge/drain so nitro only reduces on user use.
+func _configure_vehicle_for_survival(veh: Node, unlocked: bool) -> void:
+	if not is_instance_valid(veh):
+		return
+	if "reverse_torque_scale" in veh:
+		veh.reverse_torque_scale = SURVIVAL_REVERSE_TORQUE_SCALE
+	if "nitro_enabled" in veh:
+		veh.nitro_enabled = unlocked
+	if "nitro_recharge_rate" in veh:
+		veh.nitro_recharge_rate = 0.0
+	if "nitro_min_activation_energy" in veh:
+		veh.nitro_min_activation_energy = 0.0
+	var target_amount: float = float(veh.max_nitro) if (unlocked and "max_nitro" in veh) else 0.0
+	if veh.has_method("set_nitro_amount"):
+		veh.set_nitro_amount(target_amount)
+	elif "current_nitro" in veh:
+		veh.current_nitro = target_amount
+
+## Returns how many nitro tanks (`200` coins each) the player can currently afford.
+func get_max_affordable_nitro_charges() -> int:
+	if not is_instance_valid(collectible_spawner) or nitro_coin_cost <= 0:
+		return 0
+	return collectible_spawner.coins_collected / nitro_coin_cost
+
+## Returns true when the player has enough Survival coins to buy `charges` nitro tank(s).
+func can_buy_survival_nitro(charges: int = 1) -> bool:
+	if charges <= 0:
+		return false
+	if current_state != RunState.PLAYING and not _is_nitro_offer_open:
+		return false
+	if not is_instance_valid(collectible_spawner) or not is_instance_valid(vehicle):
+		return false
+	return collectible_spawner.coins_collected >= (nitro_coin_cost * charges)
+
+## Pauses the run at a 200-coin milestone and asks the player to buy nitro (1x or Nx) or keep coins in wallet.
+func _prompt_nitro_offer() -> void:
+	if _is_nitro_offer_open or current_state != RunState.PLAYING:
+		return
+	_is_nitro_offer_open = true
+	Input.action_release("accelerate")
+	Input.action_release("brake_reverse")
+	Input.action_release("tilt_left")
+	Input.action_release("tilt_right")
+	Input.action_release("nitro")
+	current_state = RunState.PAUSED
+	get_tree().paused = true
+	_set_audio_paused(true)
+	survival_nitro_offer_opened.emit(nitro_coin_cost)
+	if is_instance_valid(hud) and hud.has_method("show_survival_nitro_offer"):
+		var max_charges: int = maxi(1, get_max_affordable_nitro_charges())
+		hud.show_survival_nitro_offer(nitro_coin_cost, collectible_spawner.coins_collected, max_charges)
+
+func _close_nitro_offer_and_resume() -> void:
+	_is_nitro_offer_open = false
+	if is_instance_valid(hud) and hud.has_method("hide_survival_nitro_offer"):
+		hud.hide_survival_nitro_offer()
+	current_state = RunState.PLAYING
+	get_tree().paused = false
+	_set_audio_paused(false)
+	_sync_survival_nitro_ui()
+
+## Purchases `charges` nitro tank(s) when the player chooses YES on the pause prompt (or via direct call).
+func accept_survival_nitro_offer(charges: int = 1) -> bool:
+	return buy_survival_nitro(charges)
+
+## Stores the collected coins in the player's wallet and resumes driving.
+func decline_survival_nitro_offer() -> void:
+	if not _is_nitro_offer_open:
+		return
+	_bank_survival_coins_to_wallet()
+	if is_instance_valid(collectible_spawner):
+		_next_nitro_prompt_coins = collectible_spawner.coins_collected + nitro_coin_cost
+	_close_nitro_offer_and_resume()
+	if is_instance_valid(hud) and hud.has_method("show_toast"):
+		hud.show_toast("COINS SAVED!", "Stored in Wallet (%d total)" % SaveManager.get_total_coins(), Color(1.0, 0.85, 0.2))
+
+## Purchases `charges` nitro tank(s) (`nitro_coin_cost` each) and stacks them (1x, 2x, 3x...).
+func buy_survival_nitro(charges: int = 1) -> bool:
+	if not can_buy_survival_nitro(charges):
+		return false
+	var total_cost: int = nitro_coin_cost * charges
+	if not collectible_spawner.spend_coins(total_cost):
+		return false
+	# Keep SaveManager wallet consistent if any of the spent coins had previously been banked.
+	if collectible_spawner.coins_collected < _run_coins_banked:
+		var banked_used: int = _run_coins_banked - collectible_spawner.coins_collected
+		SaveManager.spend_coins(banked_used)
+		_run_coins_banked = collectible_spawner.coins_collected
+
+	var was_unlocked: bool = has_survival_nitro
+	survival_nitro_charges += charges
+	has_survival_nitro = true
+	_next_nitro_prompt_coins = collectible_spawner.coins_collected + nitro_coin_cost
+	if not was_unlocked:
+		_configure_vehicle_for_survival(vehicle, true)
+	survival_nitro_purchased.emit()
+	if _is_nitro_offer_open:
+		_close_nitro_offer_and_resume()
+	else:
+		_sync_survival_nitro_ui()
+	if is_instance_valid(hud) and hud.has_method("show_toast"):
+		var badge := "%dX NITRO READY!" % survival_nitro_charges if survival_nitro_charges > 1 else "NITRO READY!"
+		hud.show_toast(badge, "Hold Nitro / Shift / Space to boost", Color(0.25, 0.9, 1.0))
+	return true
+
+func _bank_survival_coins_to_wallet() -> void:
+	if not is_instance_valid(collectible_spawner):
+		return
+	var unbanked: int = collectible_spawner.coins_collected - _run_coins_banked
+	if unbanked > 0:
+		SaveManager.add_coins(unbanked)
+		_run_coins_banked += unbanked
+
+func _on_survival_coins_changed(total_coins: int) -> void:
+	_sync_survival_nitro_ui()
+	if current_state == RunState.PLAYING and not _is_nitro_offer_open and total_coins >= _next_nitro_prompt_coins:
+		_prompt_nitro_offer()
+
+func _on_vehicle_nitro_changed(current: float, _max_val: float) -> void:
+	if has_survival_nitro and current <= 0.0:
+		survival_nitro_charges = maxi(0, survival_nitro_charges - 1)
+		if survival_nitro_charges > 0:
+			if is_instance_valid(vehicle) and vehicle.has_method("set_nitro_amount"):
+				vehicle.set_nitro_amount(float(vehicle.max_nitro))
+			_sync_survival_nitro_ui()
+		else:
+			has_survival_nitro = false
+			var cur_coins: int = collectible_spawner.coins_collected if is_instance_valid(collectible_spawner) else 0
+			_next_nitro_prompt_coins = maxi(nitro_coin_cost, cur_coins + 1) if cur_coins >= nitro_coin_cost else nitro_coin_cost
+			Input.action_release("nitro")
+			if is_instance_valid(vehicle):
+				if "nitro_enabled" in vehicle:
+					vehicle.nitro_enabled = false
+				if vehicle.has_method("set_nitro_active"):
+					vehicle.set_nitro_active(false)
+			_sync_survival_nitro_ui()
+
+func _sync_survival_nitro_ui() -> void:
+	var can_buy: bool = can_buy_survival_nitro(1)
+	survival_nitro_state_changed.emit(can_buy, nitro_coin_cost, has_survival_nitro, survival_nitro_charges)
+	if is_instance_valid(hud) and hud.has_method("set_survival_nitro_state"):
+		hud.set_survival_nitro_state(can_buy, nitro_coin_cost, has_survival_nitro, survival_nitro_charges)
+
+# =========================================================================
+# DESTINATION & FINISH LINE (distance-based Survival)
+# =========================================================================
+
+## Creates the single finish-gate instance (reused across restarts) and hooks it to the terrain.
+func _setup_finish_line() -> void:
+	if is_instance_valid(finish_line):
+		return
+	finish_line = FinishLineScene.instantiate() as SurvivalFinishLine
+	add_child(finish_line)
+	# Draw order: after the terrain (road marking over the road), before the car.
+	if is_instance_valid(vehicle_slot):
+		move_child(finish_line, vehicle_slot.get_index())
+	finish_line.setup(vehicle, follow_camera)
+	finish_line.finish_crossed.connect(_on_finish_line_crossed)
+	if is_instance_valid(terrain_generator) and not terrain_generator.finish_area_built.is_connected(_on_finish_area_built):
+		terrain_generator.finish_area_built.connect(_on_finish_area_built)
+
+func _setup_level_complete_panel() -> void:
+	if is_instance_valid(level_complete_panel):
+		return
+	var ui_layer := get_node_or_null("UILayer")
+	if not is_instance_valid(ui_layer):
+		return
+	level_complete_panel = LevelCompletePanelClass.new()
+	ui_layer.add_child(level_complete_panel)
+	level_complete_panel.restart_pressed.connect(restart_run)
+	level_complete_panel.menu_pressed.connect(_on_menu_pressed)
+	# Added after the panel so the confetti falls over the whole finish scene. It ignores input,
+	# so the RESTART / MAIN MENU buttons stay usable underneath it.
+	if not is_instance_valid(victory_confetti):
+		victory_confetti = VictoryConfettiClass.new()
+		ui_layer.add_child(victory_confetti)
+
+## Resets the destination state for a new run of the selected difficulty.
+func _prepare_destination(start_x: float) -> void:
+	is_level_completed = false
+	completed_distance_m = 0.0
+	has_played_victory_effect = false
+	if is_instance_valid(victory_confetti):
+		victory_confetti.reset()
+	_finish_brake_timer = 0.0
+	_finish_ahead_toast_shown = false
+	destination_distance_m = SurvivalDifficultyConfig.get_destination_distance(selected_difficulty)
+	finish_world_x = start_x + destination_distance_m * PX_PER_METER
+	if is_instance_valid(level_complete_panel):
+		level_complete_panel.hide_panel()
+	if is_instance_valid(finish_line):
+		finish_line.setup(vehicle, follow_camera)
+		finish_line.reset_for_run(finish_world_x)
+	if is_instance_valid(terrain_generator):
+		terrain_generator.set_finish_line(finish_world_x)
+
+## The terrain generator built the flat finish pad: drop the gate onto the road there.
+func _on_finish_area_built(world_x: float, surface_y: float) -> void:
+	if is_instance_valid(finish_line) and is_equal_approx(world_x, finish_world_x):
+		finish_line.place_at(world_x, surface_y)
+
+func _is_in_finish_clear_zone(world_x: float) -> bool:
+	return finish_world_x > 0.0 and world_x >= finish_world_x - FINISH_OBSTACLE_CLEAR_ZONE
+
+func _check_finish_ahead_toast() -> void:
+	if _finish_ahead_toast_shown or destination_distance_m <= 0.0:
+		return
+	var remaining: float = destination_distance_m - survival_distance
+	if remaining > 0.0 and remaining <= FINISH_AHEAD_TOAST_METERS:
+		_finish_ahead_toast_shown = true
+		if is_instance_valid(hud) and hud.has_method("show_toast"):
+			hud.show_toast("FINISH LINE AHEAD!", "%dm TO GO" % int(ceilf(remaining)), Color(1.0, 0.84, 0.16))
+
+## The car physically crossed the finish line (SurvivalFinishLine trigger). Fires once per run.
+func _on_finish_line_crossed() -> void:
+	if is_level_completed or current_state != RunState.PLAYING:
+		return
+	is_level_completed = true
+	current_state = RunState.FINISHED  # stops timers, spawning, damage, rollover and life loss
+	_run_generation += 1               # invalidates any delayed spawn callbacks
+	if is_instance_valid(vehicle):
+		survival_distance = maxf(survival_distance, (vehicle.global_position.x - _start_x) / PX_PER_METER)
+	completed_distance_m = survival_distance
+	if is_instance_valid(hud) and hud.has_method("set_survival_stats"):
+		hud.set_survival_stats(survival_time, survival_distance)
+
+	# Hand control away from the player: the car coasts through the gate and brakes to a stop.
+	for action in ["accelerate", "brake_reverse", "tilt_left", "tilt_right", "nitro"]:
+		Input.action_release(action)
+	if is_instance_valid(vehicle):
+		if vehicle.has_method("set_nitro_active"):
+			vehicle.set_nitro_active(false)
+		if "is_active" in vehicle:
+			vehicle.is_active = false
+	_finish_brake_timer = FINISH_BRAKE_DURATION
+
+	_is_nitro_offer_open = false
+	if is_instance_valid(hud) and hud.has_method("hide_survival_nitro_offer"):
+		hud.hide_survival_nitro_offer()
+	_bank_survival_coins_to_wallet()
+	_sync_survival_nitro_ui()
+
+	if is_instance_valid(finish_line):
+		finish_line.play_celebration()
+	_play_victory_effect()
+
+	var gen := _run_generation
+	get_tree().create_timer(LEVEL_COMPLETE_PANEL_DELAY, true).timeout.connect(func():
+		if gen == _run_generation and is_level_completed:
+			_show_level_complete_panel()
+	)
+	level_completed.emit(selected_difficulty, destination_distance_m, completed_distance_m, survival_time)
+
+## Confetti celebration: only for a genuinely completed level, and only once per run.
+func _play_victory_effect() -> void:
+	if not is_level_completed or has_played_victory_effect:
+		return
+	has_played_victory_effect = true
+	if is_instance_valid(victory_confetti):
+		victory_confetti.play_once()
+
+func _show_level_complete_panel() -> void:
+	if is_instance_valid(level_complete_panel):
+		level_complete_panel.show_result(SurvivalDifficultyConfig.get_difficulty_name(selected_difficulty),
+			destination_distance_m, completed_distance_m, survival_time)
+
+## Post-finish braking: bleeds off the car's speed over a short distance, then locks it in place.
+func _physics_process(delta: float) -> void:
+	if _finish_brake_timer <= 0.0 or not is_level_completed:
+		return
+	_finish_brake_timer -= delta
+	if not is_instance_valid(vehicle):
+		_finish_brake_timer = 0.0
+		return
+	var damp: float = clampf(1.0 - 4.5 * delta, 0.0, 1.0)
+	for body in [vehicle, vehicle.get("rear_wheel"), vehicle.get("front_wheel")]:
+		if body is RigidBody2D:
+			body.linear_velocity *= damp
+			body.angular_velocity *= damp
+	var speed: float = (vehicle as RigidBody2D).linear_velocity.length() if vehicle is RigidBody2D else 0.0
+	if _finish_brake_timer <= 0.0 or speed < 12.0:
+		_finish_brake_timer = 0.0
+		lock_vehicle()

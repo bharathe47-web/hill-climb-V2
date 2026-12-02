@@ -62,6 +62,86 @@ const _SHADOW_PROFILES: Dictionary = {
 		"scale": Vector2(0.68, 0.24),
 		"position": Vector2(0, 96),
 		"alpha": 0.55
+	},
+	"red_hatchback": {
+		"scale": Vector2(0.62, 0.25),
+		"position": Vector2(0, 96),
+		"alpha": 0.58
+	},
+	"mini_compact": {
+		"scale": Vector2(0.64, 0.25),
+		"position": Vector2(0, 96),
+		"alpha": 0.58
+	},
+	"convertible_roadster": {
+		"scale": Vector2(0.68, 0.24),
+		"position": Vector2(0, 94),
+		"alpha": 0.56
+	},
+	"ambulance": {
+		"scale": Vector2(0.76, 0.28),
+		"position": Vector2(0, 100),
+		"alpha": 0.62
+	},
+	"ice_cream_van": {
+		"scale": Vector2(0.66, 0.28),
+		"position": Vector2(0, 108),
+		"alpha": 0.60
+	},
+	"swat_van": {
+		"scale": Vector2(0.78, 0.30),
+		"position": Vector2(0, 102),
+		"alpha": 0.64
+	},
+	"armored_humvee": {
+		"scale": Vector2(0.75, 0.29),
+		"position": Vector2(0, 100),
+		"alpha": 0.62
+	},
+	"spiked_buggy": {
+		"scale": Vector2(0.70, 0.26),
+		"position": Vector2(0, 98),
+		"alpha": 0.60
+	},
+	"bigfoot_monster": {
+		"scale": Vector2(0.76, 0.32),
+		"position": Vector2(0, 110),
+		"alpha": 0.65
+	},
+	"hillclimb_monster": {
+		"scale": Vector2(0.72, 0.30),
+		"position": Vector2(0, 108),
+		"alpha": 0.64
+	},
+	"racing_superbike": {
+		"scale": Vector2(0.64, 0.22),
+		"position": Vector2(0, 96),
+		"alpha": 0.55
+	},
+	"streetfighter_bike": {
+		"scale": Vector2(0.66, 0.22),
+		"position": Vector2(0, 96),
+		"alpha": 0.55
+	},
+	"dirt_bike": {
+		"scale": Vector2(0.64, 0.22),
+		"position": Vector2(0, 96),
+		"alpha": 0.55
+	},
+	"chopper_beast": {
+		"scale": Vector2(0.72, 0.23),
+		"position": Vector2(0, 94),
+		"alpha": 0.56
+	},
+	"touring_cruiser": {
+		"scale": Vector2(0.72, 0.24),
+		"position": Vector2(0, 98),
+		"alpha": 0.58
+	},
+	"commuter_moto": {
+		"scale": Vector2(0.68, 0.22),
+		"position": Vector2(0, 94),
+		"alpha": 0.55
 	}
 }
 
@@ -72,6 +152,13 @@ const _DEFAULT_SHADOW_PROFILE: Dictionary = {
 }
 
 var _shadow_tween: Tween = null
+
+## Garage stage: the real vehicle scene (via HomeVehicleShowcase), so the garage shows exactly the
+## same vehicle + character composition as gameplay. Fits the old preview-image area.
+const _STAGE_FIT_SIZE := Vector2(520.0, 250.0)
+## Ground line of the stage, in VehicleDisplay space (just above the floor shadow).
+const _STAGE_GROUND_Y := 128.0
+var _stage: HomeVehicleShowcase = null
 
 var _vehicles: Array[Dictionary] = []
 var _current_index: int = 0
@@ -139,9 +226,13 @@ func _display_current_vehicle(immediate: bool = false) -> void:
 	if is_instance_valid(vehicle_desc_label):
 		vehicle_desc_label.text = v_desc
 	
-	# Load preview image
+	# Show the real vehicle with its seated character; fall back to the preview image only if the
+	# vehicle scene cannot be built.
+	var staged := _show_on_stage(v_id)
 	if is_instance_valid(vehicle_display_rect):
-		if not preview_path.is_empty() and ResourceLoader.exists(preview_path):
+		if staged:
+			vehicle_display_rect.texture = null
+		elif not preview_path.is_empty() and ResourceLoader.exists(preview_path):
 			vehicle_display_rect.texture = load(preview_path)
 	
 	# Dynamically update vehicle shadow to match current vehicle's stance and footprint
@@ -166,6 +257,18 @@ func _display_current_vehicle(immediate: bool = false) -> void:
 		else:
 			select_button.text = "SELECT VEHICLE"
 			select_button.disabled = false
+
+func _show_on_stage(v_id: String) -> bool:
+	if not is_instance_valid(_stage):
+		var display := vehicle_shadow.get_parent() if is_instance_valid(vehicle_shadow) else null
+		if display == null:
+			return false
+		_stage = HomeVehicleShowcase.new()
+		_stage.name = "VehicleStage"
+		_stage.fit_size = _STAGE_FIT_SIZE
+		_stage.position = Vector2(0.0, _STAGE_GROUND_Y)
+		display.add_child(_stage)
+	return _stage.show_vehicle(v_id)
 
 func _update_vehicle_shadow(v_id: String, immediate: bool = false) -> void:
 	if not is_instance_valid(vehicle_shadow):

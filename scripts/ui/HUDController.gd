@@ -94,6 +94,9 @@ func _ready() -> void:
 	if brake_pedal and not brake_pedal.button_down.is_connected(_on_brake_down):
 		brake_pedal.button_down.connect(_on_brake_down)
 		brake_pedal.button_up.connect(_on_brake_up)
+	# Visual press/release animation only; input stays in the button_down/button_up handlers above.
+	PedalPressAnimator.attach(gas_pedal, &"accelerate", -1.0)
+	PedalPressAnimator.attach(brake_pedal, &"brake_reverse", 1.0)
 	if nitro_button and not nitro_button.button_down.is_connected(_on_nitro_button_down):
 		nitro_button.button_down.connect(_on_nitro_button_down)
 		nitro_button.button_up.connect(_on_nitro_button_up)

@@ -44,6 +44,13 @@ var _toast_tween: Tween = null
 var _info_tween: Tween = null
 
 func _ready() -> void:
+	# Visual press/release animation; the TouchScreenButtons keep driving their input actions.
+	PedalPressAnimator.attach(gas_button, &"accelerate", -1.0)
+	PedalPressAnimator.attach(brake_button, &"brake_reverse", 1.0)
+	var touch_controls := get_node_or_null("TouchControls") as Control
+	if touch_controls:
+		touch_controls.resized.connect(_layout_touch_controls)
+		_layout_touch_controls()
 	if is_instance_valid(toast_panel):
 		toast_panel.visible = false
 	if is_instance_valid(landmark_info_panel):
@@ -235,3 +242,27 @@ func dismiss_landmark_info() -> void:
 		_info_tween.kill()
 	landmark_info_panel.visible = false
 	landmark_info_panel.modulate.a = 0.0
+
+func _layout_touch_controls() -> void:
+	var touch_controls := get_node_or_null("TouchControls") as Control
+	if touch_controls == null:
+		return
+	var sz := touch_controls.size
+	if sz.x <= 0.0 or sz.y <= 0.0:
+		return
+	var bottom_y := sz.y
+	if is_instance_valid(brake_button):
+		brake_button.position = Vector2(30.0, bottom_y - 148.0)
+	var brake_hint := touch_controls.get_node_or_null("BrakeHint") as Control
+	if brake_hint:
+		brake_hint.position = Vector2(30.0, bottom_y - 170.0)
+	if is_instance_valid(nitro_button):
+		nitro_button.position = Vector2(170.0, bottom_y - 132.0)
+	var nitro_hint := touch_controls.get_node_or_null("NitroHint") as Control
+	if nitro_hint:
+		nitro_hint.position = Vector2(160.0, bottom_y - 154.0)
+	if is_instance_valid(gas_button):
+		gas_button.position = Vector2(sz.x - 151.0, bottom_y - 148.0)
+	var gas_hint := touch_controls.get_node_or_null("GasHint") as Control
+	if gas_hint:
+		gas_hint.position = Vector2(sz.x - 151.0, bottom_y - 170.0)

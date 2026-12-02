@@ -96,7 +96,8 @@ func _test_vehicle_carousel_and_stats() -> void:
 	var initial_shadow_scale = garage.vehicle_shadow.scale
 	var initial_shadow_pos = garage.vehicle_shadow.position
 	assert(not initial_name.is_empty(), "Vehicle name must be displayed")
-	assert(garage.vehicle_display_rect.texture != null, "Vehicle preview texture must be valid")
+	# The garage stages the real vehicle scene (with its seated character) instead of a flat preview.
+	assert(_staged_vehicle_has_character(garage), "Garage must stage the selected vehicle with its character")
 	
 	# Test Next vehicle navigation & shadow dynamic update
 	garage._on_next_pressed()
@@ -107,7 +108,7 @@ func _test_vehicle_carousel_and_stats() -> void:
 	var next_shadow_scale = garage.vehicle_shadow.scale
 	var next_shadow_pos = garage.vehicle_shadow.position
 	assert(next_name != initial_name, "Next button must advance to another vehicle")
-	assert(garage.vehicle_display_rect.texture != null, "Next vehicle preview must be valid")
+	assert(_staged_vehicle_has_character(garage), "Next vehicle must be staged with its character")
 	assert(next_shadow_scale != initial_shadow_scale or next_shadow_pos != initial_shadow_pos, "Vehicle shadow must dynamically adapt its scale or position when changing vehicles")
 	
 	# Verify stat ratings are bounded (1 to 5)
@@ -199,3 +200,13 @@ func _test_main_controller_garage_routing() -> void:
 	
 	main_node.queue_free()
 	print("  ✓ Full Main scene transition into Garage and return-to-menu verified!")
+
+
+func _staged_vehicle_has_character(garage) -> bool:
+	var stage = garage.get("_stage")
+	if not is_instance_valid(stage) or stage.vehicle_id == "":
+		return false
+	var visual: Node = stage.get_node_or_null("VehicleVisual")
+	if visual == null or visual.get_child_count() == 0:
+		return false
+	return VehicleDriverRig.get_character(visual.get_child(0)) != null

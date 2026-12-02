@@ -8,6 +8,8 @@ extends Node2D
 
 signal segment_spawned(segment: TerrainSegment)
 signal segment_despawned(segment: TerrainSegment)
+## Emitted once the finish pad (see set_finish_line) has been generated: the road is flat there.
+signal finish_area_built(finish_world_x: float, surface_y: float)
 
 @export var terrain_segment_scene: PackedScene = preload("res://scenes/terrain/TerrainSegment.tscn")
 @export var coin_scene: PackedScene = preload("res://scenes/pickups/Coin.tscn")
@@ -93,6 +95,21 @@ var rng := RandomNumberGenerator.new()
 # Track all active pickups spawned across segments for clean recycling
 var _spawned_pickups: Array[Node2D] = []
 
+# --- Optional fixed track end (Survival destination). Off by default: other modes stay endless. ---
+## World x of the finish line; negative = endless track.
+var finish_world_x: float = -1.0
+## Flat, level road before the finish line (px), reached through a smooth easing segment.
+var finish_approach_length: float = 1800.0
+## Flat road past the finish line (px); terrain generation stops after it.
+var finish_runout_length: float = 3200.0
+## The finish pad starts this far before the line (px) and gets no auto-decorations.
+var finish_pad_lead: float = 700.0
+## Minimum length of the easing segment that levels the hills out (px).
+const FINISH_MIN_EASE_LENGTH: float = 600.0
+var _finish_area_built: bool = false
+var _finish_surface_y: float = 0.0
+var _suppress_segment_decorations: bool = false
+
 func _ready() -> void:
 	rng.randomize()
 	next_attach_point = initial_spawn_point
@@ -153,6 +170,7 @@ func _process(_delta: float) -> void:
 ## Generates flat safety stretch followed by introductory gentle hills
 func _generate_initial_track() -> void:
 	clear_terrain()
+	_finish_area_built = false
 	next_attach_point = initial_spawn_point
 	current_slope = 0.0
 	distance_since_last_fuel = fuel_interval_distance * 0.4 # Pre-charge fuel countdown
@@ -173,6 +191,14 @@ func _generate_initial_track() -> void:
 func _update_generation(target_x: float) -> void:
 	# Keep generating until the end of the track is far enough ahead of the target
 	while next_attach_point.x < target_x + generate_ahead_distance:
+		if finish_world_x >= 0.0:
+			if _finish_area_built:
+				break # Fixed-length track: nothing is generated past the finish runout.
+			var approach_start: float = finish_world_x - finish_approach_length
+			if next_attach_point.x >= approach_start - FINISH_MIN_EASE_LENGTH - default_segment_length * 1.25:
+				_build_finish_area()
+				continue
+
 		if _is_branching_mode_enabled():
 			var safe_next_x := maxf(0.0, next_attach_point.x)
 			var next_enc_idx: int = int(floor(safe_next_x / 100000.0))
@@ -556,6 +582,7 @@ func _create_segment(
 		seg = TerrainSegment.new()
 	
 	seg.theme = terrain_theme
+	seg.add_decorations = not _suppress_segment_decorations
 	seg.start_world_x = next_attach_point.x
 	seg.end_world_x = next_attach_point.x + length_val
 	seg.start_distance_m = seg.start_world_x / 100.0
@@ -850,6 +877,45 @@ func _is_branching_mode_enabled() -> bool:
 ## Do not cache its mode in the exported override: the controller can change it.
 func bind_progression_controller(ctrl: BiomeProgressionController) -> void:
 	progression_controller = ctrl
+
+## Enables a fixed track end at `world_x` (Survival destination); pass a negative value for an
+## endless track. Takes effect on the next reset_generator() / generation pass.
+func set_finish_line(world_x: float) -> void:
+	finish_world_x = world_x
+	_finish_area_built = false
+
+func is_finish_area_built() -> bool:
+	return _finish_area_built
+
+func get_finish_surface_y() -> float:
+	return _finish_surface_y
+
+## Ends the track at finish_world_x: an easing segment levels the terrain off (matching the
+## current slope, so there is no kink or gap), then one flat pad runs from the approach through
+## the finish line into the runout. The pad near the line has no decorations so nothing clutters
+## the gate.
+func _build_finish_area() -> void:
+	_finish_area_built = true
+	var approach_start: float = finish_world_x - finish_approach_length
+	var ease_len: float = maxf(FINISH_MIN_EASE_LENGTH, approach_start - next_attach_point.x)
+	# Head toward the comfortable baseline height, at a gentle grade.
+	var ease_dh: float = clampf(400.0 - next_attach_point.y, -ease_len * 0.12, ease_len * 0.12)
+	var ease_seg := _create_segment(TerrainSegment.SegmentType.FLAT, ease_len, 0.0, ease_dh, 0.0, current_slope, 0.0)
+	_attach_segment(ease_seg, enable_pickups)
+
+	var pad_start: float = finish_world_x - finish_pad_lead
+	if next_attach_point.x < pad_start - 1.0:
+		var approach_seg := _create_segment(TerrainSegment.SegmentType.FLAT, pad_start - next_attach_point.x, 0.0, 0.0, 0.0, 0.0, 0.0)
+		_attach_segment(approach_seg, enable_pickups)
+
+	_suppress_segment_decorations = true
+	var pad_len: float = maxf(200.0, finish_world_x + finish_runout_length - next_attach_point.x)
+	var pad_seg := _create_segment(TerrainSegment.SegmentType.FLAT, pad_len, 0.0, 0.0, 0.0, 0.0, 0.0)
+	_suppress_segment_decorations = false
+	_attach_segment(pad_seg, false)
+
+	_finish_surface_y = get_surface_y_at_world_x(finish_world_x)
+	finish_area_built.emit(finish_world_x, _finish_surface_y)
 
 ## Resets generator to initial condition for a new run
 func reset_generator(at_origin: Vector2 = Vector2(-1200.0, 420.0)) -> void:

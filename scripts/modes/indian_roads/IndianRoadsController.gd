@@ -18,6 +18,8 @@ const RouteMapOverlay = preload("res://scripts/modes/indian_roads/RouteMapOverla
 const RouteMapOverlayScene = preload("res://scenes/modes/indian_roads/RouteMapOverlay.tscn")
 const PauseMenuScene = preload("res://scenes/ui/PauseMenu.tscn")
 const LandmarkCatalogueData = preload("res://scripts/modes/indian_roads/LandmarkCatalogueData.gd")
+## Reverse torque multiplier in Indian Roads Mode so reverse is controlled without affecting braking or forward drive.
+const INDIAN_ROADS_REVERSE_TORQUE_SCALE: float = 0.45
 
 enum ModeState {
 	SELECTION,
@@ -182,6 +184,8 @@ func _setup_vehicle() -> void:
 
 	if is_instance_valid(veh):
 		veh.name = "Vehicle"
+		if "reverse_torque_scale" in veh:
+			veh.reverse_torque_scale = INDIAN_ROADS_REVERSE_TORQUE_SCALE
 		# Road height at start is 382.0. Vehicle wheel bottom is at +40px.
 		# Spawning at y=335.0 places tires 7px above tarmac for a smooth drop without ground clipping.
 		veh.global_position = Vector2(0.0, 335.0)
