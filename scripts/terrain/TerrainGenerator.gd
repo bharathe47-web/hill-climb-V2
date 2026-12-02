@@ -6,10 +6,14 @@ extends Node2D
 ## Intelligently distributes collectible Coin trails and Fuel canisters along terrain curves.
 ## Guarantees continuous collision geometry with zero gaps between adjacent segments.
 
+const LavaRiverHazardClass = preload("res://scripts/environment/hazards/LavaRiverHazard.gd")
+
 signal segment_spawned(segment: TerrainSegment)
 signal segment_despawned(segment: TerrainSegment)
 ## Emitted once the finish pad (see set_finish_line) has been generated: the road is flat there.
 signal finish_area_built(finish_world_x: float, surface_y: float)
+signal landslide_collapse_entered(lip_world_pos: Vector2, cycle_idx: int)
+signal lava_river_entered(hazard: LavaRiverHazardClass, vehicle: Node, cycle_idx: int)
 
 @export var terrain_segment_scene: PackedScene = preload("res://scenes/terrain/TerrainSegment.tscn")
 @export var coin_scene: PackedScene = preload("res://scenes/pickups/Coin.tscn")
@@ -66,11 +70,26 @@ signal finish_area_built(finish_world_x: float, surface_y: float)
 @export var heaven_portal_scene: PackedScene = preload("res://scenes/environment/portals/HeavenPortal.tscn")
 @export var hell_portal_scene: PackedScene = preload("res://scenes/environment/portals/HellPortal.tscn")
 @export var return_portal_scene: PackedScene = preload("res://scenes/environment/portals/ReturnPortal.tscn")
+@export var lava_river_hazard_scene: PackedScene = preload("res://scenes/environment/hazards/LavaRiverHazard.tscn")
+
+const HEAVEN_RAMP_LENGTH: float = 1600.0
+const HEAVEN_RAMP_EXIT_SLOPE: float = -0.78 # ~38.0 deg upward launch lip
+const HEAVEN_LAUNCH_GAP: float = 350.0
+const HEAVEN_LANDING_DROP: float = 960.0
+const LANDSLIDE_LENGTH: float = 2100.0
+const LANDSLIDE_DROP: float = 920.0
+const LANDSLIDE_HELL_GAP_END: float = 2500.0 # Hell terrain terrace starts at +25m past collapse lip (725m + 1000*k)
 
 var active_portals: Array[Node2D] = []
+var active_hazards: Array[Node2D] = []
+var _spawned_heaven_ramp_cycles: Dictionary = {}
 var _spawned_heaven_portal_cycles: Dictionary = {}
 var _spawned_hell_portal_cycles: Dictionary = {}
 var _spawned_return_portal_cycles: Dictionary = {}
+var _spawned_landslide_cycles: Dictionary = {}
+var _pending_heaven_apron_cycles: Dictionary = {}
+var _pending_hell_apron_cycles: Dictionary = {}
+var _hell_spawn_points: Dictionary = {}
 
 const BranchingEncounterClass = preload("res://scripts/terrain/BranchingEncounter.gd")
 
@@ -246,26 +265,23 @@ func _is_recurring_900m_mode() -> bool:
 func get_biome_type_for_world_x(world_x: float) -> int:
 	if not enable_biome_cycle:
 		return 0 # Single-biome mode: always Normal Land
-	var safe_x := maxf(0.0, world_x)
-	var cycle_pos_m := fposmod(safe_x / 100.0, 900.0)
-	if cycle_pos_m < 300.0:
-		return 0 # WorldCycleSchedule.BiomeType.NORMAL_LAND
-	elif cycle_pos_m < 600.0:
-		return 1 # WorldCycleSchedule.BiomeType.HEAVEN
-	else:
-		return 2 # WorldCycleSchedule.BiomeType.HELL
+	return WorldCycleSchedule.get_biome_for_endless_distance(maxf(0.0, world_x) / 100.0)
 
 func get_distance_to_next_biome_boundary(world_x: float) -> float:
 	if not enable_biome_cycle:
 		return 1.0e12 # No biome boundaries in single-biome mode
 	var safe_x := maxf(0.0, world_x)
-	var cycle_pos_px := fposmod(safe_x, 90000.0)
-	if cycle_pos_px < 30000.0:
-		return 30000.0 - cycle_pos_px
-	elif cycle_pos_px < 60000.0:
-		return 60000.0 - cycle_pos_px
+	if safe_x < 30000.0:
+		return 30000.0 - safe_x
+	var u: float = fposmod(safe_x - 30000.0, 100000.0)
+	if u < 30000.0:
+		return 30000.0 - u
+	elif u < 40000.0:
+		return 40000.0 - u
+	elif u < 70000.0:
+		return 70000.0 - u
 	else:
-		return 90000.0 - cycle_pos_px
+		return 100000.0 - u
 
 func get_profile_for_world_x(world_x: float) -> Resource:
 	var b_type := get_biome_type_for_world_x(world_x)
@@ -283,77 +299,216 @@ func cull_outgoing_decorations(active_biome: int) -> void:
 			if seg.biome_type != active_biome:
 				seg.set_decorations_visible(false)
 
-func _update_recurring_900m_generation() -> void:
-	var safe_x: float = maxf(0.0, next_attach_point.x)
-	var cycle_idx: int = int(floor(safe_x / 90000.0))
-	var cycle_base_x: float = float(cycle_idx) * 90000.0
+func _spawn_heaven_ramp_and_portal(heaven_cycle_idx: int) -> void:
+	_spawned_heaven_ramp_cycles[heaven_cycle_idx] = true
+	var ramp_end_h: float = 0.5 * HEAVEN_RAMP_LENGTH * (current_slope + HEAVEN_RAMP_EXIT_SLOPE)
+	spawn_transition_ramp(
+		TerrainSegment.SegmentType.RAMP_NORMAL_TO_HEAVEN,
+		HEAVEN_RAMP_LENGTH,
+		ramp_end_h,
+		0.0,
+		HEAVEN_RAMP_EXIT_SLOPE,
+		normal_terrain_profile
+	)
+	var lip_point := next_attach_point
 
-	# 1. Spawn Return Portal if previous cycle reached 900m boundary
-	var prev_cycle := cycle_idx - 1
-	if prev_cycle >= 0 and not _spawned_return_portal_cycles.has(prev_cycle):
-		_spawned_return_portal_cycles[prev_cycle] = true
-		if return_portal_scene:
-			var ret_portal: ReturnPortal = return_portal_scene.instantiate() as ReturnPortal
-			ret_portal.cycle_index = prev_cycle
-			ret_portal.portal_distance_m = float(prev_cycle) * 900.0 + 900.0
-			ret_portal.global_position = Vector2(cycle_base_x, next_attach_point.y)
-			ret_portal.traversed.connect(func(_p, c_idx): _on_portal_traversed(_p, c_idx, "return"))
-			add_child(ret_portal)
-			active_portals.append(ret_portal)
-
-	var heaven_start_x: float = cycle_base_x + 30000.0 # 300m
-	var hell_start_x: float = cycle_base_x + 60000.0   # 600m
-	var return_start_x: float = cycle_base_x + 90000.0 # 900m
-
-	# 2. Normal Land Section [0m, 300m) - Procedural countryside road up to Heaven Portal
-	if safe_x < heaven_start_x:
-		var dist_to_heaven: float = heaven_start_x - safe_x
-		if dist_to_heaven < default_segment_length * 1.35:
-			var seg := _generate_next_procedural_segment(dist_to_heaven, normal_terrain_profile)
-			_attach_segment(seg, enable_pickups)
-		else:
-			var seg := _generate_next_procedural_segment(-1.0, normal_terrain_profile)
-			_attach_segment(seg, enable_pickups)
-		return
-
-	# 3. Heaven Portal Spawning at 300m boundary
-	if safe_x >= heaven_start_x and not _spawned_heaven_portal_cycles.has(cycle_idx):
-		_spawned_heaven_portal_cycles[cycle_idx] = true
+	if not _spawned_heaven_portal_cycles.has(heaven_cycle_idx):
+		_spawned_heaven_portal_cycles[heaven_cycle_idx] = true
 		if heaven_portal_scene:
 			var heaven_portal: HeavenPortal = heaven_portal_scene.instantiate() as HeavenPortal
-			heaven_portal.cycle_index = cycle_idx
-			heaven_portal.portal_distance_m = float(cycle_idx) * 900.0 + 300.0
-			heaven_portal.global_position = Vector2(heaven_start_x, next_attach_point.y)
+			heaven_portal.cycle_index = heaven_cycle_idx
+			heaven_portal.portal_distance_m = float(heaven_cycle_idx) * 1000.0 + 300.0
+			heaven_portal.global_position = lip_point
 			heaven_portal.traversed.connect(func(_p, c_idx): _on_portal_traversed(_p, c_idx, "heaven"))
 			add_child(heaven_portal)
 			active_portals.append(heaven_portal)
 
-	# 4. Hell Portal Spawning at 600m boundary
-	if safe_x >= hell_start_x and not _spawned_hell_portal_cycles.has(cycle_idx):
-		_spawned_hell_portal_cycles[cycle_idx] = true
-		if hell_portal_scene:
-			var hell_portal: HellPortal = hell_portal_scene.instantiate() as HellPortal
-			hell_portal.cycle_index = cycle_idx
-			hell_portal.portal_distance_m = float(cycle_idx) * 900.0 + 600.0
-			hell_portal.global_position = Vector2(hell_start_x, next_attach_point.y)
-			hell_portal.traversed.connect(func(_p, c_idx): _on_portal_traversed(_p, c_idx, "hell"))
-			add_child(hell_portal)
-			active_portals.append(hell_portal)
+	# Advance attach point across the sky launch gap to the lowered Heaven landing viaduct
+	next_attach_point = Vector2(lip_point.x + HEAVEN_LAUNCH_GAP, lip_point.y + HEAVEN_LANDING_DROP)
+	current_slope = 0.0
+	_pending_heaven_apron_cycles[heaven_cycle_idx] = true
 
-	# 5. Heaven Section [300m, 600m)
-	if safe_x < hell_start_x:
-		var dist_to_hell: float = hell_start_x - safe_x
-		if dist_to_hell < default_segment_length * 1.35:
-			var seg := _generate_next_procedural_segment(dist_to_hell, heaven_terrain_profile)
+func _spawn_normal_runway_step(target_x: float, foreboding: bool = false) -> void:
+	var dist_to_target: float = target_x - next_attach_point.x
+	if dist_to_target <= default_segment_length * 1.45:
+		var target_y: float = 420.0 if foreboding else 400.0
+		var runway := _create_segment(
+			TerrainSegment.SegmentType.FLAT,
+			dist_to_target,
+			0.0,
+			clampf(target_y - next_attach_point.y, -45.0, 45.0),
+			0.0,
+			current_slope,
+			0.06 if foreboding else 0.0
+		)
+		runway.is_foreboding_runway = foreboding
+		if foreboding:
+			runway.rebuild_segment()
+		_attach_segment(runway, enable_pickups)
+	elif dist_to_target <= default_segment_length * 3.1:
+		var half_len := clampf(dist_to_target * 0.5, 240.0, 1100.0)
+		var mid_runway := _create_segment(
+			TerrainSegment.SegmentType.FLAT,
+			half_len,
+			0.0,
+			clampf(400.0 - next_attach_point.y, -35.0, 35.0),
+			0.0,
+			current_slope,
+			0.0
+		)
+		mid_runway.is_foreboding_runway = foreboding
+		if foreboding:
+			mid_runway.rebuild_segment()
+		_attach_segment(mid_runway, enable_pickups)
+	else:
+		# Cap step length so remaining distance never drops below 240px (TerrainSegment's 200px minimum)
+		var max_safe_len := dist_to_target - 260.0
+		var custom_len := -1.0 if max_safe_len >= default_segment_length * 1.3 else clampf(max_safe_len, 240.0, default_segment_length)
+		var seg := _generate_next_procedural_segment(custom_len, normal_terrain_profile)
+		seg.is_foreboding_runway = foreboding
+		if foreboding:
+			seg.amplitude = minf(seg.amplitude, 45.0)
+			seg.rebuild_segment()
+		_attach_segment(seg, enable_pickups)
+
+func _spawn_landslide_and_lava(cycle_idx: int, landslide_start_x: float) -> void:
+	_spawned_landslide_cycles[cycle_idx] = true
+	var lip_point := next_attach_point
+	spawn_transition_ramp(
+		TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE,
+		LANDSLIDE_LENGTH,
+		LANDSLIDE_DROP,
+		0.0,
+		0.58,
+		normal_terrain_profile
+	)
+
+	# Physical collapse lip trigger right at 700m + 1000*k aligned identically with landslide_triggered
+	var lip_trigger := Area2D.new()
+	lip_trigger.name = "LandslideCollapseTrigger_%d" % cycle_idx
+	lip_trigger.collision_layer = 0
+	lip_trigger.collision_mask = 2
+	lip_trigger.monitoring = true
+	lip_trigger.monitorable = false
+	lip_trigger.global_position = Vector2(lip_point.x, lip_point.y - 120.0)
+	var trig_shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(150.0, 620.0)
+	trig_shape.shape = rect
+	lip_trigger.add_child(trig_shape)
+	lip_trigger.body_entered.connect(func(body: Node):
+		if _is_vehicle_node(body) and not bool(lip_trigger.get_meta("triggered", false)):
+			lip_trigger.set_meta("triggered", true)
+			landslide_collapse_entered.emit(lip_point, cycle_idx)
+	)
+	add_child(lip_trigger)
+	active_hazards.append(lip_trigger)
+
+	# Bubbling foreground LavaRiverHazard sitting at the bottom of the landslide basin
+	var lava: LavaRiverHazardClass = null
+	if lava_river_hazard_scene:
+		lava = lava_river_hazard_scene.instantiate() as LavaRiverHazardClass
+	else:
+		lava = LavaRiverHazardClass.new()
+	lava.global_position = Vector2(lip_point.x + 1960.0, lip_point.y + 810.0)
+	add_child(lava)
+	lava.configure(1120.0, 460.0, cycle_idx)
+	lava.vehicle_entered_lava.connect(func(haz: LavaRiverHazardClass, veh: Node):
+		lava_river_entered.emit(haz, veh, cycle_idx)
+	)
+	active_hazards.append(lava)
+
+	# Advance past chasm onto safe volcanic Hell landing terrace (725m + 1000*k)
+	var hell_terrace_x: float = landslide_start_x + LANDSLIDE_HELL_GAP_END
+	next_attach_point = Vector2(hell_terrace_x, 420.0)
+	current_slope = 0.0
+	_pending_hell_apron_cycles[cycle_idx] = true
+	_hell_spawn_points[cycle_idx] = Vector2(hell_terrace_x + 250.0, 420.0)
+
+func _is_vehicle_node(body: Node) -> bool:
+	if not body:
+		return false
+	if body is RigidBody2D and (body.name == "Vehicle" or body.is_in_group("vehicle") or body.get("current_nitro") != null):
+		return true
+	var p := body.get_parent()
+	return p != null and (p.name == "Vehicle" or p.is_in_group("vehicle"))
+
+func _is_foreboding_normal_x(world_x: float) -> bool:
+	if not enable_biome_cycle or world_x < 60000.0:
+		return false
+	var u: float = fposmod(world_x - 30000.0, 100000.0)
+	return u >= 30000.0 and u < 40000.0
+
+## Returns a safe grounded Hell spawn position right past the lava basin for reset_vehicle().
+func get_hell_entry_spawn_point(cycle_idx: int) -> Vector2:
+	var landslide_start_x: float = 70000.0 + float(cycle_idx) * 100000.0
+	var spawn_x: float = landslide_start_x + LANDSLIDE_HELL_GAP_END + 250.0
+	if next_attach_point.x < spawn_x + 400.0:
+		_update_generation(spawn_x + 600.0)
+	var surf_y: float = get_surface_y_at_world_x(spawn_x)
+	if is_nan(surf_y):
+		surf_y = 420.0
+	return Vector2(spawn_x, surf_y - 38.0)
+
+func _update_recurring_900m_generation() -> void:
+	var safe_x: float = maxf(0.0, next_attach_point.x)
+
+	# Opening Normal Land [0m, 300m) leading to Heaven launch ramp #0 at 300m
+	if safe_x < 30000.0 and not _spawned_heaven_ramp_cycles.has(0):
+		var ramp_start_0: float = 30000.0 - HEAVEN_RAMP_LENGTH
+		if safe_x < ramp_start_0:
+			_spawn_normal_runway_step(ramp_start_0, false)
+		else:
+			_spawn_heaven_ramp_and_portal(0)
+		return
+
+	var shifted: float = maxf(0.0, safe_x - 30000.0)
+	var cycle_idx: int = int(floor(shifted / 100000.0))
+	var loop_base_x: float = 30000.0 + float(cycle_idx) * 100000.0
+	var heaven_exit_x: float = loop_base_x + 30000.0     # 600m + 1000*k
+	var landslide_start_x: float = loop_base_x + 40000.0 # 700m + 1000*k
+	var hell_return_x: float = loop_base_x + 70000.0     # 1000m + 1000*k
+	var next_heaven_x: float = loop_base_x + 100000.0    # 1300m + 1000*k
+
+	# 1. Heaven Section [300m..600m) + 1000*k
+	if safe_x < heaven_exit_x:
+		var dist_to_normal: float = heaven_exit_x - safe_x
+		if _pending_heaven_apron_cycles.has(cycle_idx):
+			_pending_heaven_apron_cycles.erase(cycle_idx)
+			var apron_len := minf(1350.0, dist_to_normal)
+			var apron_seg := _create_segment(TerrainSegment.SegmentType.FLAT, apron_len, 0.0, -35.0, 0.0, 0.0, 0.0)
+			_attach_segment(apron_seg, enable_pickups)
+			return
+		if dist_to_normal < default_segment_length * 1.35:
+			var seg := _generate_next_procedural_segment(dist_to_normal, heaven_terrain_profile)
 			_attach_segment(seg, enable_pickups)
 		else:
 			var seg := _generate_next_procedural_segment(-1.0, heaven_terrain_profile)
 			_attach_segment(seg, enable_pickups)
 		return
 
-	# 6. Hell Section [600m, 900m)
-	if safe_x < return_start_x:
-		var dist_to_return: float = return_start_x - safe_x
+	# 2. Short Foreboding Normal Runway [600m..700m) + 1000*k (NO HellPortal archway trigger!)
+	if safe_x < landslide_start_x and not _spawned_landslide_cycles.has(cycle_idx):
+		_spawn_normal_runway_step(landslide_start_x, true)
+		return
+
+	# 3. Landslide Collapse + LavaRiverHazard at 700m + 1000*k
+	if safe_x >= landslide_start_x and not _spawned_landslide_cycles.has(cycle_idx):
+		_spawn_landslide_and_lava(cycle_idx, landslide_start_x)
+		return
+
+	# 4. Hell Playable Section [725m..1000m) + 1000*k
+	if safe_x < hell_return_x:
+		var dist_to_return: float = hell_return_x - safe_x
+		if _pending_hell_apron_cycles.has(cycle_idx):
+			_pending_hell_apron_cycles.erase(cycle_idx)
+			var apron_len := minf(950.0, dist_to_return)
+			var prev_prof := active_terrain_profile
+			active_terrain_profile = hell_terrain_profile
+			var apron_seg := _create_segment(TerrainSegment.SegmentType.FLAT, apron_len, 0.0, 0.0, 0.0, 0.0, 0.0)
+			_attach_segment(apron_seg, enable_pickups)
+			active_terrain_profile = prev_prof
+			return
 		if dist_to_return < default_segment_length * 1.35:
 			var seg := _generate_next_procedural_segment(dist_to_return, hell_terrain_profile)
 			_attach_segment(seg, enable_pickups)
@@ -362,19 +517,38 @@ func _update_recurring_900m_generation() -> void:
 			_attach_segment(seg, enable_pickups)
 		return
 
+	# 5. Return Portal at 1000m + 1000*k (Hell -> Normal Land)
+	if not _spawned_return_portal_cycles.has(cycle_idx):
+		_spawned_return_portal_cycles[cycle_idx] = true
+		if return_portal_scene:
+			var ret_portal: ReturnPortal = return_portal_scene.instantiate() as ReturnPortal
+			ret_portal.cycle_index = cycle_idx
+			ret_portal.portal_distance_m = float(cycle_idx) * 1000.0 + 1000.0
+			ret_portal.global_position = Vector2(hell_return_x, next_attach_point.y)
+			ret_portal.traversed.connect(func(_p, c_idx): _on_portal_traversed(_p, c_idx, "return"))
+			add_child(ret_portal)
+			active_portals.append(ret_portal)
+
+	# 6. Post-Hell Normal Return Runway [1000m..1300m) + 1000*k -> Next Heaven Ramp
+	var next_heaven_cycle: int = cycle_idx + 1
+	var next_ramp_start: float = next_heaven_x - HEAVEN_RAMP_LENGTH
+	if safe_x < next_ramp_start and not _spawned_heaven_ramp_cycles.has(next_heaven_cycle):
+		_spawn_normal_runway_step(next_ramp_start, false)
+	elif not _spawned_heaven_ramp_cycles.has(next_heaven_cycle):
+		_spawn_heaven_ramp_and_portal(next_heaven_cycle)
+
 func _on_portal_traversed(_portal: Node2D, cycle_idx: int, portal_type: String) -> void:
 	if portal_type == "heaven":
-		cull_outgoing_decorations(1)
 		if is_instance_valid(progression_controller):
-			progression_controller.update_distance(float(cycle_idx) * 900.0 + 300.0)
+			progression_controller.update_distance(float(cycle_idx) * 1000.0 + 300.0)
 	elif portal_type == "hell":
 		cull_outgoing_decorations(2)
 		if is_instance_valid(progression_controller):
-			progression_controller.update_distance(float(cycle_idx) * 900.0 + 600.0)
+			progression_controller.update_distance(float(cycle_idx) * 1000.0 + 700.0)
 	elif portal_type == "return":
 		cull_outgoing_decorations(0)
 		if is_instance_valid(progression_controller):
-			progression_controller.update_distance(float(cycle_idx) * 900.0 + 900.0)
+			progression_controller.update_distance(float(cycle_idx) * 1000.0 + 1000.0)
 
 func _update_culling(target_x: float) -> void:
 	var cull_threshold := target_x - despawn_behind_distance
@@ -430,6 +604,16 @@ func _update_culling(target_x: float) -> void:
 			remaining_portals.append(portal)
 	active_portals = remaining_portals
 
+	var remaining_hazards: Array[Node2D] = []
+	for hazard in active_hazards:
+		if not is_instance_valid(hazard):
+			continue
+		if hazard.global_position.x < portal_cull_threshold:
+			hazard.queue_free()
+		else:
+			remaining_hazards.append(hazard)
+	active_hazards = remaining_hazards
+
 func _cull_pickups_for_segment(seg: TerrainSegment) -> void:
 	var remaining: Array[Node2D] = []
 	for p in _spawned_pickups:
@@ -440,7 +624,7 @@ func _cull_pickups_for_segment(seg: TerrainSegment) -> void:
 				remaining.append(p)
 	_spawned_pickups = remaining
 
-func _generate_next_procedural_segment(custom_length: float = -1.0, profile_override: Resource = null) -> TerrainSegment:
+func _generate_next_procedural_segment(custom_length: float = -1.0, profile_override: Resource = null, forced_end_slope: float = NAN) -> TerrainSegment:
 	segment_counter += 1
 	var progress_m := maxf(0.0, (next_attach_point.x - initial_spawn_point.x) / 100.0)
 	current_difficulty = 1.0 + (progress_m / 250.0) * difficulty_growth
@@ -519,6 +703,9 @@ func _generate_next_procedural_segment(custom_length: float = -1.0, profile_over
 		target_slope += rng.randf_range(-0.03, 0.03)
 		target_slope = clampf(target_slope, -0.20, 0.20)
 	
+	if not is_nan(forced_end_slope):
+		target_slope = forced_end_slope
+
 	return _create_segment(seg_type, seg_length, 0.0, height_change, amp, start_slope, target_slope)
 
 func _select_segment_type(_diff: float, is_heaven: bool = false) -> TerrainSegment.SegmentType:
@@ -587,12 +774,16 @@ func _create_segment(
 	seg.end_world_x = next_attach_point.x + length_val
 	seg.start_distance_m = seg.start_world_x / 100.0
 	seg.end_distance_m = seg.end_world_x / 100.0
-	seg.biome_type = get_biome_type_for_world_x(seg.start_world_x)
-	var expected_profile := get_profile_for_world_x(seg.start_world_x)
-	if active_terrain_profile != null and get_biome_type_for_world_x(seg.start_world_x) == get_biome_type_for_world_x(next_attach_point.x):
-		seg.terrain_profile = active_terrain_profile
+	seg.biome_type = 0 if type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE else get_biome_type_for_world_x(seg.start_world_x)
+	seg.is_foreboding_runway = _is_foreboding_normal_x(seg.start_world_x) and type != TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE
+	if type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE:
+		seg.terrain_profile = normal_terrain_profile
 	else:
-		seg.terrain_profile = expected_profile
+		var expected_profile := get_profile_for_world_x(seg.start_world_x)
+		if active_terrain_profile != null and get_biome_type_for_world_x(seg.start_world_x) == get_biome_type_for_world_x(next_attach_point.x):
+			seg.terrain_profile = active_terrain_profile
+		else:
+			seg.terrain_profile = expected_profile
 	if seg.biome_type == 1:
 		seg.is_floating_platform = true
 		seg.platform_thickness = 120.0
@@ -648,12 +839,12 @@ func _attach_segment(seg: TerrainSegment, allow_pickups: bool = true) -> void:
 	distance_since_last_fuel += seg.segment_length
 
 func _populate_segment_pickups(seg: TerrainSegment) -> void:
-	# 0. Pre-launch nitro boost guarantee: spawn fuel at ~272m (27200px mod 90000px)
+	# 0. Pre-launch nitro boost guarantee: spawn fuel at ~272m before each Heaven ramp (300 + 1000*k - 28m)
 	var seg_start_x: float = seg.global_position.x
 	var seg_end_x: float = seg_start_x + seg.segment_length
 	var safe_start := maxf(0.0, seg_start_x)
-	var c_base: float = floor(safe_start / 90000.0) * 90000.0
-	var nitro_boost_target: float = c_base + 27200.0
+	var next_heaven_x: float = WorldCycleSchedule.get_next_heaven_distance_m(safe_start / 100.0) * 100.0
+	var nitro_boost_target: float = next_heaven_x - 2800.0
 	if seg_start_x <= nitro_boost_target and seg_end_x >= nitro_boost_target and fuel_scene:
 		var local_fx: float = clampf(nitro_boost_target - seg_start_x, 50.0, seg.segment_length - 50.0)
 		_spawn_fuel_on_segment(seg, local_fx)
@@ -722,7 +913,7 @@ func _spawn_coins_on_segment(seg: TerrainSegment) -> void:
 	total_coins_spawned += num_coins
 	
 	match seg_type:
-		TerrainSegment.SegmentType.JUMP_RAMP:
+		TerrainSegment.SegmentType.JUMP_RAMP, TerrainSegment.SegmentType.RAMP_NORMAL_TO_HEAVEN:
 			# Arc of coins soaring off the crest lip
 			var start_x := seg.segment_length * 0.55
 			var span := seg.segment_length * 0.35
@@ -854,9 +1045,19 @@ func clear_terrain() -> void:
 			portal.set_process(false)
 			portal.queue_free()
 	active_portals.clear()
+	for hazard in active_hazards:
+		if is_instance_valid(hazard):
+			hazard.visible = false
+			hazard.queue_free()
+	active_hazards.clear()
+	_spawned_heaven_ramp_cycles.clear()
 	_spawned_heaven_portal_cycles.clear()
 	_spawned_hell_portal_cycles.clear()
 	_spawned_return_portal_cycles.clear()
+	_spawned_landslide_cycles.clear()
+	_pending_heaven_apron_cycles.clear()
+	_pending_hell_apron_cycles.clear()
+	_hell_spawn_points.clear()
 	
 	segment_counter = 0
 	current_difficulty = 1.0

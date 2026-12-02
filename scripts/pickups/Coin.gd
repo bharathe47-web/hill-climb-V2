@@ -9,6 +9,9 @@ signal collected(value: int)
 @export var coin_value: int = 5
 @export var bob_height: float = 4.0
 @export var bob_frequency: float = 4.0
+## Coin spin speed in radians/sec. Spin is computed every rendered frame (smooth at 60+ fps)
+## instead of stepping through the 6-image flipbook at 9 fps, which looked like frame drops.
+@export var coin_spin_speed: float = 4.7
 @export var biome_theme: String = "normal":
 	set(value):
 		if biome_theme != value:
@@ -26,8 +29,14 @@ signal collected(value: int)
 var is_collected: bool = false
 var _elapsed: float = 0.0
 var _initial_visual_y: float = 0.0
+var _base_sprite_scale: Vector2 = Vector2.ONE
+var _spin_angle: float = 0.0
 
 const COIN_DIR := "res://assets/survival/collectibles/coins/"
+## Index of the edge-on image in the coin_rotate_ frames (coin_rotate_04.png).
+const COIN_EDGE_FRAME := 3
+## Below this |cos(angle)| the squashed face is thinner than the edge-on art, so show the edge image.
+const COIN_EDGE_THRESHOLD := 0.145
 static var _coin_frames_cache: SpriteFrames = null
 
 static func _get_frames() -> SpriteFrames:
@@ -50,11 +59,16 @@ func _ready() -> void:
 	monitorable = true
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
+	_elapsed = randf() * TAU
+	_spin_angle = randf() * TAU
 	if is_instance_valid(coin_animated_sprite):
 		if coin_animated_sprite.sprite_frames == null:
 			coin_animated_sprite.sprite_frames = _get_frames()
-		if not coin_animated_sprite.is_playing():
-			coin_animated_sprite.play(&"default")
+		_base_sprite_scale = coin_animated_sprite.scale
+		# Procedural spin: hold the flipbook and drive smooth 60+ fps spin each frame.
+		coin_animated_sprite.animation = &"default"
+		coin_animated_sprite.stop()
+		_apply_coin_spin()
 	if is_instance_valid(visual):
 		_initial_visual_y = visual.position.y
 		# #5: bob animation runs in _process (every frame), so render it as-is rather than
@@ -77,9 +91,28 @@ func _process(delta: float) -> void:
 	if not is_collected and is_instance_valid(visual):
 		_elapsed += delta
 		visual.position.y = _initial_visual_y - (sin(_elapsed * bob_frequency) * 0.5 + 0.5) * bob_height
+		if is_instance_valid(coin_animated_sprite):
+			_spin_angle = fmod(_spin_angle + delta * coin_spin_speed, TAU)
+			_apply_coin_spin()
 		if is_instance_valid(glow_aura):
 			var pulse := (sin(_elapsed * 5.0) * 0.15) + 0.85
 			glow_aura.scale = Vector2(pulse, pulse)
+
+func _apply_coin_spin() -> void:
+	if not is_instance_valid(coin_animated_sprite):
+		return
+	var c := cos(_spin_angle)
+	var face := absf(c)
+	if face < COIN_EDGE_THRESHOLD:
+		# Edge-on: the edge art already has the right thickness.
+		coin_animated_sprite.frame = COIN_EDGE_FRAME
+		coin_animated_sprite.scale = _base_sprite_scale
+	else:
+		coin_animated_sprite.frame = 0
+		coin_animated_sprite.scale = Vector2(_base_sprite_scale.x * face, _base_sprite_scale.y)
+	# Slightly darker while the back side faces the camera, for a subtle 3D cue.
+	var shade := 1.0 if c >= 0.0 else 0.88
+	coin_animated_sprite.modulate = Color(shade, shade, shade, 1.0)
 
 func _is_vehicle(node: Node) -> bool:
 	var curr: Node = node
@@ -142,7 +175,8 @@ func _show_popup(text_val: String, color_val: Color) -> void:
 
 func reset_pickup() -> void:
 	is_collected = false
-	_elapsed = 0.0
+	_elapsed = randf() * TAU
+	_spin_angle = randf() * TAU
 	if is_instance_valid(collision_shape):
 		collision_shape.set_deferred("disabled", false)
 	if is_instance_valid(visual):
@@ -150,7 +184,11 @@ func reset_pickup() -> void:
 		visual.position.y = _initial_visual_y
 		visual.scale = Vector2.ONE
 	if is_instance_valid(coin_animated_sprite):
-		coin_animated_sprite.play(&"default")
+		coin_animated_sprite.animation = &"default"
+		coin_animated_sprite.stop()
+		coin_animated_sprite.scale = _base_sprite_scale
+		coin_animated_sprite.modulate = Color.WHITE
+		_apply_coin_spin()
 	if is_instance_valid(popup_label):
 		popup_label.visible = false
 	if is_instance_valid(sparkle_particles):

@@ -235,52 +235,59 @@ func _test_5_physical_heaven_portal_at_300m() -> bool:
 	return true
 
 func _test_6_physical_hell_portal_at_600m() -> bool:
-	print("\n-> [TEST 6] Testing physical HellPortal at 600m...")
+	print("\n-> [TEST 6] Testing Landslide Collapse + LavaRiverHazard at 700m (NO HellPortal archway)...")
 	var gen := TerrainGenerator.new()
 	gen.clear_terrain()
-	gen._update_generation(65000.0)
+	gen._update_generation(76000.0)
 
-	var hell_portal: HellPortal = null
 	for p in gen.active_portals:
-		if p is HellPortal and absf(p.portal_distance_m - 600.0) < 0.1:
-			hell_portal = p as HellPortal
-			break
+		if p is HellPortal:
+			printerr("  ✗ Found obsolete HellPortal archway at %.1fm" % p.global_position.x)
+			gen.clear_terrain()
+			gen.free()
+			return false
 
-	if not hell_portal:
-		printerr("  ✗ Physical HellPortal instance not found in active_portals at 600m")
+	var found_collapse := false
+	for seg in gen.active_segments:
+		if seg.segment_type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE and absf(seg.start_world_x - 70000.0) < 50.0:
+			found_collapse = true
+			break
+	if not found_collapse:
+		printerr("  ✗ Missing LANDSLIDE_COLLAPSE segment at 700m (70,000 px)")
 		gen.clear_terrain()
 		gen.free()
 		return false
 
-	# Verify traversal trigger
-	var traversed_events: Array[bool] = []
-	hell_portal.traversed.connect(func(_portal, _c_idx): traversed_events.append(true))
-	hell_portal.trigger_traversal()
-	if traversed_events.is_empty() or not hell_portal.is_traversed:
-		printerr("  ✗ HellPortal trigger_traversal failed to emit traversed signal")
+	var found_lava := false
+	for haz in gen.active_hazards:
+		if haz is LavaRiverHazard and (haz as LavaRiverHazard).cycle_index == 0:
+			found_lava = true
+			break
+	if not found_lava:
+		printerr("  ✗ Missing LavaRiverHazard at base of 700m landslide")
 		gen.clear_terrain()
 		gen.free()
 		return false
 
 	gen.clear_terrain()
 	gen.free()
-	print("  ✓ Confirmed: Physical HellPortal at 600m detects vehicle and triggers correctly!")
+	print("  ✓ Confirmed: Zero HellPortal; Landslide Collapse & LavaRiverHazard spawned cleanly at 700m!")
 	return true
 
 func _test_7_physical_return_portal_at_900m() -> bool:
-	print("\n-> [TEST 7] Testing physical ReturnPortal at 900m...")
+	print("\n-> [TEST 7] Testing physical ReturnPortal at 1000m...")
 	var gen := TerrainGenerator.new()
 	gen.clear_terrain()
-	gen._update_generation(95000.0)
+	gen._update_generation(105000.0)
 
 	var ret_portal: ReturnPortal = null
 	for p in gen.active_portals:
-		if p is ReturnPortal and absf(p.portal_distance_m - 900.0) < 0.1:
+		if p is ReturnPortal and absf(p.portal_distance_m - 1000.0) < 0.1:
 			ret_portal = p as ReturnPortal
 			break
 
 	if not ret_portal:
-		printerr("  ✗ Physical ReturnPortal instance not found in active_portals at 900m")
+		printerr("  ✗ Physical ReturnPortal instance not found in active_portals at 1000m")
 		gen.clear_terrain()
 		gen.free()
 		return false
@@ -296,121 +303,102 @@ func _test_7_physical_return_portal_at_900m() -> bool:
 
 	gen.clear_terrain()
 	gen.free()
-	print("  ✓ Confirmed: Physical ReturnPortal at 900m detects vehicle and triggers correctly!")
+	print("  ✓ Confirmed: Physical ReturnPortal at 1000m detects vehicle and triggers correctly!")
 	return true
 
 func _test_8_second_cycle_all_three_portals() -> bool:
-	print("\n-> [TEST 8] Testing Cycle 1 repeat (1200m Heaven, 1500m Hell, 1800m Return)...")
+	print("\n-> [TEST 8] Testing Loop 1 repeat (1300m Heaven, 1700m Landslide/Lava, 2000m Return)...")
 	var gen := TerrainGenerator.new()
 	gen.clear_terrain()
-	# Generate ahead across Cycle 1 (up to 185,000 px = 1850m)
-	gen._update_generation(185000.0)
+	gen._update_generation(206000.0)
 
-	var found_heaven_1200m := false
-	var found_hell_1500m := false
-	var found_return_1800m := false
+	var found_heaven_1300m := false
+	var found_landslide_1700m := false
+	var found_return_2000m := false
 
 	for p in gen.active_portals:
-		if p is HeavenPortal and absf(p.portal_distance_m - 1200.0) < 0.1:
-			found_heaven_1200m = true
-		elif p is HellPortal and absf(p.portal_distance_m - 1500.0) < 0.1:
-			found_hell_1500m = true
-		elif p is ReturnPortal and absf(p.portal_distance_m - 1800.0) < 0.1:
-			found_return_1800m = true
+		if p is HeavenPortal and absf(p.portal_distance_m - 1300.0) < 0.1:
+			found_heaven_1300m = true
+		elif p is HellPortal:
+			printerr("  ✗ Found obsolete HellPortal in Loop 1")
+			gen.clear_terrain()
+			gen.free()
+			return false
+		elif p is ReturnPortal and absf(p.portal_distance_m - 2000.0) < 0.1:
+			found_return_2000m = true
 
-	if not found_heaven_1200m:
-		printerr("  ✗ Cycle 1 HeavenPortal not found at 1200m")
-		gen.clear_terrain()
-		gen.free()
-		return false
+	for haz in gen.active_hazards:
+		if haz is LavaRiverHazard and (haz as LavaRiverHazard).cycle_index == 1:
+			found_landslide_1700m = true
 
-	if not found_hell_1500m:
-		printerr("  ✗ Cycle 1 HellPortal not found at 1500m")
-		gen.clear_terrain()
-		gen.free()
-		return false
-
-	if not found_return_1800m:
-		printerr("  ✗ Cycle 1 ReturnPortal not found at 1800m")
+	if not found_heaven_1300m or not found_landslide_1700m or not found_return_2000m:
+		printerr("  ✗ Loop 1 missing milestones: heaven=%s lava=%s return=%s" % [found_heaven_1300m, found_landslide_1700m, found_return_2000m])
 		gen.clear_terrain()
 		gen.free()
 		return false
 
 	gen.clear_terrain()
 	gen.free()
-	print("  ✓ Confirmed: Cycle 1 spawned all 3 physical portals (1200m, 1500m, 1800m) seamlessly!")
+	print("  ✓ Confirmed: Loop 1 spawned Heaven (1300m), Landslide+Lava (1700m), and ReturnPortal (2000m)!")
 	return true
 
 func _test_9_third_cycle_all_three_portals() -> bool:
-	print("\n-> [TEST 9] Testing Cycle 2 repeat (2100m Heaven, 2400m Hell, 2700m Return)...")
+	print("\n-> [TEST 9] Testing Loop 2 repeat (2300m Heaven, 2700m Landslide/Lava, 3000m Return)...")
 	var gen := TerrainGenerator.new()
 	gen.clear_terrain()
-	# Generate ahead across Cycle 2 (up to 275,000 px = 2750m)
-	gen._update_generation(275000.0)
+	gen._update_generation(306000.0)
 
-	var found_heaven_2100m := false
-	var found_hell_2400m := false
-	var found_return_2700m := false
+	var found_heaven_2300m := false
+	var found_lava_2700m := false
+	var found_return_3000m := false
 
 	for p in gen.active_portals:
-		if p is HeavenPortal and absf(p.portal_distance_m - 2100.0) < 0.1:
-			found_heaven_2100m = true
-		elif p is HellPortal and absf(p.portal_distance_m - 2400.0) < 0.1:
-			found_hell_2400m = true
-		elif p is ReturnPortal and absf(p.portal_distance_m - 2700.0) < 0.1:
-			found_return_2700m = true
+		if p is HeavenPortal and absf(p.portal_distance_m - 2300.0) < 0.1:
+			found_heaven_2300m = true
+		elif p is ReturnPortal and absf(p.portal_distance_m - 3000.0) < 0.1:
+			found_return_3000m = true
 
-	if not found_heaven_2100m:
-		printerr("  ✗ Cycle 2 HeavenPortal not found at 2100m")
-		gen.clear_terrain()
-		gen.free()
-		return false
+	for haz in gen.active_hazards:
+		if haz is LavaRiverHazard and (haz as LavaRiverHazard).cycle_index == 2:
+			found_lava_2700m = true
 
-	if not found_hell_2400m:
-		printerr("  ✗ Cycle 2 HellPortal not found at 2400m")
-		gen.clear_terrain()
-		gen.free()
-		return false
-
-	if not found_return_2700m:
-		printerr("  ✗ Cycle 2 ReturnPortal not found at 2700m")
+	if not found_heaven_2300m or not found_lava_2700m or not found_return_3000m:
+		printerr("  ✗ Loop 2 missing milestones: heaven=%s lava=%s return=%s" % [found_heaven_2300m, found_lava_2700m, found_return_3000m])
 		gen.clear_terrain()
 		gen.free()
 		return false
 
 	gen.clear_terrain()
 	gen.free()
-	print("  ✓ Confirmed: Cycle 2 spawned all 3 physical portals (2100m, 2400m, 2700m) seamlessly!")
+	print("  ✓ Confirmed: Loop 2 spawned Heaven (2300m), Landslide+Lava (2700m), and ReturnPortal (3000m)!")
 	return true
 
 func _test_10_three_complete_cycles_2700m() -> bool:
-	print("\n-> [TEST 10] Testing 3 complete cycles (2,700m continuous progression)...")
+	print("\n-> [TEST 10] Testing continuous revised endless schedule (0m -> 3000m)...")
 	var controller := BiomeProgressionController.new()
 
 	var test_cadence := [
-		# [Distance, Expected Cycle, Expected Biome, Expected Biome Name]
+		# Opening Normal (0-300) + Loop 0 [300..1300)
 		[0.0, 0, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
 		[150.0, 0, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
 		[300.0, 0, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
 		[450.0, 0, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
-		[600.0, 0, WorldCycleSchedule.BiomeType.HELL, "Hell"],
-		[750.0, 0, WorldCycleSchedule.BiomeType.HELL, "Hell"],
-		# Cycle 1
-		[900.0, 1, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
-		[1050.0, 1, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
-		[1200.0, 1, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
-		[1350.0, 1, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
-		[1500.0, 1, WorldCycleSchedule.BiomeType.HELL, "Hell"],
-		[1650.0, 1, WorldCycleSchedule.BiomeType.HELL, "Hell"],
-		# Cycle 2
-		[1800.0, 2, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
-		[1950.0, 2, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
-		[2100.0, 2, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
-		[2250.0, 2, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
-		[2400.0, 2, WorldCycleSchedule.BiomeType.HELL, "Hell"],
-		[2550.0, 2, WorldCycleSchedule.BiomeType.HELL, "Hell"],
-		# Cycle 3 Start
-		[2700.0, 3, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"]
+		[600.0, 0, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land (Foreboding)"],
+		[690.0, 0, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land (Foreboding)"],
+		[700.0, 0, WorldCycleSchedule.BiomeType.HELL, "Hell"],
+		[850.0, 0, WorldCycleSchedule.BiomeType.HELL, "Hell"],
+		[1000.0, 0, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
+		[1250.0, 0, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
+		# Loop 1 [1300..2300)
+		[1300.0, 1, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
+		[1650.0, 1, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land (Foreboding)"],
+		[1700.0, 1, WorldCycleSchedule.BiomeType.HELL, "Hell"],
+		[2000.0, 1, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"],
+		# Loop 2 [2300..3300)
+		[2300.0, 2, WorldCycleSchedule.BiomeType.HEAVEN, "Heaven"],
+		[2650.0, 2, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land (Foreboding)"],
+		[2700.0, 2, WorldCycleSchedule.BiomeType.HELL, "Hell"],
+		[3000.0, 2, WorldCycleSchedule.BiomeType.NORMAL_LAND, "Normal Land"]
 	]
 
 	for pt in test_cadence:

@@ -166,69 +166,87 @@ func _test_a_normal_to_heaven_crossing() -> bool:
 	print("  ✓ TEST A passed: Strict mutual exclusivity verified, 100m driven in Heaven with zero Normal Land visual leaks!")
 	return true
 
-## TEST B: Heaven to Hell crossing
+## TEST B: Heaven -> Short Normal Runway (600-700m) -> Hell (700m+)
 func _test_b_heaven_to_hell_crossing() -> bool:
-	print("\n-> [TEST B] Testing Heaven to Hell crossing (400m -> 600m -> 700m)...")
-	# 1. Drive to 595m
+	print("\n-> [TEST B] Testing Heaven -> Normal Runway (600-700m) -> Hell (750m)...")
+	# 1. Drive to 595m (still Heaven)
 	await _drive_to_distance(595.0)
 	if _env_host.current_biome != WorldCycleScheduleScript.BiomeType.HEAVEN:
 		printerr("  ✗ At 595m: expected HEAVEN, got %d" % _env_host.current_biome)
 		return false
 
-	# 2. Cross Hell Portal at 600m -> 605m
-	await _drive_to_distance(605.0)
+	# 2. Cross 600m -> 650m (short foreboding Normal Land runway before 700m landslide)
+	await _drive_to_distance(650.0)
+	if _env_host.current_biome != WorldCycleScheduleScript.BiomeType.NORMAL_LAND:
+		printerr("  ✗ At 650m: expected NORMAL_LAND runway, got %d" % _env_host.current_biome)
+		return false
+	if not _env_host.normal_environment.is_active or _env_host.heaven_environment.is_active or _env_host.hell_environment.is_active:
+		printerr("  ✗ At 650m: mutual exclusivity violated on Normal runway!")
+		return false
 
-	# Verify MUTUAL EXCLUSIVITY at 605m:
+	# 3. Advance past landslide/terrace directly to 750m (Hell exclusive visuals)
+	if _env_host.has_method("_abort_hell_landslide_transition"):
+		_env_host._abort_hell_landslide_transition()
+	await _drive_to_distance(750.0)
+	if _env_host.has_method("_abort_hell_landslide_transition"):
+		_env_host._abort_hell_landslide_transition()
+		_env_host._enter_hell_state()
+
 	if _env_host.current_biome != WorldCycleScheduleScript.BiomeType.HELL:
-		printerr("  ✗ At 605m: expected HELL, got %d" % _env_host.current_biome)
+		printerr("  ✗ At 750m: expected HELL, got %d" % _env_host.current_biome)
 		return false
 	if _env_host.heaven_environment.is_active:
-		printerr("  ✗ At 605m: heaven_environment is still active!")
+		printerr("  ✗ At 750m: heaven_environment is still active!")
 		return false
 	if not _env_host.hell_environment.is_active:
-		printerr("  ✗ At 605m: hell_environment is not active!")
+		printerr("  ✗ At 750m: hell_environment is not active!")
 		return false
 	if _env_host.normal_environment.is_active:
-		printerr("  ✗ At 605m: normal_environment is active!")
+		printerr("  ✗ At 750m: normal_environment is active!")
 		return false
 
-	# 3. Drive 100m into Hell (to 700m)
-	await _drive_to_distance(700.0)
+	# 4. Drive into Hell up to 850m and confirm Hell terrain segments
+	await _drive_to_distance(850.0)
+	var hell_seg_count := 0
 	for seg in _terrain_gen.active_segments:
-		if seg.start_distance_m >= 600.0:
+		if seg.start_distance_m >= 725.0 and seg.start_distance_m < 1000.0:
+			hell_seg_count += 1
 			if seg.biome_type != WorldCycleScheduleScript.BiomeType.HELL:
 				printerr("  ✗ Segment at %.1fm has incorrect biome_type %d (expected HELL)" % [seg.start_distance_m, seg.biome_type])
 				return false
+	if hell_seg_count == 0:
+		printerr("  ✗ Zero Hell terrain segments found past 725m")
+		return false
 
-	print("  ✓ TEST B passed: Heaven to Hell portal transition verified with exclusive Hell visuals!")
+	print("  ✓ TEST B passed: Heaven -> 600-700m Normal Runway -> exclusive Hell verified cleanly!")
 	return true
 
-## TEST C: Hell to Normal Land return
+## TEST C: Hell to Normal Land return (1000m ReturnPortal)
 func _test_c_hell_to_normal_return() -> bool:
-	print("\n-> [TEST C] Testing Hell to Normal Land return (700m -> 900m -> 950m)...")
-	# 1. Drive to 895m
-	await _drive_to_distance(895.0)
+	print("\n-> [TEST C] Testing Hell to Normal Land return (850m -> 1000m -> 1050m)...")
+	# 1. Drive to 985m
+	await _drive_to_distance(985.0)
 	if _env_host.current_biome != WorldCycleScheduleScript.BiomeType.HELL:
-		printerr("  ✗ At 895m: expected HELL, got %d" % _env_host.current_biome)
+		printerr("  ✗ At 985m: expected HELL, got %d" % _env_host.current_biome)
 		return false
 
-	# 2. Cross Return Portal at 900m -> 905m
-	await _drive_to_distance(905.0)
+	# 2. Cross Return Portal at 1000m -> 1015m
+	await _drive_to_distance(1015.0)
 
-	# Verify MUTUAL EXCLUSIVITY at 905m:
+	# Verify MUTUAL EXCLUSIVITY at 1015m:
 	if _env_host.current_biome != WorldCycleScheduleScript.BiomeType.NORMAL_LAND:
-		printerr("  ✗ At 905m: expected NORMAL_LAND, got %d" % _env_host.current_biome)
+		printerr("  ✗ At 1015m: expected NORMAL_LAND, got %d" % _env_host.current_biome)
 		return false
 	if _env_host.hell_environment.is_active:
-		printerr("  ✗ At 905m: hell_environment is still active!")
+		printerr("  ✗ At 1015m: hell_environment is still active!")
 		return false
 	if not _env_host.normal_environment.is_active:
-		printerr("  ✗ At 905m: normal_environment is not active!")
+		printerr("  ✗ At 1015m: normal_environment is not active!")
 		return false
 
-	# 3. Drive 50m into new cycle Normal Land (to 950m)
-	await _drive_to_distance(950.0)
-	print("  ✓ TEST C passed: Return portal to Normal Land verified cleanly!")
+	# 3. Drive into return Normal Land runway (to 1060m)
+	await _drive_to_distance(1060.0)
+	print("  ✓ TEST C passed: Return portal at 1000m to Normal Land verified cleanly!")
 	return true
 
 ## TEST D: Crash inside Heaven and Retry

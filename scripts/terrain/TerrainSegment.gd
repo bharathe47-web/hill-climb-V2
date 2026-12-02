@@ -20,7 +20,8 @@ enum SegmentType {
 	RAMP_NORMAL_TO_HEAVEN,
 	RAMP_HEAVEN_TO_NORMAL,
 	RAMP_NORMAL_TO_HELL,
-	RAMP_HELL_TO_NORMAL
+	RAMP_HELL_TO_NORMAL,
+	LANDSLIDE_COLLAPSE
 }
 
 enum TerrainTheme {
@@ -103,6 +104,7 @@ enum TerrainTheme {
 @export var grass_highlight_color: Color = Color(0.46, 0.82, 0.30, 1.0)
 @export var grass_thickness: float = 8.0
 @export var add_decorations: bool = true
+@export var is_foreboding_runway: bool = false
 
 @export_group("Physics")
 @export var surface_friction: float = 1.0:
@@ -132,6 +134,14 @@ func _update_biome_group() -> void:
 			add_to_group("biome_hell_segment")
 		_: # NORMAL_LAND
 			add_to_group("biome_normal_segment")
+	if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN:
+		add_to_group("heaven_launch_ramp")
+	else:
+		remove_from_group("heaven_launch_ramp")
+	if segment_type == SegmentType.LANDSLIDE_COLLAPSE:
+		add_to_group("hell_landslide_collapse")
+	else:
+		remove_from_group("hell_landslide_collapse")
 
 func set_decorations_visible(val: bool) -> void:
 	if decorations_root and is_instance_valid(decorations_root):
@@ -270,6 +280,7 @@ func rebuild_segment() -> void:
 	if terrain_profile != null and "surface_friction" in terrain_profile:
 		surface_friction = terrain_profile.get("surface_friction")
 	_ensure_child_nodes()
+	_update_biome_group()
 	_update_physics_material()
 	_generate_surface_points()
 	_apply_geometry()
@@ -401,9 +412,13 @@ func _generate_surface_points() -> void:
 				y = base_y - crests
 
 			SegmentType.RAMP_NORMAL_TO_HEAVEN:
-				# Ascending launch curve with parabolic crest
-				var launch_shape := (sin(t * PI * 0.5) * 0.75 + sin(t * PI) * 0.25) * window_hann_sq * (amplitude * 1.25)
-				y = base_y - launch_shape
+				if end_slope < -0.1 and amplitude <= 0.01:
+					# Dedicated Endless Mode launch ramp: Hermite cubic curve rising smoothly to a steep launch lip
+					y = base_y
+				else:
+					# Legacy sequential/unit-test ascending curve with parabolic crest
+					var launch_shape := (sin(t * PI * 0.5) * 0.75 + sin(t * PI) * 0.25) * window_hann_sq * (amplitude * 1.25)
+					y = base_y - launch_shape
 
 			SegmentType.RAMP_HEAVEN_TO_NORMAL:
 				# Smooth return descent slide banking gently to base
@@ -419,6 +434,12 @@ func _generate_surface_points() -> void:
 				# High-velocity magma geyser escape ramp
 				var kick := sin(t * PI) * window_hann_sq * (amplitude * 1.3)
 				y = base_y - kick
+
+			SegmentType.LANDSLIDE_COLLAPSE:
+				# Steep collapsing embankment pitching nose-down cleanly into LavaRiverHazard
+				var drop_kick := sin(t * PI) * sin(t * PI * 2.5) * 14.0
+				var edge_slump := sin(t * PI) * 28.0 * t
+				y = base_y + edge_slump + drop_kick
 
 		pts.append(Vector2(x, y))
 
@@ -464,6 +485,16 @@ var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/archi
 var FRAMES_HELL_TORCH: SpriteFrames = load("res://assets/environments/hell/architecture/torches/torch_burn.tres")
 const TEX_HEAVEN_BALUSTRADE: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_balustrade.png")
 const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.png")
+const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
+const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.png")
+const TEX_HEAVEN_RAMP_SIGN: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_sign.png")
+const TEX_HEAVEN_RAMP_POST: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_post.png")
+const TEX_CRACKED_ASPHALT: Texture2D = preload("res://assets/terrain/landslide/cracked_asphalt_road.png")
+const TEX_LANDSLIDE_SURFACE: Texture2D = preload("res://assets/terrain/landslide/landslide_collapse_surface.png")
+const TEX_LANDSLIDE_ROCKS: Array = [
+	preload("res://assets/terrain/landslide/falling_rock_01.png"),
+	preload("res://assets/terrain/landslide/falling_rock_02.png")
+]
 const TEX_ROCKS: Array = [
 	preload("res://assets/terrain/rocks/small_stones_pebbles.png"),
 	preload("res://assets/terrain/rocks/large_rock_boulder_01.png")
@@ -585,6 +616,33 @@ func _apply_geometry() -> void:
 			active_ground_tex = terrain_profile.ground_texture
 		if terrain_profile and "subsoil_texture" in terrain_profile and terrain_profile.subsoil_texture:
 			active_subsoil_tex = terrain_profile.subsoil_texture
+	if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN and not is_heaven:
+		# Dedicated golden-edged stone & timber launch ramp deck
+		active_ground_col = Color(1.0, 1.0, 1.0, 1.0)
+		active_subsoil_col = Color(0.84, 0.78, 0.72, 1.0)
+		active_grass_col = Color(1.0, 0.88, 0.35, 0.95)
+		active_grass_hl = Color(1.0, 0.96, 0.72, 0.90)
+		active_ground_tex = TEX_HEAVEN_RAMP_DECK
+		active_subsoil_tex = TEX_SOIL_SUBSURFACE
+		active_ground_tex_scale = Vector2(0.85, 1.0)
+	elif segment_type == SegmentType.LANDSLIDE_COLLAPSE:
+		is_floating_platform = false
+		active_ground_col = Color(1.0, 1.0, 1.0, 1.0)
+		active_subsoil_col = Color(0.78, 0.70, 0.64, 1.0)
+		active_grass_col = Color(0.45, 0.33, 0.22, 0.96)
+		active_grass_hl = Color(0.68, 0.44, 0.24, 0.72)
+		active_ground_tex = TEX_LANDSLIDE_SURFACE
+		active_subsoil_tex = TEX_SOIL_SUBSURFACE
+		active_ground_tex_scale = Vector2(0.7, 0.85)
+	elif is_foreboding_runway and not is_heaven and not is_hell:
+		is_floating_platform = false
+		active_ground_col = Color(0.92, 0.88, 0.84, 1.0)
+		active_subsoil_col = Color(0.78, 0.70, 0.64, 1.0)
+		active_grass_col = Color(0.56, 0.48, 0.26, 0.95)
+		active_grass_hl = Color(0.76, 0.64, 0.34, 0.65)
+		active_ground_tex = TEX_CRACKED_ASPHALT
+		active_subsoil_tex = TEX_SOIL_SUBSURFACE
+		active_ground_tex_scale = Vector2(0.65, 0.85)
 	elif terrain_profile:
 		if "ground_texture" in terrain_profile and terrain_profile.ground_texture:
 			active_ground_tex = terrain_profile.ground_texture
@@ -604,6 +662,13 @@ func _apply_geometry() -> void:
 	if is_heaven:
 		# Sleek royal ivory marble roadway deck (68px depth) with gold diamond inlays
 		visual_surface_band_depth = 68.0
+	elif segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN:
+		# Structured launch ramp fascia deck (52px depth) with timber & bronze trim
+		visual_surface_band_depth = 52.0
+	elif segment_type == SegmentType.LANDSLIDE_COLLAPSE:
+		visual_surface_band_depth = 56.0
+	elif is_foreboding_runway and not is_heaven and not is_hell:
+		visual_surface_band_depth = 56.0
 	elif is_hell:
 		visual_surface_band_depth = 56.0
 	else:
@@ -629,14 +694,15 @@ func _apply_geometry() -> void:
 		ground_polygon.texture = active_ground_tex
 		ground_polygon.texture_scale = Vector2(1.0, 1.0)
 		ground_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		ground_polygon.z_index = 0
+		ground_polygon.z_index = -2 if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN else 0
 
 		# Explicit UV mapping guarantees grass blades exist ONLY along the top surface,
 		# pointing upward into the air, with pure soil at the bottom (zero downward/internal grass).
 		var ground_uv := PackedVector2Array()
 		var g_tex_h: float = float(active_ground_tex.get_height()) if active_ground_tex else 128.0
+		var g_top_v: float = 12.0 if (active_ground_tex == TEX_CRACKED_ASPHALT or active_ground_tex == TEX_LANDSLIDE_SURFACE) else 0.0
 		for pt in generated_surface_points:
-			ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, 0.0))
+			ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_top_v))
 		for i in range(generated_surface_points.size() - 1, -1, -1):
 			var pt := generated_surface_points[i]
 			ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_tex_h))
@@ -670,7 +736,7 @@ func _apply_geometry() -> void:
 		subsoil_polygon.texture = active_subsoil_tex
 		subsoil_polygon.texture_scale = Vector2(1.0, 1.0)
 		subsoil_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		subsoil_polygon.z_index = 0
+		subsoil_polygon.z_index = -4 if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN else 0
 		subsoil_polygon.visible = not is_heaven # In Heaven, viaduct arches reveal the cloud ocean behind
 
 		# Planar world-space UV mapping guarantees zero fan distortion, zero shearing,
@@ -786,10 +852,29 @@ func _apply_geometry() -> void:
 			exit_cap.end_cap_mode = Line2D.LINE_CAP_BOX
 			exit_cap.z_index = -1
 			facade.add_child(exit_cap)
+
+			# When Heaven viaduct ends cleanly onto Normal Land (600m + 1000*k), add a solid
+			# marble abutment pier down past ground level so no vertical dirt cliff edge is exposed.
+			var is_heaven_exit := is_heaven and end_distance_m >= 599.0 and absf(fposmod(end_distance_m - 300.0, 1000.0) - 300.0) < 0.25
+			if is_heaven_exit:
+				var abutment := Polygon2D.new()
+				abutment.name = "HeavenExitAbutment"
+				var ab_top_y: float = last_pt.y + visual_surface_band_depth - 6.0
+				var ab_bot_y: float = maxf(local_bottom_y, ab_top_y + 900.0)
+				abutment.polygon = PackedVector2Array([
+					Vector2(last_pt.x - 42.0, ab_top_y),
+					Vector2(last_pt.x + 8.0, ab_top_y),
+					Vector2(last_pt.x + 8.0, ab_bot_y),
+					Vector2(last_pt.x - 42.0, ab_bot_y),
+				])
+				abutment.color = Color(0.88, 0.85, 0.78, 1.0)
+				abutment.z_index = -1
+				facade.add_child(abutment)
 		else:
 			facade.visible = false
 
-	# 3. Grass contour line following collision surface exactly
+	# 3. Grass/crust contour line following collision surface cleanly above ground_polygon
+	# while staying at z_index = 0 so it never draws across the vehicle body or wheels.
 	if grass_line:
 		grass_line.visible = true
 		grass_line.points = generated_surface_points
@@ -799,7 +884,7 @@ func _apply_geometry() -> void:
 		grass_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		grass_line.end_cap_mode = Line2D.LINE_CAP_ROUND
 		grass_line.antialiased = true
-		grass_line.z_index = 2
+		grass_line.z_index = 0
 
 	if grass_highlight_line:
 		grass_highlight_line.visible = false
@@ -882,7 +967,61 @@ func _build_decorations() -> void:
 		arch.offset = Vector2(0, -arch.texture.get_height() * 0.5)
 		arch.position = arch_pt + Vector2(0, 10)
 		arch.z_index = -3
+		# Hide the old flat archway visual on the active steep launch ramp while keeping node compatibility
+		arch.visible = (end_slope >= -0.1)
 		decorations_root.add_child(arch)
+
+		# Foreground / roadside ramp construction prop set (zero colliders)
+		if end_slope < -0.1:
+			# 1. Roadside launch warning sign near ramp entry
+			var sign_pt := get_surface_point_and_normal_at(segment_length * 0.08)["point"] as Vector2
+			var sign_spr := Sprite2D.new()
+			sign_spr.name = "RampWarningSign"
+			sign_spr.add_to_group("biome_normal_visual")
+			sign_spr.texture = TEX_HEAVEN_RAMP_SIGN
+			sign_spr.scale = Vector2(0.55, 0.55)
+			sign_spr.offset = Vector2(0, -TEX_HEAVEN_RAMP_SIGN.get_height() * 0.5 + 4.0)
+			sign_spr.position = sign_pt
+			sign_spr.z_index = -1
+			decorations_root.add_child(sign_spr)
+
+			# 2. Timber & bronze support beams supporting the rising ramp deck
+			var beam_fracs: Array[float] = [0.42, 0.68, 0.92]
+			for bi in range(beam_fracs.size()):
+				var frac: float = beam_fracs[bi]
+				var b_info := get_surface_point_and_normal_at(segment_length * frac)
+				var b_pt := b_info["point"] as Vector2
+				var rise_px := maxf(120.0, (generated_surface_points[0].y - b_pt.y) + 80.0)
+				var beam := Sprite2D.new()
+				beam.name = "RampSupportBeam_%d" % bi
+				beam.add_to_group("biome_normal_visual")
+				beam.texture = TEX_HEAVEN_RAMP_SUPPORT
+				var tex_h := float(TEX_HEAVEN_RAMP_SUPPORT.get_height())
+				var sc_y := clampf(rise_px / maxf(1.0, tex_h), 0.45, 2.2)
+				beam.scale = Vector2(0.68, sc_y)
+				beam.offset = Vector2(0, tex_h * 0.5)
+				beam.position = b_pt + Vector2(0, visual_surface_band_depth - 6.0)
+				beam.z_index = -3
+				decorations_root.add_child(beam)
+
+			# 3. Decorative chain/rope posts along the rising ramp edge
+			var post_fracs: Array[float] = [0.24, 0.54, 0.84]
+			for pi in range(post_fracs.size()):
+				var frac: float = post_fracs[pi]
+				var p_info := get_surface_point_and_normal_at(segment_length * frac)
+				var p_pt := p_info["point"] as Vector2
+				var p_norm := p_info["normal"] as Vector2
+				var p_ang := _surface_slope_angle_from_normal(p_norm)
+				var post := Sprite2D.new()
+				post.name = "RampChainPost_%d" % pi
+				post.add_to_group("biome_normal_visual")
+				post.texture = TEX_HEAVEN_RAMP_POST
+				post.scale = Vector2(0.55, 0.55)
+				post.offset = Vector2(0, -TEX_HEAVEN_RAMP_POST.get_height() * 0.5 + 6.0)
+				post.position = p_pt
+				post.rotation = clampf(p_ang * 0.65, -0.55, 0.25)
+				post.z_index = -1
+				decorations_root.add_child(post)
 		return
 
 	if segment_type == SegmentType.RAMP_NORMAL_TO_HELL:
@@ -919,6 +1058,14 @@ func _build_decorations() -> void:
 		return
 
 	if segment_type == SegmentType.RAMP_HELL_TO_NORMAL:
+		return
+
+	if segment_type == SegmentType.LANDSLIDE_COLLAPSE:
+		_build_landslide_decorations()
+		return
+
+	if is_foreboding_runway:
+		_build_foreboding_runway_decorations()
 		return
 
 	if terrain_profile and "decorations_enabled" in terrain_profile and not terrain_profile.decorations_enabled:
@@ -1114,3 +1261,68 @@ func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
 		rock_sprite.position = s_pt + Vector2(0, 4)
 		rock_sprite.rotation = clampf(s_dir.angle() * 0.4, -0.35, 0.35)
 		decorations_root.add_child(rock_sprite)
+
+func _build_foreboding_runway_decorations() -> void:
+	if generated_surface_points.size() < 4:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(absf(global_position.x) + 3313)
+	for i in range(4):
+		var frac: float = 0.16 + float(i) * 0.21
+		var idx: int = clampi(int(float(generated_surface_points.size() - 1) * frac), 1, generated_surface_points.size() - 2)
+		var pt := generated_surface_points[idx]
+		var next_pt := generated_surface_points[idx + 1]
+		var rock_tex: Texture2D = TEX_LANDSLIDE_ROCKS[i % TEX_LANDSLIDE_ROCKS.size()]
+		var rock := Sprite2D.new()
+		rock.texture = rock_tex
+		rock.z_index = -1
+		var sc: float = rng.randf_range(0.32, 0.54)
+		rock.scale = Vector2(sc, sc)
+		rock.position = pt + Vector2(0, -6.0 * sc)
+		rock.rotation = (next_pt - pt).angle()
+		rock.add_to_group("biome_normal_visual")
+		decorations_root.add_child(rock)
+
+func _build_landslide_decorations() -> void:
+	if generated_surface_points.size() < 4:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(absf(global_position.x) + 9011)
+	for i in range(8):
+		var frac: float = 0.16 + float(i) * 0.095
+		var idx: int = clampi(int(float(generated_surface_points.size() - 1) * frac), 1, generated_surface_points.size() - 2)
+		var pt := generated_surface_points[idx]
+		var next_pt := generated_surface_points[idx + 1]
+		var rock_tex: Texture2D = TEX_LANDSLIDE_ROCKS[i % TEX_LANDSLIDE_ROCKS.size()]
+		var rock := Sprite2D.new()
+		rock.texture = rock_tex
+		rock.z_index = 2
+		var sc: float = rng.randf_range(0.45, 0.85)
+		rock.scale = Vector2(sc, sc)
+		rock.position = pt + Vector2(rng.randf_range(-18.0, 18.0), -10.0)
+		rock.rotation = (next_pt - pt).angle() + rng.randf_range(-0.4, 0.4)
+		rock.add_to_group("biome_normal_visual")
+		decorations_root.add_child(rock)
+
+	# Tumbling gravel & dust emitter along the collapsing face
+	var mid_pt := generated_surface_points[int(generated_surface_points.size() * 0.42)]
+	var rubble_fx := CPUParticles2D.new()
+	rubble_fx.name = "LandslideRubbleParticles"
+	rubble_fx.z_index = 12
+	rubble_fx.position = mid_pt + Vector2(0, -40.0)
+	rubble_fx.amount = 30
+	rubble_fx.lifetime = 1.6
+	rubble_fx.emitting = true
+	rubble_fx.texture = TEX_LANDSLIDE_ROCKS[0]
+	rubble_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	rubble_fx.emission_rect_extents = Vector2(segment_length * 0.35, 24.0)
+	rubble_fx.direction = Vector2(0.85, 0.55)
+	rubble_fx.spread = 22.0
+	rubble_fx.initial_velocity_min = 90.0
+	rubble_fx.initial_velocity_max = 260.0
+	rubble_fx.gravity = Vector2(0.0, 480.0)
+	rubble_fx.angular_velocity_min = -180.0
+	rubble_fx.angular_velocity_max = 180.0
+	rubble_fx.scale_amount_min = 0.16
+	rubble_fx.scale_amount_max = 0.44
+	decorations_root.add_child(rubble_fx)

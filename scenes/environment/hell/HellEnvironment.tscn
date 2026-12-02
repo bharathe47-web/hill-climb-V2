@@ -44,20 +44,20 @@ script = ExtResource("1_c6ukq")
 
 [node name="SkyLayer" type="ParallaxLayer" parent="." unique_id=183093542]
 motion_scale = Vector2(0.01, 0)
-motion_mirroring = Vector2(1920, 0)
+motion_mirroring = Vector2(1440, 0)
 
 [node name="VolcanicSkyBackground" type="TextureRect" parent="SkyLayer" unique_id=435033354]
-offset_left = -4000.0
+offset_left = 0.0
 offset_top = 0.0
-offset_right = 30000.0
+offset_right = 1440.0
 offset_bottom = 720.0
 texture = ExtResource("2_sky_crimson")
-stretch_mode = 1
+stretch_mode = 0
 
 [node name="SubterraneanGlow" type="Sprite2D" parent="SkyLayer" unique_id=228965278]
 modulate = Color(1, 0.42, 0.1, 0.4)
-position = Vector2(960, 620)
-scale = Vector2(4.5, 1.5)
+position = Vector2(720, 620)
+scale = Vector2(2.8, 1.5)
 texture = ExtResource("4_glow_mask")
 
 [node name="DistantCragsLayer" type="ParallaxLayer" parent="." unique_id=366686892]

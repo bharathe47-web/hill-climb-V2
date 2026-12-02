@@ -19,6 +19,7 @@ signal nitro_launch_activated(cycle_idx: int)
 signal heaven_portal_entered(portal_dist_m: float, cycle_idx: int)
 signal hell_portal_entered(portal_dist_m: float, cycle_idx: int)
 signal return_portal_entered(portal_dist_m: float, cycle_idx: int)
+signal landslide_triggered(target_dist_m: float, cycle_idx: int)
 signal biome_changed(old_biome: int, new_biome: int, cycle_idx: int)
 
 # Branching encounter compatibility signals
@@ -49,11 +50,12 @@ var _warning_emitted_encounters: Dictionary = {}
 var _launch_window_emitted_encounters: Dictionary = {}
 var _merge_emitted_encounters: Dictionary = {}
 
-# One-shot tracking for Phase 2.3 900m cycle
+# One-shot tracking for Endless cycle milestones
 var _prompt_emitted_cycles: Dictionary = {}
 var _launch_emitted_cycles: Dictionary = {}
 var _heaven_portal_emitted_cycles: Dictionary = {}
 var _hell_portal_emitted_cycles: Dictionary = {}
+var _landslide_emitted_cycles: Dictionary = {}
 var _return_portal_emitted_cycles: Dictionary = {}
 var _nitro_launch_triggered_cycles: Dictionary = {}
 var _last_resolved_biome: int = WorldCycleSchedule.BiomeType.NORMAL_LAND
@@ -266,22 +268,23 @@ func _update_fixed_distance(safe_dist: float) -> void:
 		current_biome_index = new_biome
 		biome_changed.emit(old_b, new_biome, new_cycle)
 
-	# 3. Detect Phase 2.3 One-Shot Milestones (Portals)
+	# 3. Detect One-Shot Endless Cycle Milestones
 	if schedule.schedule_mode == WorldCycleSchedule.ScheduleMode.RECURRING_900M:
-		# Heaven portal zone [270m, 300m) - physical gateway at 300m, no nitro required
-		if new_state == WorldCycleSchedule.WorldState.NORMAL_TO_HEAVEN_PORTAL and not _heaven_portal_emitted_cycles.has(new_cycle):
-			_heaven_portal_emitted_cycles[new_cycle] = true
-			heaven_portal_entered.emit(float(new_cycle) * 900.0 + 300.0, new_cycle)
+		var heaven_cycle_idx: int = int(info.get("heaven_cycle_index", 0))
+		# Heaven ramp zone [270m, 300m) + [1270m, 1300m)... - launch lip at 300 + 1000*k
+		if new_state == WorldCycleSchedule.WorldState.NORMAL_TO_HEAVEN_PORTAL and not _heaven_portal_emitted_cycles.has(heaven_cycle_idx):
+			_heaven_portal_emitted_cycles[heaven_cycle_idx] = true
+			heaven_portal_entered.emit(float(heaven_cycle_idx) * 1000.0 + 300.0, heaven_cycle_idx)
 
-		# Hell portal zone [570m, 600m) - physical gateway at 600m
-		if new_state == WorldCycleSchedule.WorldState.HEAVEN_TO_HELL_PORTAL and not _hell_portal_emitted_cycles.has(new_cycle):
-			_hell_portal_emitted_cycles[new_cycle] = true
-			hell_portal_entered.emit(float(new_cycle) * 900.0 + 600.0, new_cycle)
+		# Landslide collapse trigger at 700 + 1000*k (replaces HellPortal archway)
+		if new_state == WorldCycleSchedule.WorldState.LANDSLIDE_TO_HELL and not _landslide_emitted_cycles.has(new_cycle):
+			_landslide_emitted_cycles[new_cycle] = true
+			landslide_triggered.emit(float(new_cycle) * 1000.0 + 700.0, new_cycle)
 
-		# Return portal zone [870m, 900m) - physical gateway at 900m
+		# Return portal zone [970m, 1000m) + 1000*k - physical gateway at 1000 + 1000*k
 		if new_state == WorldCycleSchedule.WorldState.HELL_TO_NORMAL_PORTAL and not _return_portal_emitted_cycles.has(new_cycle):
 			_return_portal_emitted_cycles[new_cycle] = true
-			return_portal_entered.emit(float(new_cycle) * 900.0 + 900.0, new_cycle)
+			return_portal_entered.emit(float(new_cycle) * 1000.0 + 1000.0, new_cycle)
 
 	# 4. Detect State Change
 	if new_state != current_state or last_state_info.is_empty():
@@ -318,6 +321,7 @@ func reset_progression() -> void:
 	_launch_emitted_cycles.clear()
 	_heaven_portal_emitted_cycles.clear()
 	_hell_portal_emitted_cycles.clear()
+	_landslide_emitted_cycles.clear()
 	_return_portal_emitted_cycles.clear()
 	_nitro_launch_triggered_cycles.clear()
 	var old_b := _last_resolved_biome

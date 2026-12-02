@@ -730,6 +730,8 @@ func bind_progression_controller(pc: BiomeProgressionController) -> void:
 		pc.heaven_portal_entered.connect(_on_heaven_portal_entered_900m)
 	if not pc.hell_portal_entered.is_connected(_on_hell_portal_entered_900m):
 		pc.hell_portal_entered.connect(_on_hell_portal_entered_900m)
+	if pc.has_signal("landslide_triggered") and not pc.landslide_triggered.is_connected(_on_landslide_triggered):
+		pc.landslide_triggered.connect(_on_landslide_triggered)
 	if not pc.return_portal_entered.is_connected(_on_return_portal_entered_900m):
 		pc.return_portal_entered.connect(_on_return_portal_entered_900m)
 	if not pc.biome_changed.is_connected(_on_biome_changed_900m):
@@ -808,13 +810,16 @@ func _on_nitro_prompt_triggered(_target_dist_m: float, _cycle_idx: int) -> void:
 	_show_ramp_prompt(title, subtitle, Color(0.25, 0.9, 1.0, 0.95), Color(0.4, 0.95, 1.0))
 
 func _on_heaven_portal_entered_900m(_target_dist_m: float, _cycle_idx: int) -> void:
-	var title := "✦ HEAVEN PORTAL AHEAD ✦"
-	var subtitle := "Cross the Gateway to Enter the Celestial Realm"
+	var title := "✦ HEAVEN LAUNCH RAMP AHEAD ✦"
+	var subtitle := "Hit the Ramp to Ascend Through the Clouds"
 	_show_ramp_prompt(title, subtitle, Color(1.0, 0.9, 0.25, 0.95), Color(1.0, 0.95, 0.4))
 
 func _on_hell_portal_entered_900m(_target_dist_m: float, _cycle_idx: int) -> void:
-	var title := "▼ HELL PORTAL AHEAD ▼"
-	var subtitle := "Gateway to the Underworld Ahead"
+	_on_landslide_triggered(_target_dist_m, _cycle_idx)
+
+func _on_landslide_triggered(_target_dist_m: float, _cycle_idx: int) -> void:
+	var title := "⚠ LANDSLIDE COLLAPSE! ⚠"
+	var subtitle := "The Ground Is Giving Way Below"
 	_show_ramp_prompt(title, subtitle, Color(1.0, 0.45, 0.2, 0.95), Color(1.0, 0.55, 0.25))
 
 func _on_return_portal_entered_900m(_target_dist_m: float, _cycle_idx: int) -> void:
@@ -863,7 +868,16 @@ func _on_biome_changed_900m(_old_biome: int, new_biome: int, cycle_idx: int) -> 
 		WorldCycleSchedule.BiomeType.HEAVEN:
 			show_toast("✦ HEAVEN ✦", "Celestial Palace", Color(1.0, 0.9, 0.25))
 		WorldCycleSchedule.BiomeType.HELL:
-			show_toast("▼ HELL ▼", "Underworld Caverns", Color(1.0, 0.4, 0.15))
+			var host := get_tree().root.find_child("BiomeEnvironmentHost", true, false) if is_inside_tree() else null
+			if is_instance_valid(host) and progression_controller_ref and progression_controller_ref.current_state == WorldCycleSchedule.WorldState.LANDSLIDE_TO_HELL:
+				if host.has_signal("biome_transition_completed") and not host.biome_transition_completed.is_connected(_on_host_biome_transition_completed):
+					host.biome_transition_completed.connect(_on_host_biome_transition_completed)
+			else:
+				show_toast("▼ HELL ▼", "Underworld Caverns", Color(1.0, 0.4, 0.15))
+
+func _on_host_biome_transition_completed(completed_biome: int) -> void:
+	if completed_biome == WorldCycleSchedule.BiomeType.HELL:
+		show_toast("▼ HELL ▼", "Underworld Caverns", Color(1.0, 0.4, 0.15))
 
 func _on_progression_reset() -> void:
 	_hide_ramp_prompt()

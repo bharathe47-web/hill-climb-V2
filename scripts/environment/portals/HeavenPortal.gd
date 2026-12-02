@@ -1,10 +1,9 @@
 class_name HeavenPortal
 extends Node2D
 
-## HeavenPortal: Physical gateway spawned at the 300m boundary (Normal Land -> Heaven).
-## Features an ornate white and gold marble celestial palace archway gateway,
-## golden radiant vortex, and celestial sparkles. Detects physical vehicle traversal
-## with 100% momentum preservation and wheel contact. Zero nitro required.
+## HeavenPortal: Exit-lip trigger positioned at the crest of the Normal Land -> Heaven
+## launch ramp (300m cycle boundary). Preserves signal compatibility (`traversed`)
+## while retiring the old flat archway / zero-vertical-motion presentation.
 
 signal traversed(portal: HeavenPortal, cycle_index: int)
 
@@ -14,24 +13,35 @@ signal traversed(portal: HeavenPortal, cycle_index: int)
 var is_traversed: bool = false
 
 @onready var trigger_area: Area2D = $TriggerArea
+@onready var arch_sprite: Sprite2D = get_node_or_null("Arch")
+@onready var glow_sprite: Sprite2D = get_node_or_null("Glow")
 @onready var vortex_sprite: Sprite2D = $Vortex
 @onready var sparkles_particles: CPUParticles2D = $Sparkles
 @onready var audio_player: AudioStreamPlayer2D = $AudioStreamPlayer2D
 
 func _ready() -> void:
+	# Hide legacy flat archway/vortex sprites; the physical ramp is the transition cue
+	if arch_sprite:
+		arch_sprite.visible = false
+	if vortex_sprite:
+		vortex_sprite.visible = false
+	if glow_sprite:
+		glow_sprite.visible = false
 	if trigger_area and not trigger_area.body_entered.is_connected(_on_body_entered):
 		trigger_area.body_entered.connect(_on_body_entered)
 
-func _process(delta: float) -> void:
-	if vortex_sprite:
-		vortex_sprite.rotation += 1.6 * delta
-		var pulse := 1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.005)
-		vortex_sprite.scale = Vector2(pulse, pulse) * 0.95
+func _process(_delta: float) -> void:
+	pass
 
 func _on_body_entered(body: Node) -> void:
 	if is_traversed:
 		return
 	if _is_vehicle(body):
+		var veh := body
+		if body.get_parent() and (body.get_parent().name == "Vehicle" or body.get_parent().is_in_group("vehicle")):
+			veh = body.get_parent()
+		if is_instance_valid(veh) and veh.has_method("begin_heaven_ascent"):
+			veh.begin_heaven_ascent()
 		trigger_traversal()
 
 func _is_vehicle(body: Node) -> bool:

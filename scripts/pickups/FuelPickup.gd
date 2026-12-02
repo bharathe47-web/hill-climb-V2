@@ -52,11 +52,13 @@ func _ready() -> void:
 	monitorable = true
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
+	_elapsed = randf() * TAU
 	if not is_nitro_pickup and is_instance_valid(fuel_animated_sprite):
 		if fuel_animated_sprite.sprite_frames == null:
 			fuel_animated_sprite.sprite_frames = _get_frames()
 		if not fuel_animated_sprite.is_playing():
 			fuel_animated_sprite.play(&"default")
+		fuel_animated_sprite.frame = randi() % 6
 	if is_instance_valid(visual):
 		_initial_visual_y = visual.position.y
 		# #5: bob animation runs in _process (every frame), so render it as-is rather than
@@ -167,15 +169,16 @@ func _show_popup(text_val: String, color_val: Color) -> void:
 
 func reset_pickup() -> void:
 	is_collected = false
-	_elapsed = 0.0
+	_elapsed = randf() * TAU
 	if is_instance_valid(collision_shape):
 		collision_shape.set_deferred("disabled", false)
 	if is_instance_valid(visual):
 		visual.visible = true
 		visual.position.y = _initial_visual_y
 		visual.scale = Vector2.ONE
-	if is_instance_valid(fuel_animated_sprite):
+	if not is_nitro_pickup and is_instance_valid(fuel_animated_sprite):
 		fuel_animated_sprite.play(&"default")
+		fuel_animated_sprite.frame = randi() % 6
 	if is_instance_valid(popup_label):
 		popup_label.visible = false
 	if is_instance_valid(vapor_particles):
