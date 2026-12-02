@@ -77,6 +77,14 @@ func reset() -> void:
 	_next_fuel_x = start_x + 2400.0
 	_last_coin_end_x = -INF
 
+## Deducts collected run coins (e.g., buying optional Survival nitro) and notifies listeners.
+func spend_coins(amount: int) -> bool:
+	if amount < 0 or coins_collected < amount:
+		return false
+	coins_collected -= amount
+	coins_changed.emit(coins_collected)
+	return true
+
 func clear_all() -> void:
 	for p in _active:
 		if is_instance_valid(p):

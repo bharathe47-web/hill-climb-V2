@@ -10,6 +10,21 @@ enum Difficulty {
 	HARD = 2
 }
 
+## Survival destination (finish line) per difficulty, in meters of Survival distance.
+## Single source of truth: SurvivalController converts these to a fixed world x for the gate.
+const EASY_DISTANCE: float = 800.0
+const MEDIUM_DISTANCE: float = 1300.0
+const HARD_DISTANCE: float = 2000.0
+
+static func get_destination_distance(diff: int) -> float:
+	match diff:
+		Difficulty.MEDIUM:
+			return MEDIUM_DISTANCE
+		Difficulty.HARD:
+			return HARD_DISTANCE
+		_:
+			return EASY_DISTANCE
+
 const CONFIG: Dictionary = {
 	Difficulty.EASY: {
 		"id": Difficulty.EASY,

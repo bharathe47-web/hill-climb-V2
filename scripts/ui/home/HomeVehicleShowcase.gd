@@ -13,6 +13,9 @@ const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const SMOKE_TEXTURE: Texture2D = preload("res://assets/vehicles/effects/exhaust_smoke_particle_01.png")
 
 @export var vehicle_scale: float = 3.4
+## When set, vehicle_scale is computed per vehicle so the whole vehicle (body, wheels, character)
+## fits inside this box (used by the Garage, where vehicles of very different sizes share one stage).
+@export var fit_size: Vector2 = Vector2.ZERO
 ## Engine idle vibration (in vehicle-local units, before scaling).
 @export var vibration_amplitude: float = 0.08
 @export var vibration_frequency: float = 20.0
@@ -52,6 +55,10 @@ func show_vehicle(id: String) -> bool:
 	var wheel_bottom := _measure_wheel_bottom(root)
 	var wheel_center_x := _measure_wheel_center_x(root)
 	var exhaust_pos := _measure_exhaust_position(root)
+	if fit_size.x > 0.0 and fit_size.y > 0.0:
+		var bounds := _measure_visual_bounds(root)
+		if bounds.size.x > 0.0 and bounds.size.y > 0.0:
+			vehicle_scale = minf(fit_size.x / bounds.size.x, fit_size.y / bounds.size.y)
 
 	_strip_gameplay(root)
 
@@ -110,6 +117,45 @@ func _measure_wheel_center_x(root: Node2D) -> float:
 		return (rear.position.x + front.position.x) * 0.5
 	return 0.0
 
+## Approximate drawn extent of the vehicle (body art, character, wheels) in vehicle-local units.
+func _measure_visual_bounds(root: Node2D) -> Rect2:
+	var r := Rect2()
+	var has := false
+	var body := root.get_node_or_null("BodySprite") as Sprite2D
+	if body and body.texture:
+		var br := _sprite_rect(body, body.transform)
+		r = br
+		has = true
+		var rig := body.get_node_or_null("DriverRig")
+		if rig:
+			var ch := rig.find_child("Character", true, false) as Sprite2D
+			if ch and ch.texture:
+				var xf: Transform2D = body.transform * (rig as Node2D).transform
+				if ch.get_parent() != rig:
+					xf = xf * (ch.get_parent() as Node2D).transform
+				r = r.merge(_sprite_rect(ch, xf * ch.transform))
+	for wheel_name in ["RearWheel", "FrontWheel"]:
+		var wheel := root.get_node_or_null(wheel_name) as Node2D
+		if wheel == null:
+			continue
+		var radius := 16.0
+		for c in wheel.get_children():
+			if c is CollisionShape2D and c.shape is CircleShape2D:
+				radius = (c.shape as CircleShape2D).radius
+		var wr := Rect2(wheel.position - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+		r = r.merge(wr) if has else wr
+		has = true
+	return r
+
+func _sprite_rect(sprite: Sprite2D, xf: Transform2D) -> Rect2:
+	var local := sprite.get_rect()
+	var pts := [xf * local.position, xf * Vector2(local.end.x, local.position.y),
+			xf * local.end, xf * Vector2(local.position.x, local.end.y)]
+	var out := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		out = out.expand(p)
+	return out
+
 func _measure_exhaust_position(root: Node2D) -> Vector2:
 	var particles := root.get_node_or_null("ExhaustParticles") as Node2D
 	if particles:
@@ -129,6 +175,26 @@ func _strip_gameplay(root: Node) -> void:
 			n.get_parent().remove_child(n)
 			n.free()
 	_freeze_bodies(root)
+	_flatten_z(root)
+
+## Vehicle scenes use z_index (e.g. motorcycle bodies are z 1 so they draw over their wheels). A z
+## above 0 would lift the showcase over UI drawn later in the same canvas (menus, dialogs), so the
+## draw order is converted to plain tree order: children are stably sorted by z, then z is reset.
+func _flatten_z(node: Node) -> void:
+	var items: Array = []
+	var i := 0
+	for child in node.get_children():
+		var z := (child as CanvasItem).z_index if child is CanvasItem else 0
+		items.append([z, i, child])
+		i += 1
+	items.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for k in items.size():
+		var child: Node = items[k][2]
+		node.move_child(child, k)
+		if child is CanvasItem:
+			(child as CanvasItem).z_index = 0
+			(child as CanvasItem).z_as_relative = true
+		_flatten_z(child)
 
 func _collect_gameplay_nodes(node: Node, out: Array[Node]) -> void:
 	for child in node.get_children():

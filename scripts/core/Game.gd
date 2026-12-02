@@ -7,6 +7,8 @@ extends Node2D
 const GameManagerScript = preload("res://scripts/core/GameManager.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
+## Reverse torque multiplier in Endless Mode so reverse is controlled without affecting braking or forward drive.
+const ENDLESS_REVERSE_TORQUE_SCALE: float = 0.45
 
 signal return_to_main_menu_requested
 
@@ -69,6 +71,8 @@ func _setup_vehicle() -> void:
 	if is_instance_valid(vehicle):
 		vehicle.global_position = spawn_position
 		start_x = spawn_position.x
+		if "reverse_torque_scale" in vehicle:
+			vehicle.reverse_torque_scale = ENDLESS_REVERSE_TORQUE_SCALE
 		if "is_reverse_blocked" in vehicle:
 			vehicle.is_reverse_blocked = true
 		if not vehicle.crashed.is_connected(_on_vehicle_crashed):

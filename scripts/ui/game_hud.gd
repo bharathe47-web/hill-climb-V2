@@ -27,12 +27,32 @@ const SKIN_SPEEDO_HUB := Vector2(141.0, 99.0)
 const SKIN_SPEEDO_NEEDLE_LEN := 74.0
 const SKIN_SPEEDO_ARC_DEG := 130.0
 const SKIN_SPEEDO_MAX_KMH := 220.0
-## Fuel bar art: empty track rectangle in source pixels (475x143 panel).
-const SKIN_FUEL_TRACK := Rect2(54.0, 68.0, 370.0, 28.0)
+## Top-left wooden boards (Endless-matched 745px width: Fuel-only 745x146, unified Fuel+Nitro 745x245).
+const SKIN_TOP_PANEL_WIDTH := 372.0
+const SKIN_FUEL_ONLY_SIZE := Vector2(745.0, 146.0)
+const SKIN_FUEL_NITRO_SIZE := Vector2(745.0, 245.0)
+const SKIN_WOOD_FUEL_TRACK := Rect2(290.0, 60.0, 291.0, 39.0)
+const SKIN_WOOD_FUEL_PILL := Rect2(590.0, 48.0, 92.0, 54.0)
+const SKIN_WOOD_NITRO_TRACK := Rect2(290.0, 149.0, 291.0, 38.0)
+const SKIN_WOOD_NITRO_PILL := Rect2(588.0, 137.0, 94.0, 55.0)
 
 var _survival_skin_applied: bool = false
 var _skin_nodes: Dictionary = {}
 var _skin_needle_pivot: Node2D = null
+var _survival_top_panel_art: TextureRect = null
+var _survival_nitro_row_shade: Panel = null
+var _survival_nitro_badge_label: Label = null
+var _survival_nitro_offer_modal: Control = null
+var _survival_nitro_offer_board: TextureRect = null
+var _survival_nitro_offer_msg_label: Label = null
+var _survival_offer_buy_button: Button = null
+var _survival_offer_buy_all_button: Button = null
+var _survival_offer_wallet_button: Button = null
+var _survival_offer_max_charges: int = 1
+var _survival_nitro_unlocked: bool = false
+var _survival_nitro_charges: int = 0
+var _survival_nitro_cost: int = 200
+var _survival_destination_m: float = 0.0
 
 @export var current_mode: HUDMode = HUDMode.ENDLESS
 
@@ -124,6 +144,9 @@ func _ready() -> void:
 	if brake_pedal and not brake_pedal.button_down.is_connected(_on_brake_down):
 		brake_pedal.button_down.connect(_on_brake_down)
 		brake_pedal.button_up.connect(_on_brake_up)
+	# Visual press/release animation only; input stays in the button_down/button_up handlers above.
+	PedalPressAnimator.attach(gas_pedal, &"accelerate", -1.0)
+	PedalPressAnimator.attach(brake_pedal, &"brake_reverse", 1.0)
 	if nitro_button and not nitro_button.button_down.is_connected(_on_nitro_button_down):
 		nitro_button.button_down.connect(_on_nitro_button_down)
 		nitro_button.button_up.connect(_on_nitro_button_up)
@@ -258,6 +281,12 @@ func _apply_mode_layout() -> void:
 				indian_roads_panel.visible = false
 			if is_instance_valid(survival_panel):
 				survival_panel.visible = false
+			if is_instance_valid(nitro_button):
+				nitro_button.visible = true
+			if is_instance_valid(nitro_section):
+				nitro_section.visible = true
+			if is_instance_valid(_survival_nitro_offer_modal):
+				_survival_nitro_offer_modal.visible = false
 				
 		HUDMode.INDIAN_ROADS:
 			if is_instance_valid(top_stats_panel):
@@ -270,6 +299,12 @@ func _apply_mode_layout() -> void:
 				indian_roads_panel.visible = true
 			if is_instance_valid(survival_panel):
 				survival_panel.visible = false
+			if is_instance_valid(nitro_button):
+				nitro_button.visible = true
+			if is_instance_valid(nitro_section):
+				nitro_section.visible = true
+			if is_instance_valid(_survival_nitro_offer_modal):
+				_survival_nitro_offer_modal.visible = false
 				
 		HUDMode.SURVIVAL:
 			# Compact collectibles HUD: keep only the fuel gauge of the top-left panel and
@@ -288,10 +323,11 @@ func _apply_mode_layout() -> void:
 			if is_instance_valid(survival_panel):
 				survival_panel.visible = true
 			if is_instance_valid(nitro_button):
-				nitro_button.visible = false
+				nitro_button.visible = true
 			if is_instance_valid(nitro_section):
 				nitro_section.visible = false
 			_apply_survival_skin()
+			_update_survival_nitro_visuals()
 
 # =========================================================================
 # SURVIVAL WOODEN HUD SKIN
@@ -366,6 +402,7 @@ func _apply_survival_skin() -> void:
 		_survival_skin_applied = true
 		_skin_buttons()
 		_skin_fuel_panel()
+		_ensure_survival_nitro_offer_modal()
 		_skin_stats_panel()
 		_skin_coin_panel()
 		_skin_speedometer()
@@ -384,6 +421,28 @@ func _skin_buttons() -> void:
 		gas_pedal.texture_normal = _skin_tex("survival_hud_gas")
 		gas_pedal.texture_pressed = _skin_tex("survival_hud_gas_pressed")
 		gas_pedal.texture_hover = null
+	if is_instance_valid(nitro_button):
+		nitro_button.texture_normal = load("res://assets/ui/endless_hud/endless_hud_nitro.png") as Texture2D
+		nitro_button.texture_pressed = load("res://assets/ui/endless_hud/endless_hud_nitro_pressed.png") as Texture2D
+		nitro_button.texture_hover = null
+		nitro_button.ignore_texture_size = true
+		nitro_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		var icon := nitro_button.get_node_or_null("NitroButtonIcon") as CanvasItem
+		if icon:
+			icon.visible = false
+		_skin_place(nitro_button, 0.0, 1.0, Vector2(182.0, -158.0), Vector2(128.0, 128.0))
+		nitro_button.visible = true
+		if not is_instance_valid(_survival_nitro_badge_label):
+			var badge := Label.new()
+			badge.name = "SurvivalNitroBadge"
+			badge.text = ""
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			badge.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			_skin_label(badge, 22, SKIN_YELLOW, 8)
+			nitro_button.add_child(badge)
+			_skin_rect(badge, Vector2(62.0, 4.0), Vector2(60.0, 34.0))
+			badge.visible = false
+			_survival_nitro_badge_label = badge
 	if is_instance_valid(pause_button):
 		pause_button.texture_normal = _skin_tex("survival_hud_pause")
 		pause_button.texture_pressed = _skin_tex("survival_hud_pause_pressed")
@@ -394,51 +453,267 @@ func _skin_buttons() -> void:
 func _skin_fuel_panel() -> void:
 	if not is_instance_valid(top_stats_panel) or not is_instance_valid(fuel_bar):
 		return
-	var src_size := Vector2(475.0, 143.0)
-	var sz := Vector2(330.0, 330.0 * src_size.y / src_size.x)
-	var s := sz.x / src_size.x
-	var panel := _skin_panel("SurvivalFuelPanel", "survival_hud_fuel_panel", top_stats_panel, 0.0, 0.0, Vector2(10.0, 8.0), sz)
+	var s := SKIN_TOP_PANEL_WIDTH / SKIN_FUEL_NITRO_SIZE.x
+	var sz := Vector2(SKIN_TOP_PANEL_WIDTH, SKIN_TOP_PANEL_WIDTH * SKIN_FUEL_NITRO_SIZE.y / SKIN_FUEL_NITRO_SIZE.x)
+	var panel := _skin_panel("SurvivalFuelPanel", "survival_hud_fuel_nitro_panel", top_stats_panel, 0.0, 0.0, Vector2(10.0, 8.0), sz)
+	panel.custom_minimum_size = sz
+	_survival_top_panel_art = panel
 
-	# Move the whole FuelSection (header row + bar) onto the wooden panel. The header row sits
-	# where the art had "FUEL ... 100%", the bar fills the art's empty track exactly.
+	# Keep %FuelSection visible inside the panel for compatibility, while placing the bars/pills
+	# at the exact Endless-mode coordinates on the unified wooden board.
 	if is_instance_valid(fuel_section):
 		fuel_section.reparent(panel, false)
 		fuel_section.visible = true
-		fuel_section.add_theme_constant_override("separation", maxi(1, int(2.0 * s)))
-		var header_h := (SKIN_FUEL_TRACK.position.y - 2.0 - 32.0) * s
-		_skin_rect(fuel_section, Vector2(SKIN_FUEL_TRACK.position.x, 32.0) * s,
-			Vector2(SKIN_FUEL_TRACK.size.x, SKIN_FUEL_TRACK.end.y - 32.0) * s)
-		var header: Control = fuel_section.get_node_or_null("FuelHeader")
+		fuel_section.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_skin_rect(fuel_section, Vector2.ZERO, Vector2.ZERO)
+		var header := fuel_section.get_node_or_null("FuelHeader") as CanvasItem
 		if is_instance_valid(header):
-			header.custom_minimum_size = Vector2(0.0, header_h)
-			# The wooden art already shows the "FUEL" title.
-			for n in ["FuelIconRoot", "FuelTitle"]:
-				var c := header.get_node_or_null(n) as CanvasItem
-				if c:
-					c.visible = false
-			# Pack the row from the right: percentage always at the right edge, the LOW FUEL
-			# warning appears just left of it, never over the painted "FUEL" title.
-			if header is BoxContainer:
-				header.alignment = BoxContainer.ALIGNMENT_END
-				header.add_theme_constant_override("separation", 8)
-		if is_instance_valid(low_fuel_indicator):
-			_skin_label(low_fuel_indicator, 14, Color(1.0, 0.3, 0.22), 6)
-			low_fuel_indicator.size_flags_horizontal = Control.SIZE_SHRINK_END
+			header.visible = false
+	if is_instance_valid(nitro_section):
+		nitro_section.visible = false
+
+	fuel_bar.reparent(panel, false)
+	fuel_bar.visible = true
 	fuel_bar.show_percentage = false
 	fuel_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
-	fuel_bar.custom_minimum_size = Vector2(0.0, SKIN_FUEL_TRACK.size.y * s)
-	fuel_bar.size_flags_vertical = Control.SIZE_FILL
+	_skin_rect(fuel_bar, (SKIN_WOOD_FUEL_TRACK.position + Vector2(2.0, 2.0)) * s, (SKIN_WOOD_FUEL_TRACK.size - Vector2(4.0, 4.0)) * s)
 	for st in [_fuel_style_healthy, _fuel_style_warning, _fuel_style_critical]:
 		if st:
 			st.set_corner_radius_all(6)
 
 	if is_instance_valid(fuel_percentage_label):
-		_skin_label(fuel_percentage_label, 20, SKIN_WHITE, 8)
-		fuel_percentage_label.size_flags_horizontal = Control.SIZE_SHRINK_END
-		fuel_percentage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fuel_percentage_label.reparent(panel, false)
+		fuel_percentage_label.visible = true
+		_skin_label(fuel_percentage_label, 16, SKIN_WHITE, 7)
+		fuel_percentage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fuel_percentage_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_skin_rect(fuel_percentage_label, SKIN_WOOD_FUEL_PILL.position * s, SKIN_WOOD_FUEL_PILL.size * s)
+
+	if is_instance_valid(low_fuel_indicator):
+		low_fuel_indicator.reparent(panel, false)
+		_skin_label(low_fuel_indicator, 14, Color(1.0, 0.3, 0.22), 7)
+		low_fuel_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		low_fuel_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_skin_rect(low_fuel_indicator, SKIN_WOOD_FUEL_TRACK.position * s, SKIN_WOOD_FUEL_TRACK.size * s)
+		low_fuel_indicator.visible = _is_low_fuel
+		low_fuel_indicator.pivot_offset = low_fuel_indicator.size * 0.5
+
+	if is_instance_valid(nitro_bar):
+		nitro_bar.reparent(panel, false)
+		nitro_bar.visible = true
+		nitro_bar.show_percentage = false
+		nitro_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+		var nitro_fill := StyleBoxFlat.new()
+		nitro_fill.bg_color = Color(0.0, 0.85, 1.0)
+		nitro_fill.border_width_top = 1
+		nitro_fill.border_color = Color(0.6, 0.97, 1.0, 0.8)
+		nitro_fill.set_corner_radius_all(6)
+		nitro_bar.add_theme_stylebox_override("fill", nitro_fill)
+		_skin_rect(nitro_bar, (SKIN_WOOD_NITRO_TRACK.position + Vector2(2.0, 2.0)) * s, (SKIN_WOOD_NITRO_TRACK.size - Vector2(4.0, 4.0)) * s)
+
+	if is_instance_valid(nitro_percentage_label):
+		nitro_percentage_label.reparent(panel, false)
+		nitro_percentage_label.visible = true
+		_skin_label(nitro_percentage_label, 16, SKIN_WHITE, 7)
+		nitro_percentage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nitro_percentage_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_skin_rect(nitro_percentage_label, SKIN_WOOD_NITRO_PILL.position * s, SKIN_WOOD_NITRO_PILL.size * s)
+
+	if not is_instance_valid(_survival_nitro_row_shade):
+		var shade := Panel.new()
+		shade.name = "SurvivalNitroRowShade"
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.0, 0.0, 0.0, 0.45)
+		sb.set_corner_radius_all(8)
+		shade.add_theme_stylebox_override("panel", sb)
+		panel.add_child(shade)
+		_skin_rect(shade, Vector2(18.0, 120.0) * s, Vector2(708.0, 108.0) * s)
+		_survival_nitro_row_shade = shade
+
+	_update_survival_nitro_visuals()
+
 	if is_instance_valid(_vehicle_ref) and "current_fuel" in _vehicle_ref and "max_fuel" in _vehicle_ref:
 		_on_fuel_updated(_vehicle_ref.current_fuel, _vehicle_ref.max_fuel)
+
+func _update_survival_nitro_visuals() -> void:
+	if current_mode != HUDMode.SURVIVAL:
+		return
+	var unlocked: bool = _survival_nitro_unlocked
+	if is_instance_valid(nitro_button):
+		nitro_button.visible = true
+		nitro_button.modulate = Color.WHITE if unlocked else Color(0.38, 0.38, 0.38, 0.85)
+	if is_instance_valid(_survival_nitro_badge_label):
+		if unlocked and _survival_nitro_charges >= 1:
+			_survival_nitro_badge_label.text = "%dX" % _survival_nitro_charges
+			_survival_nitro_badge_label.visible = true
+		else:
+			_survival_nitro_badge_label.visible = false
+	if is_instance_valid(nitro_bar):
+		nitro_bar.visible = true
+		nitro_bar.modulate = Color.WHITE if unlocked else Color(0.45, 0.45, 0.45, 0.75)
+	if is_instance_valid(nitro_percentage_label):
+		nitro_percentage_label.visible = true
+		nitro_percentage_label.modulate = Color.WHITE if unlocked else Color(0.6, 0.6, 0.6, 0.85)
+	if is_instance_valid(_survival_nitro_row_shade):
+		_survival_nitro_row_shade.visible = not unlocked
+
+func _ensure_survival_nitro_offer_modal() -> void:
+	if is_instance_valid(_survival_nitro_offer_modal):
+		return
+	var modal := Control.new()
+	modal.name = "SurvivalNitroOfferModal"
+	modal.process_mode = Node.PROCESS_MODE_ALWAYS
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	modal.visible = false
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.0, 0.0, 0.0, 0.58)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	modal.add_child(dim)
+
+	var board_sz := Vector2(620.0, 276.0)
+	var board := TextureRect.new()
+	board.name = "WoodBoard"
+	board.texture = _skin_tex("survival_popup_wood_board")
+	board.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	board.stretch_mode = TextureRect.STRETCH_SCALE
+	board.mouse_filter = Control.MOUSE_FILTER_STOP
+	modal.add_child(board)
+	_skin_place(board, 0.5, 0.5, -board_sz * 0.5, board_sz)
+	board.pivot_offset = board_sz * 0.5
+	_survival_nitro_offer_board = board
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_top", 26)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_bottom", 26)
+	board.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 14)
+	margin.add_child(vbox)
+
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	header.add_theme_constant_override("separation", 10)
+	vbox.add_child(header)
+
+	var bottle := TextureRect.new()
+	bottle.texture = load("res://assets/effects/nitro/nitro_bottle.png") as Texture2D
+	bottle.custom_minimum_size = Vector2(36.0, 36.0)
+	bottle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bottle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bottle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(bottle)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "NITRO AVAILABLE!"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skin_label(title_lbl, 26, SKIN_YELLOW, 9)
+	header.add_child(title_lbl)
+
+	var msg_lbl := Label.new()
+	msg_lbl.text = "BUY NITRO FOR 300 COINS\nOR STORE COINS IN WALLET?"
+	msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_skin_label(msg_lbl, 16, SKIN_WHITE, 7)
+	vbox.add_child(msg_lbl)
+	_survival_nitro_offer_msg_label = msg_lbl
+
+	var btn_row := HBoxContainer.new()
+	btn_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 20)
+	vbox.add_child(btn_row)
+
+	var buy_btn := Button.new()
+	buy_btn.name = "BuyNitroButton"
+	buy_btn.text = "BUY 1x"
+	buy_btn.custom_minimum_size = Vector2(174.0, 58.0)
+	buy_btn.focus_mode = Control.FOCUS_NONE
+	buy_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	WoodenGameOverSkin.style_button(buy_btn, 0.45, 16)
+	buy_btn.pressed.connect(_on_survival_offer_buy_pressed)
+	btn_row.add_child(buy_btn)
+	_survival_offer_buy_button = buy_btn
+
+	var buy_all_btn := Button.new()
+	buy_all_btn.name = "BuyAllNitroButton"
+	buy_all_btn.text = "BUY 2x"
+	buy_all_btn.custom_minimum_size = Vector2(174.0, 58.0)
+	buy_all_btn.focus_mode = Control.FOCUS_NONE
+	buy_all_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	WoodenGameOverSkin.style_button(buy_all_btn, 0.45, 16)
+	buy_all_btn.pressed.connect(_on_survival_offer_buy_all_pressed)
+	buy_all_btn.visible = false
+	btn_row.add_child(buy_all_btn)
+	_survival_offer_buy_all_button = buy_all_btn
+
+	var wallet_btn := Button.new()
+	wallet_btn.name = "StoreWalletButton"
+	wallet_btn.text = "KEEP WALLET"
+	wallet_btn.custom_minimum_size = Vector2(174.0, 58.0)
+	wallet_btn.focus_mode = Control.FOCUS_NONE
+	wallet_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	WoodenGameOverSkin.style_button(wallet_btn, 0.45, 15)
+	wallet_btn.pressed.connect(_on_survival_offer_wallet_pressed)
+	btn_row.add_child(wallet_btn)
+	_survival_offer_wallet_button = wallet_btn
+
+	add_child(modal)
+	_survival_nitro_offer_modal = modal
+
+func _on_survival_offer_buy_pressed() -> void:
+	if is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("accept_survival_nitro_offer"):
+		_survival_controller_ref.accept_survival_nitro_offer(1)
+
+func _on_survival_offer_buy_all_pressed() -> void:
+	if is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("accept_survival_nitro_offer"):
+		_survival_controller_ref.accept_survival_nitro_offer(_survival_offer_max_charges)
+
+func _on_survival_offer_wallet_pressed() -> void:
+	if is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("decline_survival_nitro_offer"):
+		_survival_controller_ref.decline_survival_nitro_offer()
+
+## Survival: opens the wooden pause popup asking to buy 1x / Nx nitro or keep coins in wallet.
+func show_survival_nitro_offer(cost: int, current_coins: int, max_charges: int = 1) -> void:
+	if current_mode != HUDMode.SURVIVAL:
+		return
+	_survival_nitro_cost = cost
+	_survival_offer_max_charges = maxi(1, max_charges)
+	_ensure_survival_nitro_offer_modal()
+	if is_instance_valid(_survival_nitro_offer_msg_label):
+		_survival_nitro_offer_msg_label.text = "%d COINS COLLECTED!\nBUY NITRO (%d EACH) OR SAVE IN WALLET?" % [current_coins, cost]
+	if is_instance_valid(_survival_offer_buy_button):
+		_survival_offer_buy_button.text = "BUY 1X (%d)" % cost
+	if is_instance_valid(_survival_offer_buy_all_button):
+		if _survival_offer_max_charges >= 2:
+			_survival_offer_buy_all_button.text = "BUY %dX (%d)" % [_survival_offer_max_charges, _survival_offer_max_charges * cost]
+			_survival_offer_buy_all_button.visible = true
+		else:
+			_survival_offer_buy_all_button.visible = false
+	if is_instance_valid(_survival_nitro_offer_modal):
+		_survival_nitro_offer_modal.visible = true
+	if is_instance_valid(_survival_nitro_offer_board):
+		_survival_nitro_offer_board.scale = Vector2(0.85, 0.85)
+		_survival_nitro_offer_board.modulate.a = 0.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_survival_nitro_offer_board, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_survival_nitro_offer_board, "modulate:a", 1.0, 0.16)
+
+## Survival: closes the wooden nitro offer pause popup.
+func hide_survival_nitro_offer() -> void:
+	if is_instance_valid(_survival_nitro_offer_modal):
+		_survival_nitro_offer_modal.visible = false
 
 func _skin_stats_panel() -> void:
 	if not is_instance_valid(survival_panel) or not is_instance_valid(heart_container):
@@ -631,7 +906,14 @@ func set_survival_stats(time_val: float, distance_val: float) -> void:
 	if is_instance_valid(survival_time_label):
 		survival_time_label.text = "TIME: %.1fs" % time_val
 	if is_instance_valid(survival_dist_label):
-		survival_dist_label.text = "DIST: %dm" % int(distance_val)
+		if _survival_destination_m > 0.0:
+			survival_dist_label.text = "DIST: %d/%dm" % [mini(int(distance_val), int(_survival_destination_m)), int(_survival_destination_m)]
+		else:
+			survival_dist_label.text = "DIST: %dm" % int(distance_val)
+
+## Survival: destination (finish line) distance for the current run; 0 = no destination.
+func set_survival_destination(meters: float) -> void:
+	_survival_destination_m = maxf(0.0, meters)
 
 # =========================================================================
 # MOBILE TOUCH CONTROLS
@@ -790,11 +1072,15 @@ func bind_survival_controller(controller: Node) -> void:
 		controller.run_finished.connect(_on_survival_run_finished)
 	if controller.has_signal("run_paused") and not controller.run_paused.is_connected(_on_run_paused):
 		controller.run_paused.connect(_on_run_paused)
+	if controller.has_signal("survival_nitro_state_changed") and not controller.survival_nitro_state_changed.is_connected(set_survival_nitro_state):
+		controller.survival_nitro_state_changed.connect(set_survival_nitro_state)
 		
 	if "current_lives" in controller and "max_lives" in controller:
 		set_survival_lives(controller.current_lives, controller.max_lives)
 	if "survival_time" in controller and "survival_distance" in controller:
 		set_survival_stats(controller.survival_time, controller.survival_distance)
+	if controller.has_method("can_buy_survival_nitro") and "nitro_coin_cost" in controller and "has_survival_nitro" in controller and "survival_nitro_charges" in controller:
+		set_survival_nitro_state(controller.can_buy_survival_nitro(), int(controller.nitro_coin_cost), bool(controller.has_survival_nitro), int(controller.survival_nitro_charges))
 
 ## Unbinds from SurvivalController
 func unbind_survival_controller() -> void:
@@ -807,6 +1093,8 @@ func unbind_survival_controller() -> void:
 			_survival_controller_ref.run_finished.disconnect(_on_survival_run_finished)
 		if _survival_controller_ref.has_signal("run_paused") and _survival_controller_ref.run_paused.is_connected(_on_run_paused):
 			_survival_controller_ref.run_paused.disconnect(_on_run_paused)
+		if _survival_controller_ref.has_signal("survival_nitro_state_changed") and _survival_controller_ref.survival_nitro_state_changed.is_connected(set_survival_nitro_state):
+			_survival_controller_ref.survival_nitro_state_changed.disconnect(set_survival_nitro_state)
 	_survival_controller_ref = null
 
 ## Binds to Joel's RouteController (Indian Roads)
@@ -901,14 +1189,18 @@ func _on_nitro_updated(current: float, max_val: float) -> void:
 		nitro_percentage_label.text = "%d%%" % int(pct)
 	
 	if nitro_button:
-		if current <= 0.0:
+		if current_mode == HUDMode.SURVIVAL and not _survival_nitro_unlocked:
+			nitro_button.modulate = Color(0.38, 0.38, 0.38, 0.85)
+		elif current <= 0.0:
 			nitro_button.modulate = Color(0.5, 0.5, 0.5, 0.6)
 		elif not _pothole_pulse_active:
 			nitro_button.modulate = Color.WHITE
 
 func _on_nitro_state_changed(is_boosting: bool) -> void:
 	if nitro_button:
-		if is_boosting:
+		if current_mode == HUDMode.SURVIVAL and not _survival_nitro_unlocked:
+			nitro_button.modulate = Color(0.38, 0.38, 0.38, 0.85)
+		elif is_boosting:
 			nitro_button.modulate = Color(1.3, 1.3, 1.5, 1.0)
 		elif not _pothole_pulse_active:
 			nitro_button.modulate = Color.WHITE
@@ -923,6 +1215,17 @@ func _on_pothole_assist_hint(should_hint: bool) -> void:
 	if not should_hint and nitro_button:
 		nitro_button.modulate = Color.WHITE
 		nitro_button.scale = Vector2.ONE
+
+## Survival: updates unified wooden board shade, nitro button shade, and charge badge (1x/2x/3x).
+func set_survival_nitro_state(_can_buy: bool, cost: int, has_nitro: bool, charges: int = 0) -> void:
+	_survival_nitro_cost = cost
+	_survival_nitro_unlocked = has_nitro
+	_survival_nitro_charges = charges
+	if current_mode != HUDMode.SURVIVAL:
+		return
+	_update_survival_nitro_visuals()
+	if not has_nitro:
+		_on_nitro_updated(0.0, nitro_bar.max_value if is_instance_valid(nitro_bar) else 100.0)
 
 ## Survival: update the coin counter shown for collected coins.
 func set_survival_coins(count: int) -> void:
@@ -1019,8 +1322,10 @@ func _on_survival_lives_changed(curr_l: int, max_l: int) -> void:
 func _on_survival_run_started() -> void:
 	_previous_survival_lives = 3
 	hide_message_banner()
+	hide_survival_nitro_offer()
 	set_survival_lives(3, 3)
 	set_survival_stats(0.0, 0.0)
+	set_survival_nitro_state(false, _survival_nitro_cost, false, 0)
 
 func _on_survival_run_finished(time_val: float, dist_val: float, reason: String) -> void:
 	set_survival_stats(time_val, dist_val)

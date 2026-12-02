@@ -60,6 +60,11 @@ signal clean_landed(bonus_coins: int)
 @export var reverse_torque: float = 67500.0
 ## Whether the vehicle is allowed to drive in reverse (false = brake only, no backward drive)
 @export var allow_reverse: bool = true
+## Multiplier applied to reverse_torque (e.g. reduced in Survival Mode without affecting braking)
+@export var reverse_torque_scale: float = 1.0:
+	set(val):
+		reverse_torque_scale = maxf(val, 0.0)
+		_recalculate_upgrades()
 ## Whether reverse input is temporarily blocked (e.g. within 10m of spawn)
 var is_reverse_blocked: bool = false
 ## Maximum rotational wheel velocity in radians/sec
@@ -506,7 +511,7 @@ func _update_nitro(delta: float) -> void:
 		current_nitro = maxf(0.0, current_nitro - nitro_consumption_rate * delta)
 		# PERF: only signal when integer percent changed (suppress 60Hz churn)
 		var pct: int = int((current_nitro / max_nitro) * 100.0)
-		if pct != _last_nitro_pct_emitted:
+		if pct != _last_nitro_pct_emitted or current_nitro <= 0.0:
 			_last_nitro_pct_emitted = pct
 			nitro_changed.emit(current_nitro, max_nitro)
 		if current_nitro <= 0.0:
@@ -522,7 +527,7 @@ func _update_nitro(delta: float) -> void:
 			else:
 				_nitro_cooldown_timer -= delta
 				recharge_delta = 0.0
-		if recharge_delta > 0.0 and current_nitro < max_nitro:
+		if nitro_recharge_rate > 0.0 and recharge_delta > 0.0 and current_nitro < max_nitro:
 			current_nitro = minf(max_nitro, current_nitro + nitro_recharge_rate * recharge_delta)
 			var pct: int = int((current_nitro / max_nitro) * 100.0)
 			if pct != _last_nitro_pct_emitted:
@@ -1124,7 +1129,7 @@ func _recalculate_upgrades() -> void:
 	# 1. Engine Power: +20% torque and +12% top speed per level
 	motor_torque = base_motor_torque * (1.0 + (engine_level - 1) * 0.20)
 	brake_torque = base_brake_torque * (1.0 + (engine_level - 1) * 0.15)
-	reverse_torque = base_reverse_torque * (1.0 + (engine_level - 1) * 0.15)
+	reverse_torque = base_reverse_torque * (1.0 + (engine_level - 1) * 0.15) * reverse_torque_scale
 	max_wheel_speed = base_max_wheel_speed * (1.0 + (engine_level - 1) * 0.12)
 	
 	# 2. Tire Grip: +22% friction per level
@@ -1255,6 +1260,17 @@ func refuel(amount: float) -> void:
 
 func refill_nitro(amount: float = 50.0) -> void:
 	current_nitro = clampf(current_nitro + amount, 0.0, max_nitro)
+	_last_nitro_pct_emitted = int((current_nitro / max_nitro) * 100.0) if max_nitro > 0.0 else 0
+	nitro_changed.emit(current_nitro, max_nitro)
+
+## Sets nitro energy directly (clamped to [0, max_nitro]) and syncs HUD/state.
+func set_nitro_amount(amount: float) -> void:
+	current_nitro = clampf(amount, 0.0, max_nitro)
+	_nitro_cooldown_timer = 0.0
+	_last_nitro_pct_emitted = int((current_nitro / max_nitro) * 100.0) if max_nitro > 0.0 else 0
+	if current_nitro <= 0.0:
+		is_nitro_requested = false
+		_deactivate_nitro()
 	nitro_changed.emit(current_nitro, max_nitro)
 
 func get_speed_kmh() -> float:
