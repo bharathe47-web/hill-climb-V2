@@ -241,9 +241,9 @@ func _process(delta: float) -> void:
 		if "is_reverse_blocked" in vehicle:
 			vehicle.is_reverse_blocked = dist_meters < 10.0
 		
-		# Check Out of Fuel game-over condition:
+		# Check Out of Fuel game-over condition (skip while locked in Hell transition sequence):
 		# When fuel is depleted and vehicle has naturally coasted to a halt
-		if vehicle.current_fuel <= 0.0:
+		if vehicle.current_fuel <= 0.0 and not bool(vehicle.get("is_input_locked")):
 			if vehicle.linear_velocity.length() < 18.0:
 				_stopped_timer += delta
 				if _stopped_timer >= 1.0:

@@ -20,3 +20,6 @@ Thumbs.db
 # Local bug reports / screenshots & archives (never push)
 01bugs/
 *.zip
+/HILLCLAIM/
+tools/hell_redesign/
+scratch/

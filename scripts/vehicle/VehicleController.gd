@@ -48,7 +48,7 @@ signal clean_landed(bonus_coins: int)
 @export var base_reverse_torque: float = 67500.0
 @export var base_max_wheel_speed: float = 80.0
 @export var base_wheel_friction: float = 1.6
-@export var base_suspension_softness: float = 0.07
+@export var base_suspension_softness: float = 0.01
 @export var base_max_fuel: float = 100.0
 
 @export_group("Current Active Physics")
@@ -149,6 +149,194 @@ var air_time: float = 0.0
 var air_rotation_accum: float = 0.0
 var _last_air_rotation: float = 0.0
 var wheelie_time: float = 0.0
+
+# Gated Heaven Ramp Launch & Cloud Ascent Assist
+var is_heaven_ascent_active: bool = false
+var is_on_heaven_launch_ramp: bool = false
+var _heaven_ascent_time: float = 0.0
+var _heaven_ramp_grace_timer: float = 0.0
+
+## Activates capped nose-up climb assist during the Normal->Heaven ramp flight only.
+func begin_heaven_ascent() -> void:
+	is_heaven_ascent_active = true
+	_heaven_ascent_time = 0.0
+
+## Ends the gated Heaven climb assist (called on touchdown or reset).
+func end_heaven_ascent() -> void:
+	is_heaven_ascent_active = false
+	_heaven_ascent_time = 0.0
+
+# Hell Landslide Collapse & Lava Melt Sequence State
+const SHADER_LAVA_MELT: Shader = preload("res://scripts/shaders/vehicle_lava_melt.gdshader")
+var is_input_locked: bool = false
+var is_landslide_sliding: bool = false
+var is_melting_in_lava: bool = false
+var _melt_tween: Tween = null
+var _melt_materials: Array[ShaderMaterial] = []
+var _melted_nodes_orig_materials: Dictionary = {}
+var _melt_base_transforms: Dictionary = {}
+
+func _snapshot_melt_base_transform(vt: Node) -> void:
+	if not is_instance_valid(vt) or _melt_base_transforms.has(vt):
+		return
+	var snap := {}
+	if vt is Node2D:
+		var n2 := vt as Node2D
+		snap["position"] = n2.position
+		snap["rotation"] = n2.rotation
+		snap["scale"] = n2.scale
+	if vt is CanvasItem:
+		snap["modulate"] = (vt as CanvasItem).modulate
+	_melt_base_transforms[vt] = snap
+
+## Locks or unlocks all player vehicle inputs (used strictly during Hell landslide -> reveal).
+func set_input_locked(locked: bool) -> void:
+	is_input_locked = locked
+	if locked:
+		is_nitro_requested = false
+		if is_nitro_active:
+			_deactivate_nitro()
+	else:
+		is_landslide_sliding = false
+		is_melting_in_lava = false
+
+## Begins the forced nose-down Hell landslide collapse slide with input locked.
+func begin_landslide_slide() -> void:
+	set_input_locked(true)
+	is_landslide_sliding = true
+	is_melting_in_lava = false
+	if linear_velocity.x < 480.0:
+		linear_velocity.x = 480.0
+	if linear_velocity.y < 140.0:
+		linear_velocity.y = maxf(linear_velocity.y, 140.0)
+	apply_landslide_force(Vector2(280.0, 220.0), 4200.0)
+
+## Applies directional slide impulse and nose-down torque during the Hell landslide.
+func apply_landslide_force(impulse: Vector2, torque_impulse: float = 0.0) -> void:
+	apply_central_impulse(impulse)
+	if not is_zero_approx(torque_impulse):
+		apply_torque_impulse(torque_impulse)
+
+func _drive_landslide_slide(delta: float) -> void:
+	# Accelerate downward along the crumbling ~24 deg embankment regardless of entry speed
+	var target_vx: float = maxf(linear_velocity.x, 1180.0)
+	target_vx = minf(target_vx, 1450.0)
+	var new_vx: float = move_toward(linear_velocity.x, target_vx, delta * 620.0)
+	var min_vy: float = new_vx * 0.36
+	var new_vy: float = maxf(linear_velocity.y, move_toward(linear_velocity.y, min_vy, delta * 950.0))
+	linear_velocity = Vector2(new_vx, new_vy)
+	# Pitch nose-down cleanly over the broken crest into the lava river below
+	var target_rot: float = 0.38
+	var rot_err: float = wrapf(target_rot - rotation, -PI, PI)
+	angular_velocity = lerpf(angular_velocity, clampf(rot_err * 6.5, -3.5, 3.5), clampf(delta * 8.0, 0.0, 1.0))
+
+## Freezes vehicle physics on LavaRiverHazard contact and starts the melt/sink VFX.
+func freeze_for_lava_melt(duration_sec: float = 0.92) -> void:
+	set_input_locked(true)
+	is_landslide_sliding = false
+	is_melting_in_lava = true
+	_stop_effects()
+	call_deferred("_apply_melt_freeze_if_active")
+	linear_velocity = Vector2.ZERO
+	angular_velocity = 0.0
+	for w in [rear_wheel, front_wheel]:
+		if is_instance_valid(w):
+			w.linear_velocity = Vector2.ZERO
+			w.angular_velocity = 0.0
+	start_lava_melt_vfx(duration_sec)
+
+func _apply_melt_freeze_if_active() -> void:
+	if not is_melting_in_lava:
+		return
+	freeze = true
+	for w in [rear_wheel, front_wheel]:
+		if is_instance_valid(w):
+			w.freeze = true
+
+func start_lava_melt_vfx(duration_sec: float = 0.92) -> void:
+	clear_lava_melt_vfx(false)
+	var visual_targets: Array[Node2D] = []
+	for node_name in ["BodySprite", "DriverSprite"]:
+		var n := get_node_or_null(node_name) as Node2D
+		if is_instance_valid(n):
+			visual_targets.append(n)
+	for w in [rear_wheel, front_wheel]:
+		if is_instance_valid(w):
+			for child in w.get_children():
+				if child is CanvasItem:
+					visual_targets.append(child as Node2D)
+
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_LAVA_MELT
+	mat.set_shader_parameter("melt_progress", 0.0)
+	mat.set_shader_parameter("distortion_strength", 0.055)
+	_melt_materials.append(mat)
+
+	for vt in visual_targets:
+		_snapshot_melt_base_transform(vt)
+		if vt is CanvasItem:
+			_melted_nodes_orig_materials[vt] = (vt as CanvasItem).material
+			(vt as CanvasItem).material = mat
+
+	if is_inside_tree():
+		_melt_tween = create_tween()
+		_melt_tween.set_parallel(true)
+		_melt_tween.tween_method(func(v: float):
+			for m in _melt_materials:
+				if is_instance_valid(m):
+					m.set_shader_parameter("melt_progress", v)
+		, 0.0, 1.0, duration_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		for vt in visual_targets:
+			_melt_tween.tween_property(vt, "position:y", vt.position.y + 34.0, duration_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_melt_tween.tween_property(vt, "scale", Vector2(vt.scale.x * 0.86, vt.scale.y * 0.35), duration_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_melt_tween.tween_property(vt, "modulate:a", 0.08, duration_sec).set_trans(Tween.TRANS_SINE)
+
+func clear_lava_melt_vfx(unfreeze_bodies: bool = true) -> void:
+	if is_instance_valid(_melt_tween) and _melt_tween.is_valid():
+		_melt_tween.kill()
+	_melt_tween = null
+	for vt in _melted_nodes_orig_materials.keys():
+		if is_instance_valid(vt) and vt is CanvasItem:
+			var ci := vt as CanvasItem
+			ci.material = _melted_nodes_orig_materials[vt]
+			ci.modulate.a = 1.0
+	_melted_nodes_orig_materials.clear()
+	_melt_materials.clear()
+	for node_name in ["BodySprite", "DriverSprite"]:
+		var n := get_node_or_null(node_name) as Node2D
+		if is_instance_valid(n):
+			n.modulate.a = 1.0
+			if _melt_base_transforms.has(n):
+				var snap: Dictionary = _melt_base_transforms[n]
+				n.scale = snap.get("scale", n.scale)
+				n.modulate = snap.get("modulate", Color.WHITE)
+				n.position = snap.get("position", n.position)
+				n.rotation = snap.get("rotation", n.rotation)
+			if _vis_body_base.has(n):
+				n.position = _vis_body_base[n][0]
+				n.rotation = _vis_body_base[n][1]
+	for w in [rear_wheel, front_wheel]:
+		if is_instance_valid(w):
+			for child in w.get_children():
+				if child is CanvasItem:
+					var ci := child as CanvasItem
+					ci.modulate.a = 1.0
+					if _melt_base_transforms.has(child):
+						var snap_w: Dictionary = _melt_base_transforms[child]
+						ci.modulate = snap_w.get("modulate", Color.WHITE)
+						if child is Node2D:
+							var n2 := child as Node2D
+							n2.scale = snap_w.get("scale", n2.scale)
+							n2.position = snap_w.get("position", n2.position)
+							n2.rotation = snap_w.get("rotation", n2.rotation)
+					elif child is Node2D:
+						(child as Node2D).position = Vector2.ZERO
+	if unfreeze_bodies:
+		freeze = false
+		if is_instance_valid(rear_wheel):
+			rear_wheel.freeze = false
+		if is_instance_valid(front_wheel):
+			front_wheel.freeze = false
 
 # --- PERF: cached shock sprite references (avoid get_node_or_null every frame) ---
 var _rear_shock: Sprite2D = null
@@ -278,6 +466,12 @@ func _physics_process(delta: float) -> void:
 	if not is_active:
 		_stop_effects()
 		return
+	if is_melting_in_lava:
+		if not freeze:
+			freeze = true
+		linear_velocity = Vector2.ZERO
+		angular_velocity = 0.0
+		return
 	
 	_check_ground_contact()
 	_track_stunts(delta)
@@ -295,9 +489,13 @@ func set_nitro_active(active: bool) -> void:
 	is_nitro_requested = active
 
 func _update_nitro(delta: float) -> void:
-	var action_pressed: bool = is_nitro_requested or Input.is_action_pressed("nitro")
-	if not action_pressed and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
-		action_pressed = true
+	var action_pressed: bool = false
+	if not is_input_locked:
+		action_pressed = is_nitro_requested or Input.is_action_pressed("nitro")
+		if not action_pressed and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
+			action_pressed = true
+	else:
+		is_nitro_requested = false
 	
 	var can_boost: bool = nitro_enabled and is_active and action_pressed and (is_nitro_active or current_nitro >= nitro_min_activation_energy) and current_nitro > 0.0
 	
@@ -477,6 +675,12 @@ func _deactivate_nitro() -> void:
 			nitro_audio.stop()
 
 func _check_pothole_assist(delta: float) -> void:
+	if is_input_locked:
+		_pothole_stuck_timer = 0.0
+		if _pothole_hint_active:
+			_pothole_hint_active = false
+			pothole_assist_hint.emit(false)
+		return
 	var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
 	var is_trying_to_move: bool = accel_input > 0.1 or Input.get_action_strength("accelerate") > 0.1
 	var is_struggling_speed: bool = absf(linear_velocity.x) < 45.0
@@ -493,14 +697,22 @@ func _check_pothole_assist(delta: float) -> void:
 			pothole_assist_hint.emit(false)
 		_pothole_stuck_timer = maxf(0.0, _pothole_stuck_timer - delta * 2.0)
 
+func _reset_stunt_and_ascent_state() -> void:
+	air_time = 0.0
+	air_rotation_accum = 0.0
+	_last_air_rotation = 0.0
+	wheelie_time = 0.0
+	is_heaven_ascent_active = false
+	is_on_heaven_launch_ramp = false
+	_heaven_ascent_time = 0.0
+	_heaven_ramp_grace_timer = 0.0
+
 func lock_vehicle() -> void:
 	is_active = false
 	is_nitro_requested = false
 	_deactivate_nitro()
 	_stop_effects()
-	air_time = 0.0
-	air_rotation_accum = 0.0
-	wheelie_time = 0.0
+	_reset_stunt_and_ascent_state()
 	linear_velocity = Vector2.ZERO
 	angular_velocity = 0.0
 	set_deferred("freeze", true)
@@ -533,6 +745,27 @@ func _check_ground_contact() -> void:
 	var rear_contact: bool = (rear_wheel.contact_monitor and rear_wheel.get_contact_count() > 0) if rear_wheel else false
 	var front_contact: bool = (front_wheel.contact_monitor and front_wheel.get_contact_count() > 0) if front_wheel else false
 	is_grounded = rear_contact or front_contact
+
+	# Detect wheel contact with the Normal->Heaven transition launch ramp
+	var on_ramp := false
+	if rear_wheel and rear_wheel.contact_monitor and rear_contact:
+		for b in rear_wheel.get_colliding_bodies():
+			if b is Node and (b as Node).is_in_group("heaven_launch_ramp"):
+				on_ramp = true
+				break
+	if not on_ramp and front_wheel and front_wheel.contact_monitor and front_contact:
+		for b in front_wheel.get_colliding_bodies():
+			if b is Node and (b as Node).is_in_group("heaven_launch_ramp"):
+				on_ramp = true
+				break
+	is_on_heaven_launch_ramp = on_ramp
+	if on_ramp:
+		_heaven_ramp_grace_timer = 0.16
+	elif _heaven_ramp_grace_timer > 0.0:
+		_heaven_ramp_grace_timer = maxf(0.0, _heaven_ramp_grace_timer - get_physics_process_delta_time())
+
+	if is_heaven_ascent_active and is_grounded and _heaven_ascent_time > 0.35:
+		end_heaven_ascent()
 	
 	# Detect hard landing thud
 	if not was_grounded and is_grounded:
@@ -600,6 +833,11 @@ func _track_stunts(delta: float) -> void:
 			wheelie_time = 0.0
 
 func _handle_input(delta: float) -> void:
+	if is_input_locked:
+		if is_landslide_sliding and not is_melting_in_lava:
+			_drive_landslide_slide(delta)
+		return
+
 	var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
 	var tilt_input: float = Input.get_axis("tilt_left", "tilt_right")
 	
@@ -621,8 +859,8 @@ func _handle_input(delta: float) -> void:
 				# Front wheel has lifted into an excessive wheelie; apply stabilizing counter-pitch torque
 				apply_torque(-nitro_boost_force * 0.35)
 		else:
-			# In air, stabilize extreme pitch angles under nitro
-			if absf(rotation) > 0.35:
+			# In air, stabilize extreme pitch angles under nitro (skip during gated Heaven climb)
+			if not is_heaven_ascent_active and absf(rotation) > 0.35:
 				apply_torque(-signf(rotation) * air_tilt_torque * 0.5)
 	
 	# Low fuel sputtering physical warning when tank < 15%
@@ -670,8 +908,27 @@ func _handle_input(delta: float) -> void:
 				front_wheel.apply_torque(reverse_torque * 0.75 * accel_input * front_reverse_factor)
 	
 	# Air rotation and flip control
+	var suppress_accel_coupled_nose_dive: bool = (is_on_heaven_launch_ramp or _heaven_ramp_grace_timer > 0.0 or is_heaven_ascent_active) and accel_input > 0.05 and tilt_input > 0.05
 	if not is_grounded:
-		if absf(tilt_input) > 0.1:
+		if is_heaven_ascent_active:
+			_heaven_ascent_time += delta
+			if tilt_input < -0.1:
+				# Explicit player back-tilt still allowed
+				var can_spin_back: bool = angular_velocity > -max_air_angular_velocity
+				if can_spin_back:
+					apply_torque(air_tilt_torque * tilt_input)
+			elif linear_velocity.y < 140.0:
+				# Phase C climb: gentle capped nose-up attitude banking into the clouds
+				var vel_angle: float = atan2(linear_velocity.y, maxf(linear_velocity.x, 220.0))
+				var climb_target: float = clampf(vel_angle - 0.16, -0.78, -0.26)
+				var climb_err: float = wrapf(climb_target - rotation, -PI, PI)
+				angular_velocity = lerpf(angular_velocity, clampf(climb_err * 5.0, -2.2, 2.2), clampf(delta * 6.0, 0.0, 1.0))
+			else:
+				# Phase E descent: release nose-up assist toward a smooth natural landing attitude
+				var land_target: float = clampf(atan2(linear_velocity.y, maxf(linear_velocity.x, 320.0)) * 0.22, -0.08, 0.16)
+				var land_err: float = wrapf(land_target - rotation, -PI, PI)
+				angular_velocity = lerpf(angular_velocity, clampf(land_err * 4.5, -2.5, 2.5), clampf(delta * 5.0, 0.0, 1.0))
+		elif absf(tilt_input) > 0.1 and not suppress_accel_coupled_nose_dive:
 			var can_spin: bool = (tilt_input > 0.0 and angular_velocity < max_air_angular_velocity) or (tilt_input < 0.0 and angular_velocity > -max_air_angular_velocity)
 			if can_spin:
 				apply_torque(air_tilt_torque * tilt_input)
@@ -684,7 +941,7 @@ func _handle_input(delta: float) -> void:
 			angular_velocity = lerpf(angular_velocity, 0.0, airborne_angular_damping * delta)
 			var upright_error: float = wrapf(-rotation, -PI, PI)
 			angular_velocity += clampf(upright_error * 4.0, -3.0, 3.0) * delta
-	elif absf(tilt_input) > 0.1:
+	elif absf(tilt_input) > 0.1 and not suppress_accel_coupled_nose_dive:
 		# Minor ground pitch assist
 		apply_torque(air_tilt_torque * 0.3 * tilt_input)
 
@@ -703,8 +960,6 @@ func _update_struts() -> void:
 	elif name == "MonsterTruck":
 		front_mount = Vector2(47, 6)
 	elif name == "DuneBuggy":
-		front_mount = Vector2(38, 4)
-		rear_mount = Vector2(-38, 4)
 		front_mount = Vector2(38, 4)
 
 	# Visual suspension: struts run from the (visually lifted/tilted) body mount to the
@@ -754,7 +1009,7 @@ func _enforce_wheel_attachment_safety() -> void:
 			PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(front_wheel.rotation, corrected_global))
 
 func _update_particles() -> void:
-	var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
+	var accel_input: float = 0.0 if is_input_locked else Input.get_axis("brake_reverse", "accelerate")
 	var is_accelerating: bool = accel_input > 0.05 and (not consumes_fuel or current_fuel > 0.0)
 	
 	if exhaust_particles:
@@ -810,7 +1065,7 @@ func _update_audio(delta: float) -> void:
 		var rear_ratio: float = absf(rear_wheel.angular_velocity) / max_wheel_speed if rear_wheel else 0.0
 		var front_ratio: float = absf(front_wheel.angular_velocity) / max_wheel_speed if front_wheel else 0.0
 		var wheel_speed_ratio: float = clampf(maxf(rear_ratio, front_ratio), 0.0, 1.0)
-		var throttle_ratio: float = clampf(Input.get_action_strength("accelerate"), 0.0, 1.0)
+		var throttle_ratio: float = 0.0 if is_input_locked else clampf(Input.get_action_strength("accelerate"), 0.0, 1.0)
 		
 		# Blend physical wheel speed with throttle response for authentic revving
 		var speed_ratio: float = clampf((wheel_speed_ratio * 0.65) + (throttle_ratio * 0.35), 0.0, 1.0)
@@ -821,7 +1076,7 @@ func _update_audio(delta: float) -> void:
 	
 	# Tire Skid / Screech audio
 	if skid_audio:
-		var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
+		var accel_input: float = 0.0 if is_input_locked else Input.get_axis("brake_reverse", "accelerate")
 		var is_braking_hard: bool = accel_input < -0.15 and is_grounded and linear_velocity.length() > 60.0
 		var is_wheel_spinning: bool = is_grounded and rear_wheel and absf(rear_wheel.angular_velocity) > 40.0 and linear_velocity.length() < 70.0
 		
@@ -850,7 +1105,7 @@ func _stop_effects() -> void:
 		skid_audio.stop()
 
 func _on_crash_detector_body_entered(body: Node) -> void:
-	if not is_active:
+	if not is_active or is_input_locked or is_landslide_sliding or is_melting_in_lava:
 		return
 	if body == self or body == rear_wheel or body == front_wheel:
 		return
@@ -1007,6 +1262,9 @@ func get_speed_kmh() -> float:
 
 func reset_vehicle(at_position: Vector2) -> void:
 	is_active = true
+	is_landslide_sliding = false
+	is_melting_in_lava = false
+	clear_lava_melt_vfx(true)
 	freeze = false
 	if is_instance_valid(rear_wheel):
 		rear_wheel.freeze = false
@@ -1019,10 +1277,7 @@ func reset_vehicle(at_position: Vector2) -> void:
 	_deactivate_nitro()
 	_pothole_stuck_timer = 0.0
 	_pothole_hint_active = false
-	air_time = 0.0
-	air_rotation_accum = 0.0
-	_last_air_rotation = 0.0
-	wheelie_time = 0.0
+	_reset_stunt_and_ascent_state()
 	fuel_changed.emit(current_fuel, max_fuel)
 	nitro_changed.emit(current_nitro, max_nitro)
 	pothole_assist_hint.emit(false)
@@ -1174,10 +1429,7 @@ func recover_vehicle(at_position: Vector2) -> void:
 	_deactivate_nitro()
 	_pothole_stuck_timer = 0.0
 	_pothole_hint_active = false
-	air_time = 0.0
-	air_rotation_accum = 0.0
-	_last_air_rotation = 0.0
-	wheelie_time = 0.0
+	_reset_stunt_and_ascent_state()
 	pothole_assist_hint.emit(false)
 
 	# 1. Synchronize chassis transform via Node and PhysicsServer2D
@@ -1220,6 +1472,7 @@ func recover_vehicle(at_position: Vector2) -> void:
 		front_joint.position = _initial_front_wheel_offset
 
 	_apply_wheel_friction(_current_base_friction)
+	_update_wheel_visuals()
 	_update_struts()
 
 	if is_inside_tree() and engine_audio and not engine_audio.playing:

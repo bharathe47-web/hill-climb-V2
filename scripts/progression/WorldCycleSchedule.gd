@@ -2,11 +2,11 @@ class_name WorldCycleSchedule
 extends Resource
 
 ## WorldCycleSchedule: Authoritative world progression schedule for Endless Map.
-## Phase 2.3: Fixed recurring 900m three-biome sequence:
-## NORMAL LAND (0-300m) -> HEAVEN (300-600m) -> HELL (600-900m) -> REPEAT.
+## Revised Endless Sequence:
+## 0-300m Normal Land -> [300-600m Heaven -> 600-700m Normal (Foreboding) -> 700-1000m Hell (Landslide) -> 1000-1300m Normal] -> repeat (1000m unit).
 ## Normal Land -> Heaven: Nitro launch off countryside ramp (NO portal in Normal Land).
-## Heaven -> Hell: Physical Hell Portal.
-## Hell -> Normal Land: Physical Return Portal.
+## Normal Land (600-700m) -> Hell (700m): Physical collapsing landslide into Lava River Hazard.
+## Hell (1000m) -> Normal Land: Physical Return Portal.
 
 enum WorldState {
 	NORMAL_LAND = 0,
@@ -32,7 +32,8 @@ enum WorldState {
 	HEAVEN_ACTIVE = 3,
 	HELL_ACTIVE = 5,
 	EXIT_TRANSITION = 12,
-	NORMAL_MERGE = 0
+	NORMAL_MERGE = 0,
+	LANDSLIDE_TO_HELL = 13
 }
 
 enum BiomeType {
@@ -48,7 +49,7 @@ enum ScheduleMode {
 }
 
 @export var schedule_mode: ScheduleMode = ScheduleMode.RECURRING_900M
-@export var cycle_length_m: float = 900.0
+@export var cycle_length_m: float = 1300.0
 @export var biome_duration_m: float = 300.0
 @export var entries: Array[Dictionary] = []
 
@@ -66,15 +67,16 @@ func _init() -> void:
 	if entries.is_empty():
 		init_default_schedule()
 
-## Initializes the active default recurring 900m three-biome schedule:
-## 0-300m Normal Land -> 300-600m Heaven -> 600-900m Hell -> repeat.
+## Initializes the active default Endless schedule:
+## 0-300m Normal Land -> 300-600m Heaven -> 600-700m Normal Land (cracked runway)
+## -> 700-1000m Hell (entered via landslide) -> 1000-1300m Normal Land -> repeat 1000m loop from 300m.
 func init_default_schedule() -> void:
 	schedule_mode = ScheduleMode.RECURRING_900M
-	cycle_length_m = 900.0
+	cycle_length_m = 1300.0
 	biome_duration_m = 300.0
 	entries.clear()
 
-	# 1. Normal Land: 0 - 300m
+	# 1. Opening Normal Land: 0 - 300m
 	entries.append({
 		"state": WorldState.NORMAL_LAND,
 		"name": "Normal Land (Countryside)",
@@ -100,17 +102,43 @@ func init_default_schedule() -> void:
 		"profile_key": "heaven_core"
 	})
 
-	# 3. Hell: 600 - 900m
+	# 3. Short Foreboding Normal Runway: 600 - 700m
+	entries.append({
+		"state": WorldState.NORMAL_LAND,
+		"name": "Normal Land (Foreboding Runway)",
+		"start_m": 600.0,
+		"end_m": 700.0,
+		"is_transition": false,
+		"active_biome": BiomeType.NORMAL_LAND,
+		"from_biome": BiomeType.NORMAL_LAND,
+		"to_biome": BiomeType.HELL,
+		"profile_key": "normal_land_foreboding"
+	})
+
+	# 4. Hell: 700 - 1000m (Landslide Collapse at 700m)
 	entries.append({
 		"state": WorldState.HELL,
 		"name": "Hell (Basalt & Magma Caverns)",
-		"start_m": 600.0,
-		"end_m": 900.0,
+		"start_m": 700.0,
+		"end_m": 1000.0,
 		"is_transition": false,
 		"active_biome": BiomeType.HELL,
 		"from_biome": BiomeType.HELL,
 		"to_biome": BiomeType.HELL,
 		"profile_key": "hell_core"
+	})
+
+	# 5. Return Normal Land Runway: 1000 - 1300m (leads into next Heaven Ramp at 1300m)
+	entries.append({
+		"state": WorldState.NORMAL_LAND,
+		"name": "Normal Land (Countryside Return)",
+		"start_m": 1000.0,
+		"end_m": 1300.0,
+		"is_transition": false,
+		"active_biome": BiomeType.NORMAL_LAND,
+		"from_biome": BiomeType.NORMAL_LAND,
+		"to_biome": BiomeType.HEAVEN,
+		"profile_key": "normal_land_start"
 	})
 
 ## Initializes the legacy 5,150 m world cycle schedule.
@@ -470,10 +498,14 @@ func resolve_distance(cumulative_distance_m: float, confirmed_realm: int = -1) -
 	elif schedule_mode == ScheduleMode.FIXED_5150M:
 		return _resolve_fixed_5150m(cumulative_distance_m)
 
-	# Active Default Mode: RECURRING_900M
+	# Active Default Mode: RECURRING_900M (revised Endless Schedule:
+	# 0-300m Normal Land -> repeating 1000m loop: Heaven 300m -> Normal 100m -> Hell 300m -> Normal 300m)
 	var safe_dist := maxf(0.0, cumulative_distance_m)
-	var cycle_idx := int(floor(safe_dist / 900.0))
-	var cycle_pos := fposmod(safe_dist, 900.0)
+	var cycle_idx: int = 0
+	var cycle_pos: float = safe_dist
+	var loop_len_m: float = 1300.0
+	var entry_start_m: float = 0.0
+	var entry_end_m: float = 1300.0
 
 	var state: int = WorldState.NORMAL_LAND
 	var state_name: String = "Normal Land"
@@ -487,67 +519,112 @@ func resolve_distance(cumulative_distance_m: float, confirmed_realm: int = -1) -
 	var is_prompt_active: bool = false
 	var is_launch_zone: bool = false
 	var is_portal_zone: bool = false
+	var heaven_cycle_idx: int = 0
 
-	if cycle_pos < 300.0:
+	if safe_dist < 300.0:
+		cycle_idx = 0
+		cycle_pos = safe_dist
+		heaven_cycle_idx = 0
 		active_biome = BiomeType.NORMAL_LAND
 		from_biome = BiomeType.NORMAL_LAND
 		to_biome = BiomeType.HEAVEN
-		biome_local_dist = cycle_pos
+		biome_local_dist = safe_dist
 		profile_key = "normal_land_start"
-		
-		if cycle_pos < 270.0:
+
+		if safe_dist < 270.0:
 			state = WorldState.NORMAL_LAND
 			state_name = "Normal Land (Countryside)"
-			is_trans = false
-			trans_prog = 0.0
-		else: # [270.0, 300.0)
+		else:
 			state = WorldState.NORMAL_TO_HEAVEN_PORTAL
 			state_name = "Normal Land (Heaven Portal Approach)"
 			is_portal_zone = true
 			is_trans = true
-			trans_prog = clampf((cycle_pos - 270.0) / 30.0, 0.0, 1.0)
+			trans_prog = clampf((safe_dist - 270.0) / 30.0, 0.0, 1.0)
+	else:
+		var shifted := safe_dist - 300.0
+		cycle_idx = int(floor(shifted / 1000.0))
+		var u := fposmod(shifted, 1000.0)
+		cycle_pos = 300.0 + u
+		loop_len_m = 1000.0
+		entry_start_m = 300.0 + float(cycle_idx) * 1000.0
+		entry_end_m = entry_start_m + 1000.0
 
-	elif cycle_pos < 600.0:
-		active_biome = BiomeType.HEAVEN
-		from_biome = BiomeType.HEAVEN
-		to_biome = BiomeType.HELL
-		biome_local_dist = cycle_pos - 300.0
-		profile_key = "heaven_core"
+		if u < 300.0:
+			# Heaven: [300..600) + 1000*k
+			active_biome = BiomeType.HEAVEN
+			from_biome = BiomeType.HEAVEN
+			to_biome = BiomeType.NORMAL_LAND
+			biome_local_dist = u
+			profile_key = "heaven_core"
+			if u < 270.0:
+				state = WorldState.HEAVEN
+				state_name = "Heaven (Celestial Palace)"
+			else:
+				state = WorldState.TRANSITION_HEAVEN_TO_NORMAL
+				state_name = "Heaven (Normal Return Descent)"
+				is_trans = true
+				trans_prog = clampf((u - 270.0) / 30.0, 0.0, 1.0)
 
-		if cycle_pos < 570.0:
-			state = WorldState.HEAVEN
-			state_name = "Heaven (Celestial Palace)"
-			is_trans = false
-			trans_prog = 0.0
-		else: # [570.0, 600.0)
-			state = WorldState.HEAVEN_TO_HELL_PORTAL
-			state_name = "Heaven (Hell Portal Zone)"
-			is_portal_zone = true
-			is_trans = true
-			trans_prog = clampf((cycle_pos - 570.0) / 30.0, 0.0, 1.0)
+		elif u < 400.0:
+			# Short Foreboding Normal Runway: [600..700) + 1000*k
+			active_biome = BiomeType.NORMAL_LAND
+			from_biome = BiomeType.NORMAL_LAND
+			to_biome = BiomeType.HELL
+			biome_local_dist = u - 300.0
+			profile_key = "normal_land_foreboding"
+			if u < 380.0:
+				state = WorldState.NORMAL_LAND
+				state_name = "Normal Land (Foreboding Runway)"
+			else:
+				state = WorldState.TRANSITION_NORMAL_TO_HELL
+				state_name = "Normal Land (Unstable Cliff Approach)"
+				is_trans = true
+				trans_prog = clampf((u - 380.0) / 20.0, 0.0, 1.0)
 
-	else: # [600.0, 900.0)
-		active_biome = BiomeType.HELL
-		from_biome = BiomeType.HELL
-		to_biome = BiomeType.NORMAL_LAND
-		biome_local_dist = cycle_pos - 600.0
-		profile_key = "hell_core"
+		elif u < 700.0:
+			# Hell: [700..1000) + 1000*k (entered via Landslide Collapse at 700m)
+			active_biome = BiomeType.HELL
+			from_biome = BiomeType.NORMAL_LAND
+			to_biome = BiomeType.NORMAL_LAND
+			biome_local_dist = u - 400.0
+			profile_key = "hell_core"
+			if u < 425.0:
+				state = WorldState.LANDSLIDE_TO_HELL
+				state_name = "Hell (Landslide Collapse)"
+				is_trans = true
+				trans_prog = clampf((u - 400.0) / 25.0, 0.0, 1.0)
+			elif u < 670.0:
+				state = WorldState.HELL
+				state_name = "Hell (Basalt & Magma Caverns)"
+			else:
+				state = WorldState.HELL_TO_NORMAL_PORTAL
+				state_name = "Hell (Return Portal Zone)"
+				is_portal_zone = true
+				is_trans = true
+				trans_prog = clampf((u - 670.0) / 30.0, 0.0, 1.0)
 
-		if cycle_pos < 870.0:
-			state = WorldState.HELL
-			state_name = "Hell (Basalt & Magma Caverns)"
-			is_trans = false
-			trans_prog = 0.0
-		else: # [870.0, 900.0)
-			state = WorldState.HELL_TO_NORMAL_PORTAL
-			state_name = "Hell (Return Portal Zone)"
-			is_portal_zone = true
-			is_trans = true
-			trans_prog = clampf((cycle_pos - 870.0) / 30.0, 0.0, 1.0)
+		else:
+			# Return Normal Land Runway: [1000..1300) + 1000*k (leads to next Heaven Ramp at 1300m)
+			heaven_cycle_idx = cycle_idx + 1
+			active_biome = BiomeType.NORMAL_LAND
+			from_biome = BiomeType.NORMAL_LAND
+			to_biome = BiomeType.HEAVEN
+			biome_local_dist = u - 700.0
+			profile_key = "normal_land_start"
+			if u < 970.0:
+				state = WorldState.NORMAL_LAND
+				state_name = "Normal Land (Countryside Return)"
+			else:
+				state = WorldState.NORMAL_TO_HEAVEN_PORTAL
+				state_name = "Normal Land (Heaven Portal Approach)"
+				is_portal_zone = true
+				is_trans = true
+				trans_prog = clampf((u - 970.0) / 30.0, 0.0, 1.0)
 
 	return {
 		"cumulative_distance": safe_dist,
 		"cycle_index": cycle_idx,
+		"heaven_cycle_index": heaven_cycle_idx,
 		"distance_in_cycle": cycle_pos,
 		"cycle_position": cycle_pos,
 		"biome_local_distance": biome_local_dist,
@@ -562,10 +639,10 @@ func resolve_distance(cumulative_distance_m: float, confirmed_realm: int = -1) -
 		"is_prompt_active": is_prompt_active,
 		"is_launch_zone": is_launch_zone,
 		"is_portal_zone": is_portal_zone,
-		"cycle_length_m": 900.0,
+		"cycle_length_m": loop_len_m,
 		"biome_duration_m": 300.0,
-		"entry_start_m": float(cycle_idx) * 900.0,
-		"entry_end_m": float(cycle_idx + 1) * 900.0
+		"entry_start_m": entry_start_m,
+		"entry_end_m": entry_end_m
 	}
 
 func _resolve_fixed_5150m(cumulative_distance_m: float) -> Dictionary:
@@ -663,8 +740,36 @@ static func get_state_name(state: int) -> String:
 			return "EXIT_TRANSITION"
 		WorldState.NORMAL_MERGE:
 			return "NORMAL_MERGE"
+		WorldState.LANDSLIDE_TO_HELL:
+			return "LANDSLIDE_TO_HELL"
 		_:
 			return "UNKNOWN_STATE"
+
+## Returns the distance (meters) of the next upcoming Heaven transition boundary (300 + 1000*k).
+static func get_next_heaven_distance_m(dist_m: float) -> float:
+	var safe_d: float = maxf(0.0, dist_m)
+	if safe_d < 300.0:
+		return 300.0
+	var k: int = int(floor((safe_d - 300.0) / 1000.0)) + 1
+	return 300.0 + float(k) * 1000.0
+
+## Returns signed distance from the nearest relevant Heaven transition lip (300 + 1000*k).
+static func get_distance_to_next_heaven_m(dist_m: float) -> float:
+	return get_next_heaven_distance_m(dist_m) - maxf(0.0, dist_m)
+
+## Returns the authoritative Endless biome at a cumulative distance (meters).
+static func get_biome_for_endless_distance(dist_m: float) -> int:
+	var safe_d: float = maxf(0.0, dist_m)
+	if safe_d < 300.0:
+		return BiomeType.NORMAL_LAND
+	var u: float = fposmod(safe_d - 300.0, 1000.0)
+	if u < 300.0:
+		return BiomeType.HEAVEN
+	elif u < 400.0:
+		return BiomeType.NORMAL_LAND
+	elif u < 700.0:
+		return BiomeType.HELL
+	return BiomeType.NORMAL_LAND
 
 static func get_biome_name(biome: int) -> String:
 	match biome:
