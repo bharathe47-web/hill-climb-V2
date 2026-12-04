@@ -27,8 +27,16 @@ var _foreground_lava_sprite: Sprite2D = null
 var _lava_material: ShaderMaterial = null
 var _ember_particles: CPUParticles2D = null
 var _splash_particles: CPUParticles2D = null
+var _surface_ripple_ring: Sprite2D = null
+var _sink_plume_embers: CPUParticles2D = null
+var _sink_plume_smoke: CPUParticles2D = null
+var _reaction_active: bool = false
+var _reaction_target: Node2D = null
+var _reaction_elapsed: float = 0.0
+var _reaction_duration: float = 3.0
 
 func _ready() -> void:
+	set_process(false)
 	collision_layer = 0
 	collision_mask = 2
 	monitoring = true
@@ -56,10 +64,11 @@ func _ensure_visuals_and_shape() -> void:
 		_collision_shape.name = "CollisionShape2D"
 		add_child(_collision_shape)
 	var rect := RectangleShape2D.new()
-	# Generous vertical catcher so slow and high-speed entries always register cleanly.
-	rect.size = Vector2(river_width, river_depth + 160.0)
+	# Top edge sits right at the churning lava surface crest (-28px) so cars freeze cleanly on contact,
+	# not high in mid-air above the river wave, while keeping 500px depth against tunneling.
+	rect.size = Vector2(river_width, river_depth + 40.0)
 	_collision_shape.shape = rect
-	_collision_shape.position = Vector2(0.0, half_h - 40.0)
+	_collision_shape.position = Vector2(0.0, half_h - 8.0)
 
 	_far_catcher_wall = get_node_or_null("FarCatcherWall")
 	if not _far_catcher_wall:
@@ -99,9 +108,11 @@ func _ensure_visuals_and_shape() -> void:
 		_lava_material.set_shader_parameter("wave_amplitude", 0.035)
 		_lava_material.set_shader_parameter("wave_frequency", 14.0)
 		_lava_material.set_shader_parameter("wave_speed", 3.6)
-		_lava_material.set_shader_parameter("magma_glow_tint", Color(1.0, 0.44, 0.08, 1.0))
-		_lava_material.set_shader_parameter("thermal_pulse_speed", 3.2)
-		_lava_material.set_shader_parameter("thermal_pulse_amount", 0.28)
+	_lava_material.set_shader_parameter("magma_glow_tint", Color(1.0, 0.44, 0.08, 1.0))
+	_lava_material.set_shader_parameter("thermal_pulse_speed", 3.2)
+	_lava_material.set_shader_parameter("thermal_pulse_amount", 0.28)
+	_lava_material.set_shader_parameter("ripple_center_uv_x", 0.5)
+	_lava_material.set_shader_parameter("ripple_intensity", 0.0)
 
 	_deep_lava_sprite = get_node_or_null("DeepLavaSurface")
 	if not _deep_lava_sprite:
@@ -176,6 +187,127 @@ func _ensure_visuals_and_shape() -> void:
 	_splash_particles.scale_amount_min = 0.06
 	_splash_particles.scale_amount_max = 0.16
 	_splash_particles.color = Color(1.0, 0.58, 0.14, 0.92)
+
+	# Expanding lava surface ripple ring localized around sinking vehicle
+	_surface_ripple_ring = get_node_or_null("LavaSurfaceRipple")
+	if not _surface_ripple_ring:
+		_surface_ripple_ring = Sprite2D.new()
+		_surface_ripple_ring.name = "LavaSurfaceRipple"
+		add_child(_surface_ripple_ring)
+	_surface_ripple_ring.texture = TEX_EMBER_ORB
+	_surface_ripple_ring.material = splash_mat
+	_surface_ripple_ring.z_index = 27
+	_surface_ripple_ring.visible = false
+	_surface_ripple_ring.modulate = Color(1.0, 0.68, 0.22, 0.72)
+
+	# Localized denser ember plume following vehicle X at lava surface during sink
+	_sink_plume_embers = get_node_or_null("LavaSinkPlumeEmbers")
+	if not _sink_plume_embers:
+		_sink_plume_embers = CPUParticles2D.new()
+		_sink_plume_embers.name = "LavaSinkPlumeEmbers"
+		add_child(_sink_plume_embers)
+	_sink_plume_embers.z_index = 28
+	_sink_plume_embers.emitting = false
+	_sink_plume_embers.amount = 48
+	_sink_plume_embers.lifetime = 0.95
+	_sink_plume_embers.texture = TEX_SPARK
+	_sink_plume_embers.material = splash_mat
+	_sink_plume_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_sink_plume_embers.emission_rect_extents = Vector2(74.0, 10.0)
+	_sink_plume_embers.direction = Vector2(0.0, -1.0)
+	_sink_plume_embers.spread = 36.0
+	_sink_plume_embers.initial_velocity_min = 160.0
+	_sink_plume_embers.initial_velocity_max = 320.0
+	_sink_plume_embers.gravity = Vector2(0.0, 90.0)
+	_sink_plume_embers.scale_amount_min = 0.025
+	_sink_plume_embers.scale_amount_max = 0.062
+	_sink_plume_embers.color = Color(1.0, 0.68, 0.22, 0.95)
+
+	# Rising dark-ash thermal smoke plume at the sinking contact point
+	_sink_plume_smoke = get_node_or_null("LavaSinkPlumeSmoke")
+	if not _sink_plume_smoke:
+		_sink_plume_smoke = CPUParticles2D.new()
+		_sink_plume_smoke.name = "LavaSinkPlumeSmoke"
+		add_child(_sink_plume_smoke)
+	_sink_plume_smoke.z_index = 27
+	_sink_plume_smoke.emitting = false
+	_sink_plume_smoke.amount = 22
+	_sink_plume_smoke.lifetime = 1.25
+	_sink_plume_smoke.texture = TEX_EMBER_ORB
+	_sink_plume_smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_sink_plume_smoke.emission_rect_extents = Vector2(66.0, 8.0)
+	_sink_plume_smoke.direction = Vector2(0.0, -1.0)
+	_sink_plume_smoke.spread = 24.0
+	_sink_plume_smoke.initial_velocity_min = 75.0
+	_sink_plume_smoke.initial_velocity_max = 145.0
+	_sink_plume_smoke.gravity = Vector2(0.0, -65.0)
+	_sink_plume_smoke.scale_amount_min = 0.04
+	_sink_plume_smoke.scale_amount_max = 0.085
+	var smoke_grad := Gradient.new()
+	smoke_grad.set_color(0, Color(0.28, 0.16, 0.12, 0.0))
+	smoke_grad.add_point(0.22, Color(0.24, 0.16, 0.14, 0.45))
+	smoke_grad.set_color(smoke_grad.get_point_count() - 1, Color(0.14, 0.12, 0.12, 0.0))
+	_sink_plume_smoke.color_ramp = smoke_grad
+
+func get_lava_surface_world_y() -> float:
+	return global_position.y - 4.0
+
+func start_melt_reaction(veh: Node, duration_sec: float = 3.0) -> void:
+	_reaction_target = veh as Node2D
+	_reaction_active = true
+	_reaction_elapsed = 0.0
+	_reaction_duration = maxf(0.5, duration_sec)
+	set_process(true)
+	var surf_y := get_lava_surface_world_y()
+	var rx := _reaction_target.global_position.x if is_instance_valid(_reaction_target) else global_position.x
+	for plume in [_sink_plume_embers, _sink_plume_smoke]:
+		if is_instance_valid(plume):
+			plume.global_position = Vector2(rx, surf_y)
+			plume.restart()
+			plume.emitting = true
+	if is_instance_valid(_surface_ripple_ring):
+		_surface_ripple_ring.visible = true
+		_surface_ripple_ring.global_position = Vector2(rx, surf_y + 2.0)
+	_update_reaction_uniforms(rx)
+
+func stop_melt_reaction() -> void:
+	_reaction_active = false
+	_reaction_target = null
+	_reaction_elapsed = 0.0
+	set_process(false)
+	for plume in [_sink_plume_embers, _sink_plume_smoke]:
+		if is_instance_valid(plume):
+			plume.emitting = false
+	if is_instance_valid(_surface_ripple_ring):
+		_surface_ripple_ring.visible = false
+	if _lava_material:
+		_lava_material.set_shader_parameter("ripple_intensity", 0.0)
+		_lava_material.set_shader_parameter("thermal_pulse_speed", 3.2)
+		_lava_material.set_shader_parameter("thermal_pulse_amount", 0.28)
+
+func _update_reaction_uniforms(world_x: float) -> void:
+	if _lava_material and is_instance_valid(_foreground_lava_sprite):
+		var reg_w: float = maxf(1.0, _foreground_lava_sprite.region_rect.size.x)
+		var uv_x := clampf(0.5 + (world_x - _foreground_lava_sprite.global_position.x) / reg_w, 0.0, 1.0)
+		_lava_material.set_shader_parameter("ripple_center_uv_x", uv_x)
+		_lava_material.set_shader_parameter("ripple_intensity", 1.0)
+
+func _process(delta: float) -> void:
+	if not _reaction_active:
+		return
+	_reaction_elapsed += delta
+	var surf_y := get_lava_surface_world_y()
+	var rx := _reaction_target.global_position.x if is_instance_valid(_reaction_target) else global_position.x
+	if is_instance_valid(_sink_plume_embers):
+		_sink_plume_embers.global_position = Vector2(rx, surf_y)
+	if is_instance_valid(_sink_plume_smoke):
+		_sink_plume_smoke.global_position = Vector2(rx, surf_y)
+	if is_instance_valid(_surface_ripple_ring):
+		var cyc := fmod(_reaction_elapsed * 1.45, 1.0)
+		_surface_ripple_ring.global_position = Vector2(rx, surf_y + 2.0)
+		_surface_ripple_ring.scale = Vector2(lerpf(0.28, 1.35, cyc), lerpf(0.08, 0.28, cyc))
+		_surface_ripple_ring.modulate.a = (1.0 - cyc) * 0.78
+	_update_reaction_uniforms(rx)
 
 func play_splash_burst(world_impact_pos: Vector2) -> void:
 	if is_instance_valid(_splash_particles):

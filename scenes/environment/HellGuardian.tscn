@@ -1,0 +1,88 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/environment/HeavenGuardian.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png" id="2_masonry"]
+[ext_resource type="SpriteFrames" path="res://assets/environments/hell/architecture/torches/torch_burn.tres" id="3_torch"]
+[ext_resource type="SpriteFrames" path="res://assets/environments/hell/architecture/braziers/brazier_fire.tres" id="4_brazier"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.png" id="5_glow"]
+[ext_resource type="Texture2D" path="res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.png" id="6_spark"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_hell_guardian"]
+friction = 0.85
+bounce = 0.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_blocker"]
+size = Vector2(210, 530)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_taper"]
+size = Vector2(540, 340)
+
+[node name="HellGuardian" type="StaticBody2D"]
+z_index = -1
+collision_layer = 1
+collision_mask = 2
+physics_material_override = SubResource("PhysicsMaterial_hell_guardian")
+script = ExtResource("1_script")
+
+[node name="BlockerShape" type="CollisionShape2D" parent="."]
+position = Vector2(-100, -195)
+shape = SubResource("RectangleShape2D_blocker")
+
+[node name="GuardianGlow" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(-56, -155)
+scale = Vector2(0.85, 1.3)
+modulate = Color(1, 0.38, 0.06, 0.55)
+texture = ExtResource("5_glow")
+
+[node name="VolcanicWallPillar" type="Sprite2D" parent="."]
+texture_repeat = 2
+position = Vector2(-68, -124)
+modulate = Color(0.92, 0.72, 0.68, 1)
+texture = ExtResource("2_masonry")
+region_enabled = true
+region_rect = Rect2(0, 0, 144, 260)
+
+[node name="ObsidianCragCap" type="Polygon2D" parent="."]
+color = Color(0.14, 0.05, 0.04, 1)
+polygon = PackedVector2Array(-142, -250, -118, -304, -84, -264, -52, -322, -16, -268, 8, -294, 8, -242, -142, -242)
+
+[node name="FlamingBrazier" type="AnimatedSprite2D" parent="."]
+position = Vector2(-78, -268)
+scale = Vector2(0.45, 0.45)
+sprite_frames = ExtResource("4_brazier")
+autoplay = "default"
+
+[node name="FlamingTorch" type="AnimatedSprite2D" parent="."]
+position = Vector2(-18, -270)
+scale = Vector2(0.82, 0.82)
+sprite_frames = ExtResource("3_torch")
+autoplay = "default"
+
+[node name="AmbientEmbers" type="CPUParticles2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(-54, -145)
+amount = 18
+lifetime = 1.4
+texture = ExtResource("6_spark")
+emission_shape = 3
+emission_rect_extents = Vector2(56, 120)
+direction = Vector2(0.15, -1)
+spread = 30.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 24.0
+initial_velocity_max = 64.0
+scale_amount_min = 0.025
+scale_amount_max = 0.065
+color = Color(1, 0.62, 0.18, 0.85)
+
+[node name="TaperZone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="TaperShape" type="CollisionShape2D" parent="TaperZone"]
+position = Vector2(275, -130)
+shape = SubResource("RectangleShape2D_taper")

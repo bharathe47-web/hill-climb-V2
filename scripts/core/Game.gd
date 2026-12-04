@@ -30,6 +30,8 @@ signal return_to_main_menu_requested
 
 var vehicle: Node  # VehicleController — typed as Node to avoid parse-time class dependency
 var start_x: float = 0.0
+var _reverse_guard_start_x: float = 0.0
+var _reverse_guard_one_shot: bool = false
 var _stopped_timer: float = 0.0
 var _is_executing_restart: bool = false
 
@@ -71,6 +73,8 @@ func _setup_vehicle() -> void:
 	if is_instance_valid(vehicle):
 		vehicle.global_position = spawn_position
 		start_x = spawn_position.x
+		_reverse_guard_start_x = spawn_position.x
+		_reverse_guard_one_shot = false
 		if "reverse_torque_scale" in vehicle:
 			vehicle.reverse_torque_scale = ENDLESS_REVERSE_TORQUE_SCALE
 		if "is_reverse_blocked" in vehicle:
@@ -210,6 +214,17 @@ func _setup_environment_host() -> void:
 		if is_instance_valid(hud) and hud.has_method("bind_progression_controller"):
 			hud.bind_progression_controller(prog_ctrl)
 
+	if is_instance_valid(biome_environment_host) and biome_environment_host.has_signal("vehicle_teleported"):
+		if not biome_environment_host.is_connected("vehicle_teleported", notify_vehicle_teleported):
+			biome_environment_host.connect("vehicle_teleported", notify_vehicle_teleported)
+
+## Updates the 10m reverse-protection origin after mid-run teleports (e.g. Hell entry) without altering run distance start_x.
+func notify_vehicle_teleported(new_x: float) -> void:
+	_reverse_guard_start_x = new_x
+	_reverse_guard_one_shot = true
+	if is_instance_valid(vehicle) and "is_reverse_blocked" in vehicle:
+		vehicle.is_reverse_blocked = true
+
 func _on_music_finished() -> void:
 	if is_instance_valid(music_player):
 		music_player.play()
@@ -243,7 +258,12 @@ func _process(delta: float) -> void:
 			dist_meters = 0.0
 		game_manager.update_distance(dist_meters)
 		if "is_reverse_blocked" in vehicle:
-			vehicle.is_reverse_blocked = dist_meters < 10.0
+			var guard_dist_meters: float = maxf(0.0, (vehicle.global_position.x - _reverse_guard_start_x) / 100.0)
+			if _reverse_guard_one_shot and guard_dist_meters >= 10.0:
+				_reverse_guard_one_shot = false
+				_reverse_guard_start_x = start_x
+				guard_dist_meters = dist_meters
+			vehicle.is_reverse_blocked = guard_dist_meters < 10.0
 		
 		# Check Out of Fuel game-over condition (skip while locked in Hell transition sequence):
 		# When fuel is depleted and vehicle has naturally coasted to a halt
@@ -334,6 +354,8 @@ func execute_restart_transaction() -> void:
 	# PHASE 6: RESET VEHICLE & CAMERA
 	_stopped_timer = 0.0
 	start_x = spawn_position.x
+	_reverse_guard_start_x = spawn_position.x
+	_reverse_guard_one_shot = false
 	if is_instance_valid(vehicle):
 		vehicle.reset_vehicle(spawn_position)
 		if "is_reverse_blocked" in vehicle:

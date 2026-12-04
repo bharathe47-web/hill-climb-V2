@@ -163,7 +163,7 @@ func _test_vehicle_landslide_matrix() -> void:
 		var prog: BiomeProgressionController = gs.get_node("BiomeProgressionController") as BiomeProgressionController
 
 		var body_node := veh.get_node("BodySprite") as Node2D
-		var drv_node := veh.get_node("DriverSprite") as Node2D
+		var drv_node := _find_driver_node(veh)
 		var rear_tire_node := _first_sprite_child(veh.rear_wheel)
 		var front_tire_node := _first_sprite_child(veh.front_wheel)
 		var init_body_scale: Vector2 = body_node.scale
@@ -200,15 +200,38 @@ func _test_vehicle_landslide_matrix() -> void:
 
 		var saw_collapse := false
 		var collapse_normal_kept := true
+		var saw_fall_shake := false
+		var fall_min_trauma := 1.0
+		var fall_late_trauma := 0.0
 		var saw_melt := false
 		var melt_froze_vehicle := false
+		var melt_stayed_frozen_all_frames := true
+		var melt_elapsed_sec := 0.0
+		var melt_start_trauma := 0.0
+		var melt_alpha_at_09s := -1.0
+		var melt_shader_at_09s := -1.0
+		var melt_char_at_035s := 0.0
+		var melt_sub_at_035s := 0.0
+		var melt_body_sub_mid := -1.0
+		var melt_wheel_sub_mid := -1.0
+		var melt_body_sub_late := 0.0
+		var melt_shader_late := 0.0
+		var melt_kept_rigid_scale := true
+		var saw_lava_reaction := false
+		var saw_plume_embers := false
+		var saw_plume_smoke := false
+		var saw_melt_shimmer := false
+		var melt_max_zoom := 0.0
+		var melt_mid_trauma := 1.0
+		var melt_init_body_y := body_node.position.y
+		var melt_late_body_y := body_node.position.y
 		var saw_black_hold := false
 		var black_max_alpha := 0.0
 		var hell_swapped_inside_black := false
 		var saw_reveal_complete := false
 
 		Input.action_press("accelerate")
-		for step in range(480): # Up to 8.0 seconds simulated physics
+		for step in range(660): # Up to 11.0 seconds simulated physics (slide + 3.0s melt + 2.0s black + fade)
 			await physics_frame
 			var tel := host.get_telemetry()
 			var h_phase: int = int(tel["hell_phase"])
@@ -225,12 +248,56 @@ func _test_vehicle_landslide_matrix() -> void:
 					_assert(false, "%s (%s): input must remain locked during COLLAPSE_SLIDE" % [vid, label])
 				if bool(tel["hell_active"]) or not bool(tel["normal_active"]):
 					collapse_normal_kept = false
+				if cam._hell_fall_active:
+					saw_fall_shake = true
+					if cam._hell_fall_elapsed >= 0.25 and cam._hell_fall_elapsed <= 0.55:
+						fall_min_trauma = minf(fall_min_trauma, cam.trauma)
+					if cam._hell_fall_elapsed >= 0.90:
+						fall_late_trauma = maxf(fall_late_trauma, cam.trauma)
 
 			elif h_phase == host.HellTransitionPhase.LAVA_MELT:
 				if not saw_melt:
 					saw_melt = true
-				if veh.freeze and veh.is_melting_in_lava:
+					melt_init_body_y = body_node.position.y
+					melt_start_trauma = cam.trauma
+				melt_elapsed_sec += 1.0 / 60.0
+				if veh.freeze and veh.is_melting_in_lava and veh.is_input_locked:
 					melt_froze_vehicle = true
+				elif melt_elapsed_sec >= 0.05:
+					melt_stayed_frozen_all_frames = false
+				melt_max_zoom = maxf(melt_max_zoom, cam.zoom.x)
+				if cam._hell_melt_shimmer_active:
+					saw_melt_shimmer = true
+				if not body_node.scale.is_equal_approx(init_body_scale):
+					melt_kept_rigid_scale = false
+				var active_lava: LavaRiverHazardClass = host._active_melt_lava
+				if is_instance_valid(active_lava):
+					if is_instance_valid(active_lava._surface_ripple_ring) and active_lava._surface_ripple_ring.visible:
+						saw_lava_reaction = true
+					if is_instance_valid(active_lava._sink_plume_embers) and active_lava._sink_plume_embers.emitting:
+						saw_plume_embers = true
+					if is_instance_valid(active_lava._sink_plume_smoke) and active_lava._sink_plume_smoke.emitting:
+						saw_plume_smoke = true
+				var bmat_now := body_node.material as ShaderMaterial
+				var rmat_now := rear_tire_node.material as ShaderMaterial
+				var fmat_now := front_tire_node.material as ShaderMaterial
+				if melt_elapsed_sec >= 0.30 and melt_elapsed_sec <= 0.42 and bmat_now:
+					melt_char_at_035s = maxf(melt_char_at_035s, float(bmat_now.get_shader_parameter("char_progress")))
+					melt_sub_at_035s = maxf(melt_sub_at_035s, float(bmat_now.get_shader_parameter("submerge_fraction")))
+				if melt_elapsed_sec >= 0.85 and melt_elapsed_sec <= 1.00 and melt_alpha_at_09s < 0.0:
+					melt_alpha_at_09s = body_node.modulate.a
+					melt_shader_at_09s = float(bmat_now.get_shader_parameter("melt_progress")) if bmat_now else 0.0
+					melt_mid_trauma = cam.trauma
+				if melt_elapsed_sec >= 1.10 and melt_elapsed_sec <= 1.40 and melt_body_sub_mid < 0.0 and bmat_now:
+					melt_body_sub_mid = float(bmat_now.get_shader_parameter("submerge_fraction"))
+					var r_sub := float(rmat_now.get_shader_parameter("submerge_fraction")) if rmat_now else 0.0
+					var f_sub := float(fmat_now.get_shader_parameter("submerge_fraction")) if fmat_now else 0.0
+					melt_wheel_sub_mid = maxf(r_sub, f_sub)
+				if melt_elapsed_sec >= 2.60:
+					melt_late_body_y = maxf(melt_late_body_y, body_node.position.y)
+					if bmat_now:
+						melt_shader_late = maxf(melt_shader_late, float(bmat_now.get_shader_parameter("melt_progress")))
+						melt_body_sub_late = maxf(melt_body_sub_late, float(bmat_now.get_shader_parameter("submerge_fraction")))
 
 			elif h_phase == host.HellTransitionPhase.BLACK_HOLD:
 				saw_black_hold = true
@@ -249,14 +316,29 @@ func _test_vehicle_landslide_matrix() -> void:
 
 		var end_tel := host.get_telemetry()
 		var hold_dur := float(end_tel["hell_black_hold_elapsed"])
-		print("  [CASE %-16s | %-4s] collapse=%s melt=%s hold=%.2fs swapped=%s end_x=%.0fm coins=%d->%d" % [
-			vid, label, str(saw_collapse), str(saw_melt), hold_dur, str(hell_swapped_inside_black),
+		print("  [CASE %-16s | %-4s] collapse=%s melt=%.2fs zoom=%.2f hold=%.2fs swapped=%s end_x=%.0fm coins=%d->%d" % [
+			vid, label, str(saw_collapse), melt_elapsed_sec, melt_max_zoom, hold_dur, str(hell_swapped_inside_black),
 			(veh.global_position.x - gs.start_x) / 100.0, coins_before, gm.coins_collected
 		])
 
 		_assert(not crashed, "%s (%s): zero false crash/game-over during landslide/lava plunge" % [vid, label])
 		_assert(saw_collapse and collapse_normal_kept, "%s (%s): slid down landslide with Normal Land kept active (no early Hell cut)" % [vid, label])
-		_assert(saw_melt and melt_froze_vehicle, "%s (%s): LavaRiverHazard froze physics and started melt VFX" % [vid, label])
+		_assert(saw_melt and melt_froze_vehicle and melt_stayed_frozen_all_frames, "%s (%s): LavaRiverHazard kept vehicle frozen & input-locked through entire 3.0s melt" % [vid, label])
+		_assert(melt_elapsed_sec >= 2.95 and melt_elapsed_sec <= 3.15, "%s (%s): melt duration lasted ~3.0s (measured %.2fs)" % [vid, label, melt_elapsed_sec])
+		_assert(melt_char_at_035s >= 0.70 and melt_sub_at_035s <= 0.15,
+			"%s (%s): char/glow pre-stage ran before submerge mask (char=%.2f sub=%.2f)" % [vid, label, melt_char_at_035s, melt_sub_at_035s])
+		_assert(melt_alpha_at_09s >= 0.95 and melt_shader_at_09s <= 0.30, "%s (%s): vehicle stayed un-faded & recognizable early (alpha=%.2f melt=%.2f)" % [vid, label, melt_alpha_at_09s, melt_shader_at_09s])
+		_assert(melt_kept_rigid_scale and melt_wheel_sub_mid >= melt_body_sub_mid and melt_body_sub_mid < 0.85 and melt_body_sub_late >= 0.85 and melt_late_body_y >= melt_init_body_y + 72.0,
+			"%s (%s): rigid submerge bottom-up without scale squash (w_mid=%.2f b_mid=%.2f b_late=%.2f dy=+%.1f)" % [vid, label, melt_wheel_sub_mid, melt_body_sub_mid, melt_body_sub_late, melt_late_body_y - melt_init_body_y])
+		_assert(melt_shader_late >= 0.72, "%s (%s): back-half melt_progress reached full thermal transition (%.2f)" % [vid, label, melt_shader_late])
+		var plume_stopped := true
+		for h in gen.active_hazards:
+			if is_instance_valid(h) and h is LavaRiverHazardClass and is_instance_valid((h as LavaRiverHazardClass)._sink_plume_embers) and (h as LavaRiverHazardClass)._sink_plume_embers.emitting:
+				plume_stopped = false
+		_assert(saw_lava_reaction and saw_plume_embers and saw_plume_smoke and plume_stopped,
+			"%s (%s): localized lava surface ripple + ember/smoke plume active during melt & stopped on reveal" % [vid, label])
+		_assert(saw_fall_shake and saw_melt_shimmer and fall_late_trauma > fall_min_trauma and melt_start_trauma > fall_late_trauma and melt_max_zoom >= cam.base_zoom + 0.32 and melt_mid_trauma <= 0.02 and not cam._hell_melt_shimmer_active,
+			"%s (%s): fall shake (%.2f->%.2f), lava slam (%.2f), shimmer tremor & steady focus (zoom=%.2f mid_trauma=%.3f)" % [vid, label, fall_min_trauma, fall_late_trauma, melt_start_trauma, melt_max_zoom, melt_mid_trauma])
 		_assert(saw_black_hold and black_max_alpha >= 0.99, "%s (%s): plain full-black screen hit alpha 1.0" % [vid, label])
 		_assert(hold_dur >= 1.95, "%s (%s): black screen held for 2.0s (measured %.2fs)" % [vid, label, hold_dur])
 		_assert(hell_swapped_inside_black, "%s (%s): exclusive Hell biome swapped strictly during black hold" % [vid, label])
@@ -274,6 +356,12 @@ func _test_vehicle_landslide_matrix() -> void:
 
 		gs.queue_free()
 		await process_frame
+
+func _find_driver_node(veh: VehicleController) -> Node2D:
+	var legacy := veh.get_node_or_null("DriverSprite") as Node2D
+	if is_instance_valid(legacy):
+		return legacy
+	return VehicleDriverRig.get_character(veh)
 
 func _first_sprite_child(parent_node: Node) -> Node2D:
 	if not is_instance_valid(parent_node):
@@ -320,7 +408,7 @@ func _test_mid_transition_retry_cleanup() -> void:
 	var post_tel := host.get_telemetry()
 	_assert(int(post_tel["hell_phase"]) == host.HellTransitionPhase.NONE, "Retry reset hell_phase to NONE")
 	_assert(not host._hell_black_overlay.visible and float(post_tel["hell_black_alpha"]) == 0.0, "Retry hid blackout overlay")
-	_assert(not veh.is_input_locked and not veh.freeze and not veh.is_melting_in_lava, "Retry unlocked input and unfroze vehicle")
+	_assert(not veh.is_input_locked and not veh.freeze and not veh.is_melting_in_lava, "Retry unlocked input and unfroze vehicle (locked=%s freeze=%s melt=%s)" % [veh.is_input_locked, veh.freeze, veh.is_melting_in_lava])
 	_assert(bool(post_tel["normal_active"]) and not bool(post_tel["hell_active"]), "Retry restored Normal Land exclusively")
 
 	gs.queue_free()

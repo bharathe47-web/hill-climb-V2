@@ -71,6 +71,8 @@ signal lava_river_entered(hazard: LavaRiverHazardClass, vehicle: Node, cycle_idx
 @export var hell_portal_scene: PackedScene = preload("res://scenes/environment/portals/HellPortal.tscn")
 @export var return_portal_scene: PackedScene = preload("res://scenes/environment/portals/ReturnPortal.tscn")
 @export var lava_river_hazard_scene: PackedScene = preload("res://scenes/environment/hazards/LavaRiverHazard.tscn")
+@export var heaven_guardian_scene: PackedScene = preload("res://scenes/environment/HeavenGuardian.tscn")
+@export var hell_guardian_scene: PackedScene = preload("res://scenes/environment/HellGuardian.tscn")
 
 const HEAVEN_RAMP_LENGTH: float = 1600.0
 const HEAVEN_RAMP_EXIT_SLOPE: float = -0.78 # ~38.0 deg upward launch lip
@@ -82,11 +84,13 @@ const LANDSLIDE_HELL_GAP_END: float = 2500.0 # Hell terrain terrace starts at +2
 
 var active_portals: Array[Node2D] = []
 var active_hazards: Array[Node2D] = []
+var active_guardians: Array[Node2D] = []
 var _spawned_heaven_ramp_cycles: Dictionary = {}
 var _spawned_heaven_portal_cycles: Dictionary = {}
 var _spawned_hell_portal_cycles: Dictionary = {}
 var _spawned_return_portal_cycles: Dictionary = {}
 var _spawned_landslide_cycles: Dictionary = {}
+var _spawned_guardian_cycles: Dictionary = {}
 var _pending_heaven_apron_cycles: Dictionary = {}
 var _pending_hell_apron_cycles: Dictionary = {}
 var _hell_spawn_points: Dictionary = {}
@@ -327,6 +331,57 @@ func _spawn_heaven_ramp_and_portal(heaven_cycle_idx: int) -> void:
 	next_attach_point = Vector2(lip_point.x + HEAVEN_LAUNCH_GAP, lip_point.y + HEAVEN_LANDING_DROP)
 	current_slope = 0.0
 	_pending_heaven_apron_cycles[heaven_cycle_idx] = true
+	spawn_edge_guardian(next_attach_point, heaven_cycle_idx, "heaven")
+
+## Spawns an edge guardian barrier + seamless safety apron behind biome launch gaps (per cycle).
+func spawn_edge_guardian(pos: Vector2, cycle_idx: int, guardian_type: String = "heaven") -> void:
+	var guard_key := "%s_%d" % [guardian_type, cycle_idx]
+	if _spawned_guardian_cycles.has(guard_key):
+		return
+	_spawned_guardian_cycles[guard_key] = true
+
+	var guardian: Node2D = null
+	if guardian_type == "heaven" and heaven_guardian_scene:
+		guardian = heaven_guardian_scene.instantiate() as Node2D
+	elif guardian_type == "hell" and hell_guardian_scene:
+		guardian = hell_guardian_scene.instantiate() as Node2D
+	if not is_instance_valid(guardian):
+		return
+	guardian.name = "%sGuardian_%d" % [guardian_type.capitalize(), cycle_idx]
+	if "cycle_index" in guardian:
+		guardian.cycle_index = cycle_idx
+	guardian.global_position = pos
+	add_child(guardian)
+	active_guardians.append(guardian)
+
+	# Short flat safety apron immediately behind the barrier (for Hell, stay past the 72100 landslide drop)
+	var saved_attach := next_attach_point
+	var saved_slope := current_slope
+	var apron_len := 380.0 if guardian_type == "hell" else 700.0
+	next_attach_point = Vector2(pos.x - apron_len, pos.y)
+	current_slope = 0.0
+	var safety_apron := _create_segment(TerrainSegment.SegmentType.FLAT, apron_len, 0.0, 0.0, 0.0, 0.0, 0.0)
+	if is_instance_valid(safety_apron):
+		if guardian_type == "hell":
+			safety_apron.biome_type = 2
+			safety_apron.terrain_profile = hell_terrain_profile
+			safety_apron.is_floating_platform = false
+		else:
+			safety_apron.biome_type = 1
+			safety_apron.terrain_profile = heaven_terrain_profile
+			safety_apron.is_floating_platform = true
+			safety_apron.platform_thickness = 120.0
+		safety_apron.is_foreboding_runway = false
+		safety_apron.add_decorations = false
+		safety_apron.rebuild_segment()
+		if safety_apron.get_parent() != null:
+			safety_apron.get_parent().remove_child(safety_apron)
+		safety_apron.position = Vector2(-apron_len, 0.0) - safety_apron.get_entry_point()
+		guardian.add_child(safety_apron)
+		if guardian_type == "hell" and safety_apron.has_method("align_bottom_to_global_depth"):
+			safety_apron.align_bottom_to_global_depth(3500.0)
+	next_attach_point = saved_attach
+	current_slope = saved_slope
 
 func _spawn_normal_runway_step(target_x: float, foreboding: bool = false) -> void:
 	var dist_to_target: float = target_x - next_attach_point.x
@@ -423,6 +478,7 @@ func _spawn_landslide_and_lava(cycle_idx: int, landslide_start_x: float) -> void
 	next_attach_point = Vector2(hell_terrace_x, 420.0)
 	current_slope = 0.0
 	_pending_hell_apron_cycles[cycle_idx] = true
+	spawn_edge_guardian(next_attach_point, cycle_idx, "hell")
 	_hell_spawn_points[cycle_idx] = Vector2(hell_terrace_x + 250.0, 420.0)
 
 func _is_vehicle_node(body: Node) -> bool:
@@ -476,8 +532,11 @@ func _update_recurring_900m_generation() -> void:
 		if _pending_heaven_apron_cycles.has(cycle_idx):
 			_pending_heaven_apron_cycles.erase(cycle_idx)
 			var apron_len := minf(1350.0, dist_to_normal)
+			var prev_prof := active_terrain_profile
+			active_terrain_profile = heaven_terrain_profile
 			var apron_seg := _create_segment(TerrainSegment.SegmentType.FLAT, apron_len, 0.0, -35.0, 0.0, 0.0, 0.0)
 			_attach_segment(apron_seg, enable_pickups)
+			active_terrain_profile = prev_prof
 			return
 		if dist_to_normal < default_segment_length * 1.35:
 			var seg := _generate_next_procedural_segment(dist_to_normal, heaven_terrain_profile)
@@ -613,6 +672,16 @@ func _update_culling(target_x: float) -> void:
 		else:
 			remaining_hazards.append(hazard)
 	active_hazards = remaining_hazards
+
+	var remaining_guardians: Array[Node2D] = []
+	for guard in active_guardians:
+		if not is_instance_valid(guard):
+			continue
+		if guard.global_position.x < portal_cull_threshold:
+			guard.queue_free()
+		else:
+			remaining_guardians.append(guard)
+	active_guardians = remaining_guardians
 
 func _cull_pickups_for_segment(seg: TerrainSegment) -> void:
 	var remaining: Array[Node2D] = []
@@ -1050,11 +1119,17 @@ func clear_terrain() -> void:
 			hazard.visible = false
 			hazard.queue_free()
 	active_hazards.clear()
+	for guard in active_guardians:
+		if is_instance_valid(guard):
+			guard.visible = false
+			guard.queue_free()
+	active_guardians.clear()
 	_spawned_heaven_ramp_cycles.clear()
 	_spawned_heaven_portal_cycles.clear()
 	_spawned_hell_portal_cycles.clear()
 	_spawned_return_portal_cycles.clear()
 	_spawned_landslide_cycles.clear()
+	_spawned_guardian_cycles.clear()
 	_pending_heaven_apron_cycles.clear()
 	_pending_hell_apron_cycles.clear()
 	_hell_spawn_points.clear()

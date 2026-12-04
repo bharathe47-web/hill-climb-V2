@@ -8,6 +8,7 @@ extends Node2D
 signal biome_transition_started(from_biome: int, to_biome: int, transition_state: int)
 signal biome_transition_completed(current_biome: int)
 signal audio_crossfade_completed(bus_name: String, stream_name: String)
+signal vehicle_teleported(new_x: float)
 
 @export_group("Progression & Terrain")
 @export var progression_controller: BiomeProgressionController
@@ -109,7 +110,7 @@ enum HellTransitionPhase {
 	REVEAL_FADE = 4
 }
 
-const HELL_MELT_DURATION: float = 0.92
+const HELL_MELT_DURATION: float = 3.0
 const HELL_BLACK_HOLD_DURATION: float = 2.0
 const HELL_REVEAL_FADE_DURATION: float = 0.42
 
@@ -118,6 +119,8 @@ var _hell_phase_timer: float = 0.0
 var _hell_cycle_index: int = 0
 var _hell_swap_committed: bool = false
 var _hell_black_hold_elapsed: float = 0.0
+var _hell_fall_shake_triggered: bool = false
+var _active_melt_lava: LavaRiverHazardClass = null
 
 const HEAVEN_SWAP_FOG_THRESHOLD: float = 0.80
 
@@ -1086,6 +1089,10 @@ func _begin_hell_landslide_sequence(cycle_idx: int) -> void:
 	_hell_cycle_index = cycle_idx
 	_hell_swap_committed = false
 	_hell_black_hold_elapsed = 0.0
+	_hell_fall_shake_triggered = false
+	if is_instance_valid(_active_melt_lava) and _active_melt_lava.has_method("stop_melt_reaction"):
+		_active_melt_lava.stop_melt_reaction()
+	_active_melt_lava = null
 	is_in_transition = true
 
 	var veh := _get_vehicle()
@@ -1109,7 +1116,7 @@ func _begin_hell_landslide_sequence(cycle_idx: int) -> void:
 
 	biome_transition_started.emit(current_biome, WorldCycleSchedule.BiomeType.HELL, WorldCycleSchedule.WorldState.LANDSLIDE_TO_HELL)
 
-func _on_lava_river_entered(_hazard: LavaRiverHazardClass, veh: Node, cycle_idx: int) -> void:
+func _on_lava_river_entered(hazard: LavaRiverHazardClass, veh: Node, cycle_idx: int) -> void:
 	if _hell_phase >= HellTransitionPhase.LAVA_MELT:
 		return
 	if _hell_phase == HellTransitionPhase.NONE:
@@ -1117,11 +1124,18 @@ func _on_lava_river_entered(_hazard: LavaRiverHazardClass, veh: Node, cycle_idx:
 		_hell_swap_committed = false
 		_hell_black_hold_elapsed = 0.0
 		is_in_transition = true
-	_enter_lava_melt_phase(veh if is_instance_valid(veh) else _get_vehicle())
+	_enter_lava_melt_phase(veh if is_instance_valid(veh) else _get_vehicle(), hazard)
 
-func _enter_lava_melt_phase(veh: Node) -> void:
+func _enter_lava_melt_phase(veh: Node, hazard: LavaRiverHazardClass = null) -> void:
 	_hell_phase = HellTransitionPhase.LAVA_MELT
 	_hell_phase_timer = 0.0
+
+	if not is_instance_valid(hazard) and is_instance_valid(terrain_generator):
+		for h in terrain_generator.active_hazards:
+			if is_instance_valid(h) and h is LavaRiverHazardClass and int((h as LavaRiverHazardClass).cycle_index) == _hell_cycle_index:
+				hazard = h as LavaRiverHazardClass
+				break
+	_active_melt_lava = hazard
 
 	if is_instance_valid(_landslide_scrape_player) and _landslide_scrape_player.playing:
 		_landslide_scrape_player.stop()
@@ -1132,8 +1146,19 @@ func _enter_lava_melt_phase(veh: Node) -> void:
 	play_stinger(STREAM_HELL_RUMBLE, -5.0)
 
 	var target_veh: Node = veh if (is_instance_valid(veh) and veh.has_method("freeze_for_lava_melt")) else _get_vehicle()
+	var lava_surf_y: float = hazard.get_lava_surface_world_y() if (is_instance_valid(hazard) and hazard.has_method("get_lava_surface_world_y")) else (
+		(target_veh as Node2D).global_position.y + 18.0 if is_instance_valid(target_veh) and target_veh is Node2D else 0.0
+	)
 	if is_instance_valid(target_veh) and target_veh.has_method("freeze_for_lava_melt"):
-		target_veh.freeze_for_lava_melt(HELL_MELT_DURATION)
+		target_veh.freeze_for_lava_melt(HELL_MELT_DURATION, lava_surf_y)
+	if is_instance_valid(hazard) and hazard.has_method("start_melt_reaction"):
+		hazard.start_melt_reaction(target_veh, HELL_MELT_DURATION)
+
+	if is_instance_valid(follow_camera):
+		if follow_camera.has_method("trigger_hell_melt_focus"):
+			follow_camera.trigger_hell_melt_focus()
+		if follow_camera.has_method("trigger_hell_melt_shake"):
+			follow_camera.trigger_hell_melt_shake()
 
 	if is_instance_valid(_hell_heat_shimmer_overlay):
 		_hell_heat_shimmer_overlay.visible = true
@@ -1143,17 +1168,20 @@ func _enter_lava_melt_phase(veh: Node) -> void:
 
 	if is_instance_valid(_geyser_escape_flash):
 		var tw_f := create_tween()
-		tw_f.tween_property(_geyser_escape_flash, "color:a", 0.45, 0.22).set_trans(Tween.TRANS_SINE)
-		tw_f.tween_property(_geyser_escape_flash, "color:a", 0.16, 0.65).set_trans(Tween.TRANS_SINE)
+		tw_f.tween_property(_geyser_escape_flash, "color:a", 0.44, 0.25).set_trans(Tween.TRANS_SINE)
+		tw_f.tween_property(_geyser_escape_flash, "color:a", 0.18, maxf(0.5, HELL_MELT_DURATION - 0.35)).set_trans(Tween.TRANS_SINE)
 
 	if is_instance_valid(_hell_darkness_vignette):
 		var tw_v := create_tween()
-		tw_v.tween_property(_hell_darkness_vignette, "color:a", 0.48, 0.55).set_trans(Tween.TRANS_SINE)
+		tw_v.tween_property(_hell_darkness_vignette, "color:a", 0.56, maxf(0.8, HELL_MELT_DURATION * 0.82)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 func _enter_hell_black_hold_phase() -> void:
 	_hell_phase = HellTransitionPhase.BLACK_HOLD
 	_hell_phase_timer = 0.0
 	_hell_black_hold_elapsed = 0.0
+	if is_instance_valid(_active_melt_lava) and _active_melt_lava.has_method("stop_melt_reaction"):
+		_active_melt_lava.stop_melt_reaction()
+	_active_melt_lava = null
 
 	if is_instance_valid(_hell_heat_shimmer_overlay):
 		_hell_heat_shimmer_overlay.visible = false
@@ -1183,6 +1211,7 @@ func _commit_hell_biome_swap() -> void:
 	if is_instance_valid(veh):
 		if veh.has_method("reset_vehicle"):
 			veh.reset_vehicle(hell_spawn_pos)
+		vehicle_teleported.emit(hell_spawn_pos.x)
 		if veh.has_method("set_input_locked"):
 			veh.set_input_locked(true)
 
@@ -1222,6 +1251,10 @@ func _abort_hell_landslide_transition() -> void:
 	_hell_phase_timer = 0.0
 	_hell_swap_committed = false
 	_hell_black_hold_elapsed = 0.0
+	_hell_fall_shake_triggered = false
+	if is_instance_valid(_active_melt_lava) and _active_melt_lava.has_method("stop_melt_reaction"):
+		_active_melt_lava.stop_melt_reaction()
+	_active_melt_lava = null
 	if is_instance_valid(_landslide_scrape_player) and _landslide_scrape_player.playing:
 		_landslide_scrape_player.stop()
 	if is_instance_valid(_hell_fx_player) and _hell_fx_player.playing:
@@ -1248,6 +1281,10 @@ func _process_hell_landslide_transition(delta: float) -> void:
 	match _hell_phase:
 		HellTransitionPhase.COLLAPSE_SLIDE:
 			var veh := _get_vehicle()
+			if not _hell_fall_shake_triggered and is_instance_valid(veh) and "is_grounded" in veh and not bool(veh.get("is_grounded")):
+				_hell_fall_shake_triggered = true
+				if is_instance_valid(follow_camera) and follow_camera.has_method("trigger_hell_fall_shake"):
+					follow_camera.trigger_hell_fall_shake(1.30)
 			# Check overlap directly with active LavaRiverHazard if fast physics stepped past signal
 			if is_instance_valid(veh) and veh is Node2D and is_instance_valid(terrain_generator):
 				for haz in terrain_generator.active_hazards:
@@ -1256,7 +1293,7 @@ func _process_hell_landslide_transition(delta: float) -> void:
 						if not lava_h.has_triggered and absf((veh as Node2D).global_position.x - lava_h.global_position.x) <= lava_h.river_width * 0.45 and (veh as Node2D).global_position.y >= lava_h.global_position.y - 35.0:
 							lava_h.has_triggered = true
 							lava_h.play_splash_burst((veh as Node2D).global_position)
-							_enter_lava_melt_phase(veh)
+							_enter_lava_melt_phase(veh, lava_h)
 							return
 			# Failsafe timeout so extreme test cases cannot hang on the slope
 			if _hell_phase_timer >= 3.8:
