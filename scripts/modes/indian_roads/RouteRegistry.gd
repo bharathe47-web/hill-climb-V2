@@ -304,8 +304,8 @@ static func get_goa_route() -> RouteData:
 	r.description = "Scenic 4-region coastal and Western Ghats adventure from North Goa forts through Panaji, Dudhsagar Falls, to Palolem Beach."
 	r.state_map_path = "res://assets/indian_locations/goa_state_map.svg"
 	r.state_card_icon_path = "res://assets/indian_locations/state_select_goa.png"
-	r.sky_texture_path = "res://assets/indian_locations/goa/v3/parallax/sky_goa_tropical.png"
-	r.parallax_bg_path = "res://assets/indian_locations/goa/v3/parallax/dist_north_goa.png"
+	r.sky_texture_path = "res://assets/backgrounds/goa/sky/sky_goa_tropical.png"
+	r.parallax_bg_path = "res://assets/backgrounds/goa/north_goa/dist_north_goa.png"
 	r.is_unlocked = is_state_unlocked("goa")
 	r.completion_reward_coins = 600
 
@@ -374,8 +374,8 @@ static func get_kerala_route() -> RouteData:
 	r.description = "Drive from Kochi coastal harbour through Muvattupuzha, Neriamangalam Bridge, Valara & Cheeyappara Waterfalls, Adimali, and Pallivasal tea hills to Munnar."
 	r.state_map_path = "res://assets/indian_locations/kerala_state_map.svg"
 	r.state_card_icon_path = "res://assets/indian_locations/state_select_kerala.png"
-	r.sky_texture_path = "res://assets/indian_locations/kerala/v3/parallax/sky_kerala_coastal.png"
-	r.parallax_bg_path = "res://assets/indian_locations/kerala/v3/parallax/dist_01_kochi.png"
+	r.sky_texture_path = "res://assets/backgrounds/kerala/sky/sky_kerala_tropical.png"
+	r.parallax_bg_path = "res://assets/backgrounds/kerala/kochi/dist_kochi.png"
 	r.is_unlocked = is_state_unlocked("kerala")
 	r.completion_reward_coins = 900
 
@@ -443,8 +443,8 @@ static func get_rajasthan_route() -> RouteData:
 	r.description = "Golden desert highway crossing from Jaipur's Pink City and Aravalli hills past Thar sand dunes and Jodhpur's Blue City to Jaisalmer."
 	r.state_map_path = "res://assets/indian_locations/rajasthan_state_map.svg"
 	r.state_card_icon_path = "res://assets/indian_locations/state_select_rajasthan.png"
-	r.sky_texture_path = "res://assets/indian_locations/rajasthan/v3/parallax/sky_rj_01_sunrise.png"
-	r.parallax_bg_path = "res://assets/indian_locations/rajasthan/v3/parallax/dist_01_jaipur.png"
+	r.sky_texture_path = "res://assets/backgrounds/rajasthan/sky/sky_rj_jaipur_morning.png"
+	r.parallax_bg_path = "res://assets/backgrounds/rajasthan/jaipur/dist_jaipur.png"
 	r.is_unlocked = is_state_unlocked("rajasthan")
 	r.completion_reward_coins = 800
 
@@ -470,13 +470,15 @@ static func get_rajasthan_route() -> RouteData:
 
 	var wp2 := WaypointData.new()
 	wp2.id = "raj_desert_cp"
-	wp2.title = "Thar Expressway Gate"
-	wp2.subtitle = "Golden Sand Dunes Desert Highway"
+	wp2.title = "Thar Expressway Toll Plaza"
+	wp2.subtitle = "FASTag & Cash Highway Barrier"
 	wp2.distance_m = 635.0
 	wp2.waypoint_type = WaypointData.WaypointType.CHECKPOINT
 	wp2.landmark_texture_path = "res://assets/indian_roads/indian_checkpoint_gate.png"
-	wp2.announcement_text = "CHECKPOINT 2 CLEARED: THAR EXPRESSWAY"
+	wp2.announcement_text = "TOLL PLAZA CLEARED: THAR EXPRESSWAY"
 	wp2.coins_reward = 140
+	wp2.set_meta("is_toll_plaza", true)
+	wp2.set_meta("rajasthan_toll", true)
 	r.waypoints.append(wp2)
 
 	var wp3 := WaypointData.new()
@@ -532,7 +534,7 @@ static func get_gujarat_route() -> RouteData:
 	wp1.subtitle = "Traditional Kathiyawadi Oasis"
 	wp1.distance_m = 300.0
 	wp1.waypoint_type = WaypointData.WaypointType.LANDMARK
-	wp1.landmark_texture_path = "res://assets/indian_locations/gujarat/saurashtra_rann_oasis.png"
+	wp1.landmark_texture_path = "res://assets/backgrounds/gujarat/props/shop_dhaba.png"
 	wp1.announcement_text = "LANDMARK: SAURASHTRA OASIS"
 	wp1.coins_reward = 80
 	r.waypoints.append(wp1)
@@ -554,7 +556,7 @@ static func get_gujarat_route() -> RouteData:
 	wp3.subtitle = "Great Rann Natural Landmark"
 	wp3.distance_m = 880.0
 	wp3.waypoint_type = WaypointData.WaypointType.LANDMARK
-	wp3.landmark_texture_path = "res://assets/indian_locations/gujarat/flamingo_sanctuary_pass.png"
+	wp3.landmark_texture_path = "res://assets/backgrounds/gujarat/props/prop_flamingos_group.png"
 	wp3.announcement_text = "LANDMARK: RANN SANCTUARY"
 	wp3.coins_reward = 90
 	r.waypoints.append(wp3)
@@ -583,8 +585,8 @@ static func get_telangana_route() -> RouteData:
 	r.state_map_path = "res://assets/indian_locations/telangana_state_map.svg"
 	r.route_map_path = "res://assets/indian_locations/telangana/v3/maps/hyderabad_city_map.png"
 	r.state_card_icon_path = "res://assets/indian_locations/state_select_telangana.png"
-	r.sky_texture_path = "res://assets/indian_locations/telangana/v3/parallax/sky_hyd_01_morning.png"
-	r.parallax_bg_path = "res://assets/indian_locations/telangana/v3/parallax/dist_01_old_hyderabad.png"
+	r.sky_texture_path = "res://assets/backgrounds/telangana/sky/sky_hyd_morning.png"
+	r.parallax_bg_path = "res://assets/backgrounds/telangana/zones/dist_01_old_hyderabad.png"
 	r.is_unlocked = is_state_unlocked("telangana")
 	r.completion_reward_coins = 1000
 
@@ -603,7 +605,7 @@ static func get_telangana_route() -> RouteData:
 	wp1.subtitle = "City Heritage District"
 	wp1.distance_m = 262.0
 	wp1.waypoint_type = WaypointData.WaypointType.LANDMARK
-	wp1.landmark_texture_path = "res://assets/indian_locations/telangana/v3/landmarks/salar_jung_museum.png"
+	wp1.landmark_texture_path = "res://assets/backgrounds/telangana/landmarks/salar_jung_museum.png"
 	wp1.announcement_text = "LANDMARK: SALAR JUNG MUSEUM"
 	wp1.coins_reward = 100
 	r.waypoints.append(wp1)
@@ -625,7 +627,7 @@ static func get_telangana_route() -> RouteData:
 	wp3.subtitle = "Golconda Heritage Avenue"
 	wp3.distance_m = 735.0
 	wp3.waypoint_type = WaypointData.WaypointType.LANDMARK
-	wp3.landmark_texture_path = "res://assets/indian_locations/telangana/v3/landmarks/qutb_shahi_tombs.png"
+	wp3.landmark_texture_path = "res://assets/backgrounds/telangana/landmarks/qutb_shahi_tombs.png"
 	wp3.announcement_text = "LANDMARK: QUTB SHAHI TOMBS"
 	wp3.coins_reward = 120
 	r.waypoints.append(wp3)
@@ -636,7 +638,7 @@ static func get_telangana_route() -> RouteData:
 	wp4.subtitle = "Destination: Grand Citadel Finish"
 	wp4.distance_m = 1000.0
 	wp4.waypoint_type = WaypointData.WaypointType.DESTINATION
-	wp4.landmark_texture_path = "res://assets/indian_locations/telangana/v3/landmarks/golconda_fort.png"
+	wp4.landmark_texture_path = "res://assets/backgrounds/telangana/landmarks/golconda_fort.png"
 	wp4.announcement_text = "WELCOME TO GOLCONDA FORT, HYDERABAD!"
 	wp4.coins_reward = 500
 	r.waypoints.append(wp4)

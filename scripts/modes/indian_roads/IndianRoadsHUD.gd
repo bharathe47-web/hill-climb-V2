@@ -2,6 +2,7 @@ class_name IndianRoadsHUD
 extends CanvasLayer
 
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
+const RoadsideLandmarkRegistry = preload("res://scripts/modes/indian_roads/RoadsideLandmarkRegistry.gd")
 
 ## IndianRoadsHUD: Specialized HUD for Indian Roads mode.
 ## Displays route progress, upcoming checkpoints, landmark discovery toasts,
@@ -33,7 +34,9 @@ signal return_to_menu_pressed
 
 # Dedicated Bottom Famous Place Information Panel
 @onready var landmark_info_panel: PanelContainer = get_node_or_null("%LandmarkInfoPanel")
+@onready var info_thumbnail: TextureRect = get_node_or_null("%InfoThumbnail")
 @onready var info_category_label: Label = get_node_or_null("%InfoCategoryLabel")
+@onready var info_reward_label: Label = get_node_or_null("%InfoRewardLabel")
 @onready var info_close_button: Button = get_node_or_null("%InfoCloseButton")
 @onready var info_title_label: Label = get_node_or_null("%InfoTitleLabel")
 @onready var info_location_label: Label = get_node_or_null("%InfoLocationLabel")
@@ -42,6 +45,49 @@ signal return_to_menu_pressed
 
 var _toast_tween: Tween = null
 var _info_tween: Tween = null
+var _card_font_bold: SystemFont = null
+var _card_font_regular: SystemFont = null
+
+func _ensure_card_fonts() -> void:
+	if _card_font_bold == null:
+		_card_font_bold = SystemFont.new()
+		_card_font_bold.font_names = PackedStringArray(["Noto Sans", "Roboto", "DejaVu Sans", "Liberation Sans", "sans-serif"])
+		_card_font_bold.font_weight = 700
+	if _card_font_regular == null:
+		_card_font_regular = SystemFont.new()
+		_card_font_regular.font_names = PackedStringArray(["Noto Sans", "Roboto", "DejaVu Sans", "Liberation Sans", "sans-serif"])
+		_card_font_regular.font_weight = 500
+	if is_instance_valid(info_title_label):
+		info_title_label.add_theme_font_override("font", _card_font_bold)
+		info_title_label.add_theme_font_size_override("font_size", 21)
+	if is_instance_valid(info_category_label):
+		info_category_label.add_theme_font_override("font", _card_font_bold)
+		info_category_label.add_theme_font_size_override("font_size", 12)
+	if is_instance_valid(info_reward_label):
+		info_reward_label.add_theme_font_override("font", _card_font_bold)
+		info_reward_label.add_theme_font_size_override("font_size", 13)
+	if is_instance_valid(info_location_label):
+		info_location_label.add_theme_font_override("font", _card_font_regular)
+		info_location_label.add_theme_font_size_override("font_size", 13)
+	if is_instance_valid(info_description_label):
+		info_description_label.add_theme_font_override("font", _card_font_regular)
+		info_description_label.add_theme_font_size_override("font_size", 15)
+	if is_instance_valid(info_why_famous_label):
+		info_why_famous_label.add_theme_font_override("font", _card_font_regular)
+		info_why_famous_label.add_theme_font_size_override("font_size", 14)
+
+func _resolve_landmark_thumbnail(info: Dictionary, sid: String) -> Texture2D:
+	var asset_path: String = str(info.get("asset", ""))
+	if asset_path != "" and ResourceLoader.exists(asset_path):
+		return load(asset_path) as Texture2D
+	var lm_id: String = str(info.get("id", ""))
+	if sid != "" and lm_id != "":
+		for entry in RoadsideLandmarkRegistry.get_landmarks_for_state(sid):
+			if str(entry.get("id", "")) == lm_id:
+				var p: String = str(entry.get("asset", ""))
+				if p != "" and ResourceLoader.exists(p):
+					return load(p) as Texture2D
+	return null
 
 func _ready() -> void:
 	if is_instance_valid(toast_panel):
@@ -190,6 +236,7 @@ func show_landmark_info(info: Dictionary) -> void:
 
 	if is_instance_valid(_info_tween):
 		_info_tween.kill()
+	_ensure_card_fonts()
 
 	var state_name: String = str(info.get("state", "India"))
 	var resolved_sid: String = str(info.get("state_id", "")).to_lower()
@@ -205,27 +252,44 @@ func show_landmark_info(info: Dictionary) -> void:
 
 	if is_instance_valid(info_category_label):
 		info_category_label.text = "★ FAMOUS PLACE — %s" % discovery_region.to_upper()
+	if is_instance_valid(info_reward_label):
+		var rew: int = int(info.get("coins_reward", 0))
+		info_reward_label.visible = rew > 0
+		if rew > 0:
+			info_reward_label.text = "+%d COINS" % rew
+	if is_instance_valid(info_thumbnail):
+		var thumb := _resolve_landmark_thumbnail(info, resolved_sid)
+		info_thumbnail.texture = thumb
+		var thumb_frame := info_thumbnail.get_parent()
+		if thumb_frame is Control:
+			thumb_frame.visible = (thumb != null)
 	if is_instance_valid(info_title_label):
-		info_title_label.text = info.get("name", "Famous Landmark").to_upper()
+		info_title_label.text = str(info.get("name", "Famous Landmark"))
 	if is_instance_valid(info_location_label):
 		info_location_label.text = "Location: %s" % info.get("location", discovery_region)
 	if is_instance_valid(info_description_label):
-		info_description_label.text = info.get("description", "")
+		var desc: String = str(info.get("description", ""))
+		info_description_label.text = desc if desc.length() <= 135 else (desc.substr(0, 132) + "...")
 	if is_instance_valid(info_why_famous_label):
-		var why: String = info.get("why_famous", "")
+		var why: String = str(info.get("why_famous", ""))
 		if why != "":
-			info_why_famous_label.text = "• " + why
+			info_why_famous_label.visible = true
+			info_why_famous_label.text = "• " + (why if why.length() <= 115 else (why.substr(0, 112) + "..."))
 		else:
+			info_why_famous_label.visible = false
 			info_why_famous_label.text = ""
 
 	landmark_info_panel.visible = true
 	landmark_info_panel.modulate.a = 0.0
+	landmark_info_panel.scale = Vector2(0.96, 0.96)
+	landmark_info_panel.pivot_offset = landmark_info_panel.size * 0.5
 
-	# Smoothly slide in from bottom and hold for comfortable reading (6.5s)
+	# Smoothly pop in and hold for comfortable reading (6.5s)
 	_info_tween = create_tween()
-	_info_tween.parallel().tween_property(landmark_info_panel, "modulate:a", 1.0, 0.30)
+	_info_tween.parallel().tween_property(landmark_info_panel, "modulate:a", 1.0, 0.25)
+	_info_tween.parallel().tween_property(landmark_info_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_info_tween.tween_interval(6.5)
-	_info_tween.tween_property(landmark_info_panel, "modulate:a", 0.0, 0.40)
+	_info_tween.tween_property(landmark_info_panel, "modulate:a", 0.0, 0.35)
 	_info_tween.tween_callback(func(): landmark_info_panel.visible = false)
 
 func dismiss_landmark_info() -> void:

@@ -4,7 +4,9 @@ extends RefCounted
 ## TelanganaLocationManager: 5-zone configuration and asynchronous lookahead preloader
 ## for the 1,000m Hyderabad City Explorer route (State: Telangana).
 
-const PARALLAX_DIR := "res://assets/indian_locations/telangana/v3/parallax/"
+const PARALLAX_DIR := "res://assets/backgrounds/telangana/"
+const CLOUDS_DAY_PATH := PARALLAX_DIR + "sky/clouds_hyd_day.png"
+const CLOUDS_SUNSET_PATH := PARALLAX_DIR + "sky/clouds_hyd_sunset.png"
 const PRELOAD_LOOKAHEAD_M := 80.0
 
 const ZONES: Array[Dictionary] = [
@@ -12,9 +14,9 @@ const ZONES: Array[Dictionary] = [
 		"id": "old_hyderabad",
 		"min_m": 0.0,
 		"max_m": 225.0,
-		"sky": PARALLAX_DIR + "sky_hyd_01_morning.png",
-		"dist": PARALLAX_DIR + "dist_01_old_hyderabad.png",
-		"mid": PARALLAX_DIR + "mid_01_old_hyderabad.png",
+		"sky": PARALLAX_DIR + "sky/sky_hyd_morning.png",
+		"dist": PARALLAX_DIR + "zones/dist_01_old_hyderabad.png",
+		"mid": PARALLAX_DIR + "zones/mid_01_old_hyderabad.png",
 		"badge": "OLD HYDERABAD",
 		"title": "OLD HYDERABAD",
 		"sub": "Charminar, Mecca Masjid, Laad Bazaar & Chowmahalla",
@@ -23,9 +25,9 @@ const ZONES: Array[Dictionary] = [
 		"id": "city_heritage",
 		"min_m": 225.0,
 		"max_m": 430.0,
-		"sky": PARALLAX_DIR + "sky_hyd_01_morning.png",
-		"dist": PARALLAX_DIR + "dist_02_city_heritage.png",
-		"mid": PARALLAX_DIR + "mid_02_city_heritage.png",
+		"sky": PARALLAX_DIR + "sky/sky_hyd_afternoon.png",
+		"dist": PARALLAX_DIR + "zones/dist_02_city_heritage.png",
+		"mid": PARALLAX_DIR + "zones/mid_02_city_heritage.png",
 		"badge": "CITY HERITAGE",
 		"title": "CITY HERITAGE",
 		"sub": "Salar Jung Museum, State Museum & Osmania Campus",
@@ -34,9 +36,9 @@ const ZONES: Array[Dictionary] = [
 		"id": "hussain_sagar",
 		"min_m": 430.0,
 		"max_m": 685.0,
-		"sky": PARALLAX_DIR + "sky_hyd_02_lake_afternoon.png",
-		"dist": PARALLAX_DIR + "dist_03_hussain_sagar.png",
-		"mid": PARALLAX_DIR + "mid_03_hussain_sagar.png",
+		"sky": PARALLAX_DIR + "sky/sky_hyd_afternoon.png",
+		"dist": PARALLAX_DIR + "zones/dist_03_hussain_sagar.png",
+		"mid": PARALLAX_DIR + "zones/mid_03_hussain_sagar.png",
 		"badge": "HUSSAIN SAGAR",
 		"title": "HUSSAIN SAGAR",
 		"sub": "Buddha Statue, Necklace Road & Birla Mandir",
@@ -45,9 +47,9 @@ const ZONES: Array[Dictionary] = [
 		"id": "golconda_heritage",
 		"min_m": 685.0,
 		"max_m": 900.0,
-		"sky": PARALLAX_DIR + "sky_hyd_03_golconda_sunset.png",
-		"dist": PARALLAX_DIR + "dist_04_golconda.png",
-		"mid": PARALLAX_DIR + "mid_04_golconda.png",
+		"sky": PARALLAX_DIR + "sky/sky_golconda_sunset.png",
+		"dist": PARALLAX_DIR + "zones/dist_04_golconda.png",
+		"mid": PARALLAX_DIR + "zones/mid_04_golconda.png",
 		"badge": "GOLCONDA",
 		"title": "GOLCONDA HERITAGE",
 		"sub": "Qutb Shahi Tombs, Taramati Baradari & Falaknuma",
@@ -56,9 +58,9 @@ const ZONES: Array[Dictionary] = [
 		"id": "golconda_destination",
 		"min_m": 900.0,
 		"max_m": 1200.0,
-		"sky": PARALLAX_DIR + "sky_hyd_03_golconda_sunset.png",
-		"dist": PARALLAX_DIR + "dist_05_golconda_dest.png",
-		"mid": PARALLAX_DIR + "mid_05_golconda_dest.png",
+		"sky": PARALLAX_DIR + "sky/sky_golconda_sunset.png",
+		"dist": PARALLAX_DIR + "zones/dist_05_golconda_dest.png",
+		"mid": PARALLAX_DIR + "zones/mid_05_golconda_dest.png",
 		"badge": "GOLCONDA",
 		"title": "HYDERABAD DESTINATION",
 		"sub": "Approaching Golconda Fort Citadel",

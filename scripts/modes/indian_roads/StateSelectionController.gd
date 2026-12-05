@@ -25,7 +25,7 @@ const REPRESENTATIVE_LANDMARKS := {
 	"kerala": "res://assets/indian_locations/kerala/landmarks/chinese_fishing_nets_vector.png",
 	"rajasthan": "res://assets/indian_locations/rajasthan/landmarks/hawa_mahal_vector.png",
 	"gujarat": "res://assets/indian_locations/gujarat/landmarks/statue_of_unity_vector.png",
-	"telangana": "res://assets/indian_locations/telangana/v3/landmarks/charminar.png"
+	"telangana": "res://assets/backgrounds/telangana/landmarks/charminar.png"
 }
 
 @onready var map_texture_rect: TextureRect = %MapTextureRect

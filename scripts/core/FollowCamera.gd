@@ -19,6 +19,8 @@ extends Camera2D
 var trauma: float = 0.0
 var _trauma_time: float = 0.0
 var target_vertical_offset: float = -50.0
+var scenic_vertical_offset: float = 0.0
+var scenic_zoom_mult: float = 1.0
 var current_realm_state: int = 0
 
 func _ready() -> void:
@@ -132,7 +134,7 @@ func _physics_process(delta: float) -> void:
 		return
 	
 	# Smoothly ease vertical follow offset for celestial ascent vs subterranean descent (Phase 5)
-	follow_offset.y = lerpf(follow_offset.y, target_vertical_offset, delta * 3.5)
+	follow_offset.y = lerpf(follow_offset.y, target_vertical_offset + scenic_vertical_offset, delta * 3.5)
 	
 	var target_pos: Vector2 = target.global_position + follow_offset
 	
@@ -147,7 +149,7 @@ func _physics_process(delta: float) -> void:
 	# Ease the lens out at speed (capped, smoothed) so acceleration reads as a sense of velocity
 	# rather than a jarring zoom snap; eases back in again when the vehicle slows or stops.
 	var speed_ratio: float = clampf(current_speed / zoom_speed_reference, 0.0, 1.0)
-	var target_zoom_scalar: float = base_zoom + speed_ratio * max_zoom_out
+	var target_zoom_scalar: float = (base_zoom + speed_ratio * max_zoom_out) * scenic_zoom_mult
 	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, zoom_smoothing_speed * delta)
 
 	# Nitro punch: a short-lived decaying kick layered directly on top of the smoothed speed

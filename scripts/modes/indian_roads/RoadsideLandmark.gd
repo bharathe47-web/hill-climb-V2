@@ -5,6 +5,10 @@ extends Node2D
 ## Displays authentic monuments, forts, temples, bridges, and natural attractions along the road,
 ## anchored cleanly to roadside ground with highway identification signboards.
 
+const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
+const GoaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/GoaLandmarkEnv.gd")
+const KeralaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/KeralaLandmarkEnv.gd")
+
 signal landmark_discovered(landmark_id: String, place_name: String)
 
 @export var landmark_id: String = ""
@@ -51,6 +55,40 @@ func _setup_monument() -> void:
 			signboard.visible = false
 		return
 
+	if landmark_id in ["GOA-10", "GOA-11"]:
+		if is_instance_valid(monument_sprite):
+			monument_sprite.visible = false
+		if is_instance_valid(ground_shadow):
+			ground_shadow.visible = false
+		var old_goa_env := get_node_or_null("GoaLandmarkEnv")
+		if is_instance_valid(old_goa_env):
+			old_goa_env.queue_free()
+		var goa_env := GoaLandmarkEnvScript.new()
+		goa_env.name = "GoaLandmarkEnv"
+		if landmark_id == "GOA-11":
+			goa_env.configure(GoaLandmarkEnvScript.EnvKind.PALOLEM_BEACH)
+		else:
+			goa_env.configure(GoaLandmarkEnvScript.EnvKind.DUDHSAGAR_FALLS)
+		add_child(goa_env)
+		return
+
+	if landmark_id in ["LOC-KL-08", "LOC-KL-09"]:
+		if is_instance_valid(monument_sprite):
+			monument_sprite.visible = false
+		if is_instance_valid(ground_shadow):
+			ground_shadow.visible = false
+		var old_ker_env := get_node_or_null("KeralaLandmarkEnv")
+		if is_instance_valid(old_ker_env):
+			old_ker_env.queue_free()
+		var ker_env := KeralaLandmarkEnvScript.new()
+		ker_env.name = "KeralaLandmarkEnv"
+		if landmark_id == "LOC-KL-08":
+			ker_env.configure(KeralaLandmarkEnvScript.EnvKind.VALARA_WATERFALLS)
+		else:
+			ker_env.configure(KeralaLandmarkEnvScript.EnvKind.CHEEYAPPARA_WATERFALLS)
+		add_child(ker_env)
+		return
+
 	if visual_asset_path == "" or not ResourceLoader.exists(visual_asset_path):
 		return
 
@@ -68,25 +106,118 @@ func _setup_monument() -> void:
 			s = minf(target_height / th, target_width / tw)
 		monument_sprite.scale = Vector2(s, s)
 		var effective_height := th * s
+		var alpha_thresh := 0.55 if state_id in ["goa", "kerala", "gujarat", "rajasthan"] else (0.05 if state_id in ["tamil_nadu", "telangana"] else 0.03)
+		var bottom_pad_px := _get_bottom_alpha_pad(visual_asset_path, tex, alpha_thresh) * s
 
 		if is_offshore:
-			# Offshore monuments sit in the coastal water layer, slightly set back from highway
-			monument_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) - 30.0)
+			# Offshore monuments sit in the coastal/lake water layer, cleanly seated without floating sky gap
+			var off_lift := -144.0 if state_id == "telangana" else -30.0
+			monument_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + off_lift + bottom_pad_px)
 			monument_sprite.z_index = -3
 		else:
-			# Roadside ground anchor: Base of monument rests flush at the roadside shoulder
-			monument_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5))
+			# Roadside ground anchor: Base of monument rests flush behind the roadside shoulder
+			var sink_px := 9.0 if state_id == "goa" else (7.0 if state_id == "rajasthan" else (6.0 if state_id == "tamil_nadu" else (5.0 if state_id in ["kerala", "gujarat"] else (1.5 if state_id == "telangana" else 2.0))))
+			monument_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + bottom_pad_px + sink_px)
 			match landmark_category:
 				"tall_temple", "tall_tower":
 					monument_sprite.z_index = -2
 				"large_fort", "palace":
-					monument_sprite.z_index = -3
+					monument_sprite.z_index = -2 if state_id == "telangana" else -3
 				"distant_monument":
 					monument_sprite.z_index = -4
 				"bridge", "aqueduct":
 					monument_sprite.z_index = -2
 				_:
 					monument_sprite.z_index = -2
+			if state_id in ["goa", "kerala", "gujarat", "rajasthan", "tamil_nadu", "telangana"]:
+				_attach_goa_ground_plinth(tw * s, ground_offset_y, monument_sprite.z_index - 1)
+
+
+func _attach_goa_ground_plinth(vis_w: float, ground_y: float, plinth_z: int) -> void:
+	var old_plinth := get_node_or_null("GoaGroundPlinth")
+	if is_instance_valid(old_plinth):
+		old_plinth.queue_free()
+	var plinth := _GoaGroundPlinth.new()
+	plinth.name = "GoaGroundPlinth"
+	plinth.half_w = clampf(vis_w * 0.46, 70.0, 195.0)
+	if state_id == "goa":
+		if route_segment == "central_goa" or route_segment == "east_goa":
+			plinth.top_col = Color(0.54, 0.30, 0.19, 0.95)
+			plinth.rim_col = Color(0.42, 0.24, 0.15, 0.85)
+		else:
+			plinth.top_col = Color(0.68, 0.56, 0.36, 0.95)
+			plinth.rim_col = Color(0.50, 0.42, 0.27, 0.85)
+	elif state_id == "rajasthan":
+		plinth.top_col = Color(0.72, 0.54, 0.32, 0.92)
+		plinth.rim_col = Color(0.56, 0.40, 0.22, 0.82)
+	elif state_id == "tamil_nadu":
+		if route_segment in ["kanyakumari_coast", "chennai_city"]:
+			plinth.top_col = Color(0.70, 0.56, 0.36, 0.94)
+			plinth.rim_col = Color(0.52, 0.40, 0.25, 0.85)
+		elif route_segment in ["trichy_heritage", "central_northern_plains"]:
+			plinth.top_col = Color(0.32, 0.46, 0.24, 0.94)
+			plinth.rim_col = Color(0.42, 0.34, 0.22, 0.85)
+		else:
+			plinth.top_col = Color(0.56, 0.36, 0.22, 0.95)
+			plinth.rim_col = Color(0.42, 0.26, 0.16, 0.85)
+	elif state_id == "telangana":
+		if route_segment == "hussain_sagar":
+			plinth.top_col = Color(0.43, 0.45, 0.47, 0.94)
+			plinth.rim_col = Color(0.56, 0.58, 0.60, 0.86)
+		elif route_segment in ["golconda_heritage", "golconda_destination"]:
+			plinth.top_col = Color(0.49, 0.41, 0.33, 0.94)
+			plinth.rim_col = Color(0.39, 0.32, 0.25, 0.85)
+		else:
+			plinth.top_col = Color(0.47, 0.42, 0.36, 0.94)
+			plinth.rim_col = Color(0.37, 0.33, 0.28, 0.85)
+	plinth.position = Vector2(0.0, ground_y + 2.0)
+	plinth.z_index = plinth_z
+	add_child(plinth)
+
+
+class _GoaGroundPlinth extends Node2D:
+	var half_w: float = 120.0
+	var top_col: Color = Color(0.22, 0.54, 0.25, 1.0)
+	var rim_col: Color = Color(0.38, 0.68, 0.32, 0.85)
+
+	func _draw() -> void:
+		# Softly tapered earthy/stone foundation embankment extending down behind the road verge (no hard rectangle)
+		var bot_col := Color(top_col.r * 0.72, top_col.g * 0.72, top_col.b * 0.72, 0.0)
+		var terrace := PackedVector2Array([
+			Vector2(-half_w * 1.04, -2.0),
+			Vector2(half_w * 1.04, -2.0),
+			Vector2(half_w * 1.18, 28.0),
+			Vector2(-half_w * 1.18, 28.0),
+		])
+		draw_polygon(terrace, PackedColorArray([top_col, top_col, bot_col, bot_col]))
+		draw_rect(Rect2(-half_w * 0.92, -2.0, half_w * 1.84, 5.0), Color(0.08, 0.08, 0.06, 0.24))
+		draw_line(Vector2(-half_w * 1.02, -1.0), Vector2(half_w * 1.02, -1.0), rim_col, 2.0, true)
+
+static var _bottom_alpha_cache: Dictionary = {}
+
+static func _get_bottom_alpha_pad(path: String, tex: Texture2D, alpha_thresh: float = 0.03) -> float:
+	var cache_key := "%s|%.2f" % [path, alpha_thresh]
+	if _bottom_alpha_cache.has(cache_key):
+		return float(_bottom_alpha_cache[cache_key])
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		_bottom_alpha_cache[cache_key] = 0.0
+		return 0.0
+	var w := img.get_width()
+	var h := img.get_height()
+	var pad := 0
+	var step_x := maxi(1, w / 48)
+	for y in range(h - 1, -1, -1):
+		var has_opaque := false
+		for x in range(0, w, step_x):
+			if img.get_pixel(x, y).a > alpha_thresh:
+				has_opaque = true
+				break
+		if has_opaque:
+			break
+		pad += 1
+	_bottom_alpha_cache[cache_key] = float(pad)
+	return float(pad)
 
 func _setup_signboard() -> void:
 	if not is_instance_valid(signboard):
@@ -134,8 +265,40 @@ func _setup_signboard() -> void:
 		signboard.z_index = -2
 	else:
 		# Roadside landmark: positioned at road shoulder, well clear of vehicle and monument
-		signboard.position = Vector2(-180.0, -100.0)
-		signboard.z_index = -2
+		if state_id in ["goa", "kerala", "gujarat", "rajasthan", "tamil_nadu", "telangana"]:
+			var extra_pad := 170.0 if state_id in ["kerala", "gujarat", "rajasthan"] else 135.0
+			var min_x := 295.0 if state_id in ["kerala", "gujarat", "rajasthan"] else 265.0
+			var clear_x := -maxf(min_x, (target_width * 0.5 if target_width > 0.0 else 160.0) + extra_pad)
+			signboard.position = Vector2(clear_x, -100.0)
+			signboard.z_index = -1
+		else:
+			signboard.position = Vector2(-180.0, -100.0)
+			signboard.z_index = -2
+
+	# Replace legacy ColorRect box visuals with professional IndianRoadSignBoard
+	for legacy_name in ["SignPost", "SignBg", "SignBorder", "TitleLabel", "SubtitleLabel"]:
+		var legacy_node := signboard.get_node_or_null(legacy_name)
+		if is_instance_valid(legacy_node):
+			legacy_node.visible = false
+
+	var old_board := signboard.get_node_or_null("IndianRoadSignBoard")
+	if is_instance_valid(old_board):
+		old_board.queue_free()
+
+	var board := IndianRoadSignBoardScript.new()
+	board.name = "IndianRoadSignBoard"
+	board.configure(
+		IndianRoadSignBoardScript.SignType.TOURIST,
+		place_name,
+		location_district,
+		"",
+		"",
+		IndianRoadSignBoardScript.WarningKind.SPEED_BREAKER,
+		true,
+		0.0,
+		-signboard.position.y
+	)
+	signboard.add_child(board)
 
 func _on_body_entered(body: Node) -> void:
 	if is_discovered:

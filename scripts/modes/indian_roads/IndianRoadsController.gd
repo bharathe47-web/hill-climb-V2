@@ -59,6 +59,7 @@ var checkpoints_cleared_count: int = 0
 var _start_vehicle_x: float = 0.0
 var _next_waypoint_index: int = 0
 var _cleared_waypoint_ids: Dictionary = {}
+var _rewarded_landmark_dists_m: Array[float] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -118,6 +119,7 @@ func start_route(route: RouteData) -> void:
 	checkpoints_cleared_count = 0
 	_next_waypoint_index = 0
 	_cleared_waypoint_ids.clear()
+	_rewarded_landmark_dists_m.clear()
 
 	if is_instance_valid(state_selection_view):
 		state_selection_view.visible = false
@@ -321,10 +323,24 @@ func _on_checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData) -> vo
 		hud.show_announcement_toast(banner_text, "+%d Coins Reward!" % reward)
 		var info: Dictionary = LandmarkCatalogueData.get_landmark_info(checkpoint_id, active_route.state_id if active_route else "")
 		if not info.is_empty() and info.get("name") != "Historical Landmark":
+			info["coins_reward"] = reward
+			if waypoint != null and waypoint.landmark_texture_path != "":
+				info["asset"] = waypoint.landmark_texture_path
 			hud.show_landmark_info(info)
 	_update_next_waypoint_hud()
 
 func _on_landmark_reached(landmark_id: String, waypoint: WaypointData) -> void:
+	if landmark_id != "" and _cleared_waypoint_ids.has(landmark_id):
+		return
+
+	var lm_dist := waypoint.distance_m if waypoint != null else session_distance_m
+	for prev_d in _rewarded_landmark_dists_m:
+		if absf(lm_dist - prev_d) <= 12.0:
+			_mark_waypoint_reached(landmark_id, waypoint)
+			_update_next_waypoint_hud()
+			return
+	_rewarded_landmark_dists_m.append(lm_dist)
+
 	var reward := waypoint.coins_reward if waypoint != null else 50
 	session_coins += reward
 
@@ -335,6 +351,10 @@ func _on_landmark_reached(landmark_id: String, waypoint: WaypointData) -> void:
 		hud.show_announcement_toast(banner_text, "+%d Coins Reward" % reward)
 		if waypoint == null or waypoint.waypoint_type != WaypointData.WaypointType.START:
 			var info: Dictionary = LandmarkCatalogueData.get_landmark_info(landmark_id, active_route.state_id if active_route else "")
+			info["id"] = landmark_id
+			info["coins_reward"] = reward
+			if waypoint != null and waypoint.landmark_texture_path != "":
+				info["asset"] = waypoint.landmark_texture_path
 			hud.show_landmark_info(info)
 	_update_next_waypoint_hud()
 
