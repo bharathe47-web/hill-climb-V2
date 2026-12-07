@@ -1,0 +1,180 @@
+class_name GujaratLocationManager
+extends RefCounted
+
+## GujaratLocationManager: Zone configuration and asynchronous lookahead background preloader
+## for all 5 Ahmedabad-to-Rann-of-Kutch zones (1150m route).
+
+const SKY_PATH := "res://assets/backgrounds/gujarat/sky/sky_gujarat_day.png"
+const CLOUDS_PATH := "res://assets/backgrounds/gujarat/sky/clouds_gujarat.png"
+const PRELOAD_LOOKAHEAD_M := 95.0
+
+const ZONES: Array[Dictionary] = [
+	{
+		"id": "ahmedabad",
+		"min_m": 0.0,
+		"max_m": 220.0,
+		"sky": SKY_PATH,
+		"dist": "res://assets/backgrounds/gujarat/ahmedabad/dist_ahmedabad.png",
+		"mid": "res://assets/backgrounds/gujarat/ahmedabad/mid_ahmedabad.png",
+		"badge": "1. Ahmedabad • Sabarmati City Outskirts",
+		"title": "AHMEDABAD CITY OUTSKIRTS",
+		"sub": "Sabarmati Riverfront, Heritage Pols & Highway Shops",
+	},
+	{
+		"id": "heritage",
+		"min_m": 220.0,
+		"max_m": 480.0,
+		"sky": SKY_PATH,
+		"dist": "res://assets/backgrounds/gujarat/saurashtra/dist_saurashtra.png",
+		"mid": "res://assets/backgrounds/gujarat/saurashtra/mid_saurashtra.png",
+		"badge": "2. Saurashtra • Countryside & Stepwells",
+		"title": "SAURASHTRA COUNTRYSIDE",
+		"sub": "Farmland, Neem Groves & Historic Gujarat Heritage",
+	},
+	{
+		"id": "saurashtra",
+		"min_m": 480.0,
+		"max_m": 760.0,
+		"sky": SKY_PATH,
+		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
+		"mid": "res://assets/backgrounds/gujarat/semi_arid/mid_semi_arid.png",
+		"badge": "3. Semi-Arid Plains • Kutch Highway",
+		"title": "SEMI-ARID GUJARAT",
+		"sub": "Sandstone Mesas, Babul Scrub & Dusty Breeze",
+	},
+	{
+		"id": "kutch_approach",
+		"min_m": 760.0,
+		"max_m": 940.0,
+		"sky": SKY_PATH,
+		"dist": "res://assets/backgrounds/gujarat/little_rann/dist_little_rann.png",
+		"mid": "res://assets/backgrounds/gujarat/little_rann/mid_little_rann.png",
+		"badge": "4. Little Rann • Salt Marsh & Flamingos",
+		"title": "LITTLE RANN APPROACH",
+		"sub": "Seasonal Salt Wetlands & Passing Desert Shower",
+	},
+	{
+		"id": "rann_of_kutch",
+		"min_m": 940.0,
+		"max_m": 1300.0,
+		"sky": SKY_PATH,
+		"dist": "res://assets/backgrounds/gujarat/great_rann/dist_great_rann.png",
+		"mid": "res://assets/backgrounds/gujarat/great_rann/mid_great_rann.png",
+		"badge": "5. Great Rann of Kutch • Sunset Salt Desert",
+		"title": "WELCOME TO RANN OF KUTCH!",
+		"sub": "White Crystalline Salt Flats, Bhungas & Sunset Glow",
+	},
+]
+
+var _tex_cache: Dictionary = {}
+var _pending_paths: Dictionary = {}
+var _active_index: int = 0
+
+
+func reset(start_m: float = 0.0) -> void:
+	_tex_cache.clear()
+	_pending_paths.clear()
+	_active_index = get_zone_index(start_m)
+	var cur := ZONES[_active_index]
+	get_texture(cur["sky"])
+	get_texture(cur["dist"])
+	get_texture(cur["mid"])
+	if _active_index + 1 < ZONES.size():
+		_request_zone_async(_active_index + 1)
+
+
+func get_zone_index(distance_m: float) -> int:
+	for i in range(ZONES.size()):
+		if distance_m < float(ZONES[i]["max_m"]):
+			return i
+	return ZONES.size() - 1
+
+
+func get_zone_config(index: int) -> Dictionary:
+	return ZONES[clampi(index, 0, ZONES.size() - 1)]
+
+
+func is_zone_ready(index: int) -> bool:
+	var z := get_zone_config(index)
+	var ready := true
+	for key in ["sky", "dist", "mid"]:
+		var p: String = z[key]
+		if p == "" or _tex_cache.has(p):
+			continue
+		if _pending_paths.has(p):
+			var st := ResourceLoader.load_threaded_get_status(p)
+			if st == ResourceLoader.THREAD_LOAD_LOADED:
+				var tex := ResourceLoader.load_threaded_get(p) as Texture2D
+				_pending_paths.erase(p)
+				if tex:
+					_tex_cache[p] = tex
+					continue
+			elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				ready = false
+				continue
+			else:
+				_pending_paths.erase(p)
+				continue
+		elif ResourceLoader.exists(p):
+			if ResourceLoader.load_threaded_request(p, "Texture2D") == OK:
+				_pending_paths[p] = true
+				ready = false
+	return ready
+
+
+func get_texture(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if _pending_paths.has(path):
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var loaded := ResourceLoader.load_threaded_get(path) as Texture2D
+			_pending_paths.erase(path)
+			if loaded:
+				_tex_cache[path] = loaded
+				return loaded
+	if ResourceLoader.exists(path):
+		var tex := ResourceLoader.load(path) as Texture2D
+		_pending_paths.erase(path)
+		if tex:
+			_tex_cache[path] = tex
+		return tex
+	return null
+
+
+func update_streaming(distance_m: float) -> void:
+	if not _pending_paths.is_empty():
+		var finished: Array[String] = []
+		for path in _pending_paths.keys():
+			var st := ResourceLoader.load_threaded_get_status(path)
+			if st == ResourceLoader.THREAD_LOAD_LOADED:
+				var tex := ResourceLoader.load_threaded_get(path) as Texture2D
+				if tex:
+					_tex_cache[path] = tex
+				finished.append(path)
+			elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				finished.append(path)
+		for f_path in finished:
+			_pending_paths.erase(f_path)
+
+	var idx := get_zone_index(distance_m)
+	var cur := ZONES[idx]
+	if idx + 1 < ZONES.size() and distance_m >= float(cur["max_m"]) - PRELOAD_LOOKAHEAD_M:
+		_request_zone_async(idx + 1)
+	if idx - 1 >= 0 and distance_m <= float(cur["min_m"]) + 45.0:
+		_request_zone_async(idx - 1)
+	if idx != _active_index:
+		_active_index = idx
+
+
+func _request_zone_async(zone_idx: int) -> void:
+	if zone_idx < 0 or zone_idx >= ZONES.size():
+		return
+	var z := ZONES[zone_idx]
+	for key in ["sky", "dist", "mid"]:
+		var p: String = z[key]
+		if p != "" and not _tex_cache.has(p) and not _pending_paths.has(p) and ResourceLoader.exists(p):
+			if ResourceLoader.load_threaded_request(p, "Texture2D") == OK:
+				_pending_paths[p] = true

@@ -25,6 +25,7 @@ class RajasthanRoadChunk:
 	var edge_top_pts: PackedVector2Array
 	var edge_bot_pts: PackedVector2Array
 	var dash_segments: PackedVector2Array
+	var rain_sheen_segments: PackedVector2Array
 	var stones_dark: Array[PackedVector2Array] = []
 	var stones_light: Array[PackedVector2Array] = []
 	var potholes: PackedVector2Array = []
@@ -55,6 +56,8 @@ class RajasthanRoadChunk:
 			draw_polyline(asphalt_pts, terrain_ref.road_surface_color, 20.0, true)
 		if sheen_pts.size() >= 2 and terrain_ref:
 			draw_polyline(sheen_pts, terrain_ref.road_surface_color.lightened(0.08), 5.0, true)
+		if rain_sheen_segments.size() >= 2:
+			draw_multiline(rain_sheen_segments, Color(0.76, 0.86, 0.96, 0.24), 4.0, true)
 
 		if edge_top_pts.size() >= 2:
 			draw_polyline(edge_top_pts, Color(0.96, 0.94, 0.88, 0.86), 2.2, true)
@@ -111,15 +114,15 @@ static func spawn_rajasthan_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261128
 
-	# Load Rajasthan v3 desert props + authentic regional buildings
+	# Load Rajasthan painterly props mixed with authentic regional buildings
 	var haveli_pink := _load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_pink_haveli.png")
-	var bhunga_hut := _load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_desert_bhunga.png")
+	var bhunga_hut := _load_tex("res://assets/backgrounds/rajasthan/props/house_bhunga.png")
 	var house_jodhpur := _load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_jodhpur_blue.png")
 	var house_golden := _load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_golden_haveli.png")
-	var shop_chai := _load_tex("res://assets/indian_locations/rajasthan/v3/props/shop_rj_chai_dhaba.png")
+	var shop_chai := _load_tex("res://assets/backgrounds/rajasthan/props/shop_dhaba.png")
 
-	var tree_khejri := _load_tex("res://assets/indian_locations/rajasthan/v3/props/tree_rj_khejri.png")
-	var tree_acacia := _load_tex("res://assets/indian_locations/rajasthan/v3/props/tree_rj_acacia.png")
+	var tree_khejri := _load_tex("res://assets/backgrounds/rajasthan/props/tree_neem.png")
+	var tree_acacia := _load_tex("res://assets/backgrounds/rajasthan/props/tree_babul.png")
 	var tree_palm := _load_tex("res://assets/indian_locations/rajasthan/v3/props/tree_rj_date_palm.png")
 	var bush_thorn := _load_tex("res://assets/indian_locations/rajasthan/v3/props/bush_rj_thorn_scrub.png")
 	var bush_grass := _load_tex("res://assets/indian_locations/rajasthan/v3/props/bush_rj_dry_grass.png")
@@ -146,18 +149,9 @@ static func spawn_rajasthan_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 					return false
 		return true
 
-	# Speed breaker warning signs & desert hazard zones
-	if tex_sign_sb:
-		for sb_x in terrain.speed_breaker_x_positions:
-			var sign_x: float = sb_x - 4200.0
-			if sign_x > 650.0 and is_clear.call(sign_x, 900.0):
-				_add_sprite(get_prop_chunk.call(sign_x), tex_sign_sb, 86.0, sign_x, terrain.get_height_at(sign_x), -1)
-
+	# Warning signs handled by IndianRoadSignBoard.spawn_route_signage
 	for hz_x in terrain.hazard_zone_x_positions:
 		if is_clear.call(hz_x, 900.0):
-			if tex_sign_curve and is_clear.call(hz_x - 2400.0, 700.0):
-				var sx: float = hz_x - 2400.0
-				_add_sprite(get_prop_chunk.call(sx), tex_sign_curve, 86.0, sx, terrain.get_height_at(sx), -1)
 			if tex_cone:
 				for cone_off: float in [-1200.0, -600.0, 600.0, 1200.0]:
 					var cx: float = hz_x + cone_off
@@ -166,7 +160,7 @@ static func spawn_rajasthan_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 			if tex_barricade:
 				_add_sprite(get_prop_chunk.call(hz_x), tex_barricade, 50.0, hz_x, terrain.get_height_at(hz_x), -1)
 
-	# Roadside zone-authentic scenery across all 5 Rajasthan regions (0..1200m)
+	# Roadside zone-authentic scenery across all 6 Rajasthan regions (0..1200m)
 	var current_x := 700.0
 	while current_x < terrain.total_length_px - 750.0:
 		if not is_clear.call(current_x, 1250.0):
@@ -178,102 +172,114 @@ static func spawn_rajasthan_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 		var roll := rng.randf()
 		var parent_chunk: Node2D = get_prop_chunk.call(current_x)
 
-		# Zone 1: Jaipur Heritage (0 - 240m) -> Pink havelis, sandstone walls, Khejri trees
-		if dist_m < 240.0:
-			if roll < 0.36 and haveli_pink:
-				_add_sprite(parent_chunk, haveli_pink, rng.randf_range(150.0, 180.0), current_x, y, -3)
+		# Region 1: Jaipur City Outskirts (0 - 200m) -> Pink havelis, sandstone walls, Khejri trees, highway shops
+		if dist_m < 200.0:
+			if roll < 0.38 and haveli_pink:
+				_add_sprite(parent_chunk, haveli_pink, rng.randf_range(155.0, 185.0), current_x, y, -3)
 				if wall_sandstone:
-					_add_sprite(get_prop_chunk.call(current_x + 140.0), wall_sandstone, 54.0, current_x + 140.0, terrain.get_height_at(current_x + 140.0), -1)
-				current_x += rng.randf_range(1050.0, 1400.0)
+					_add_sprite(get_prop_chunk.call(current_x + 145.0), wall_sandstone, 54.0, current_x + 145.0, terrain.get_height_at(current_x + 145.0), -1)
+				current_x += rng.randf_range(1020.0, 1360.0)
 			elif roll < 0.72 and tree_khejri:
 				_add_sprite(parent_chunk, tree_khejri, rng.randf_range(165.0, 205.0), current_x, y, -2)
 				if bush_thorn:
-					_add_sprite(get_prop_chunk.call(current_x + 90.0), bush_thorn, 52.0, current_x + 90.0, terrain.get_height_at(current_x + 90.0), -1)
-				current_x += rng.randf_range(850.0, 1180.0)
-			elif shop_chai:
-				_add_sprite(parent_chunk, shop_chai, 96.0, current_x, y, -1)
-				current_x += rng.randf_range(900.0, 1250.0)
-			else:
-				current_x += 900.0
-
-		# Zone 2: Aravalli Outskirts (240 - 480m) -> Acacia, Khejri, stony scrub, walls
-		elif dist_m < 480.0:
-			if roll < 0.44 and tree_acacia:
-				_add_sprite(parent_chunk, tree_acacia, rng.randf_range(155.0, 195.0), current_x, y, -2)
-				if bush_grass:
-					_add_sprite(get_prop_chunk.call(current_x - 85.0), bush_grass, 44.0, current_x - 85.0, terrain.get_height_at(current_x - 85.0), -1)
-				current_x += rng.randf_range(840.0, 1180.0)
-			elif roll < 0.76 and tree_khejri:
-				_add_sprite(parent_chunk, tree_khejri, rng.randf_range(160.0, 198.0), current_x, y, -2)
-				current_x += rng.randf_range(860.0, 1200.0)
-			elif wall_sandstone:
-				_add_sprite(parent_chunk, wall_sandstone, 56.0, current_x, y, -1)
-				current_x += rng.randf_range(880.0, 1180.0)
-			else:
-				current_x += 900.0
-
-		# Zone 3: Desert Heritage (480 - 720m) -> Bhunga huts, camels, date palms, thorn scrub
-		elif dist_m < 720.0:
-			if roll < 0.30 and bhunga_hut:
-				_add_sprite(parent_chunk, bhunga_hut, rng.randf_range(135.0, 165.0), current_x, y, -3)
-				if prop_camel and rng.randf() < 0.65:
-					_add_sprite(get_prop_chunk.call(current_x + 135.0), prop_camel, 86.0, current_x + 135.0, terrain.get_height_at(current_x + 135.0), -2)
-				current_x += rng.randf_range(1020.0, 1380.0)
-			elif roll < 0.60 and tree_palm:
-				_add_sprite(parent_chunk, tree_palm, rng.randf_range(185.0, 225.0), current_x, y, -2)
-				if bush_grass:
-					_add_sprite(get_prop_chunk.call(current_x + 82.0), bush_grass, 46.0, current_x + 82.0, terrain.get_height_at(current_x + 82.0), -1)
-				current_x += rng.randf_range(860.0, 1200.0)
-			elif roll < 0.82 and prop_camel:
-				_add_sprite(parent_chunk, prop_camel, 88.0, current_x, y, -2)
-				current_x += rng.randf_range(900.0, 1240.0)
-			elif bush_thorn:
-				_add_sprite(parent_chunk, bush_thorn, 56.0, current_x, y, -1)
-				current_x += rng.randf_range(760.0, 1080.0)
-			else:
-				current_x += 880.0
-
-		# Zone 4: Jodhpur Blue City (720 - 960m) -> Blue City houses, Acacia, chai dhaba
-		elif dist_m < 960.0:
-			if roll < 0.38 and house_jodhpur:
-				_add_sprite(parent_chunk, house_jodhpur, rng.randf_range(145.0, 175.0), current_x, y, -3)
-				if tree_acacia and rng.randf() < 0.55:
-					_add_sprite(get_prop_chunk.call(current_x + 130.0), tree_acacia, 155.0, current_x + 130.0, terrain.get_height_at(current_x + 130.0), -2)
-				current_x += rng.randf_range(980.0, 1340.0)
-			elif roll < 0.76 and tree_acacia:
-				_add_sprite(parent_chunk, tree_acacia, rng.randf_range(155.0, 190.0), current_x, y, -2)
-				current_x += rng.randf_range(850.0, 1180.0)
+					_add_sprite(get_prop_chunk.call(current_x + 90.0), bush_thorn, 50.0, current_x + 90.0, terrain.get_height_at(current_x + 90.0), -1)
+				current_x += rng.randf_range(840.0, 1150.0)
 			elif shop_chai:
 				_add_sprite(parent_chunk, shop_chai, 96.0, current_x, y, -1)
 				current_x += rng.randf_range(900.0, 1220.0)
 			else:
+				current_x += 880.0
+
+		# Region 2: Rajasthani Countryside (200 - 400m) -> Rural bhunga huts, roadside dhabas, Khejri & Acacia trees
+		elif dist_m < 400.0:
+			if roll < 0.34 and bhunga_hut:
+				_add_sprite(parent_chunk, bhunga_hut, rng.randf_range(135.0, 165.0), current_x, y, -3)
+				if tree_khejri:
+					_add_sprite(get_prop_chunk.call(current_x + 135.0), tree_khejri, 175.0, current_x + 135.0, terrain.get_height_at(current_x + 135.0), -2)
+				current_x += rng.randf_range(940.0, 1280.0)
+			elif roll < 0.66 and tree_acacia:
+				_add_sprite(parent_chunk, tree_acacia, rng.randf_range(155.0, 195.0), current_x, y, -2)
+				if bush_grass:
+					_add_sprite(get_prop_chunk.call(current_x - 85.0), bush_grass, 44.0, current_x - 85.0, terrain.get_height_at(current_x - 85.0), -1)
+				current_x += rng.randf_range(840.0, 1140.0)
+			elif shop_chai:
+				_add_sprite(parent_chunk, shop_chai, 96.0, current_x, y, -1)
+				current_x += rng.randf_range(920.0, 1220.0)
+			else:
+				current_x += 880.0
+
+		# Region 3: Historic Rajasthan (400 - 600m) -> Ancient sandstone walls, blue/heritage houses, Aravalli scrub
+		elif dist_m < 600.0:
+			if roll < 0.34 and wall_sandstone:
+				_add_sprite(parent_chunk, wall_sandstone, rng.randf_range(62.0, 74.0), current_x, y, -1)
+				if house_jodhpur:
+					_add_sprite(get_prop_chunk.call(current_x + 145.0), house_jodhpur, 158.0, current_x + 145.0, terrain.get_height_at(current_x + 145.0), -3)
+				current_x += rng.randf_range(1020.0, 1340.0)
+			elif roll < 0.72 and tree_acacia:
+				_add_sprite(parent_chunk, tree_acacia, rng.randf_range(150.0, 185.0), current_x, y, -2)
+				if bush_thorn:
+					_add_sprite(get_prop_chunk.call(current_x + 90.0), bush_thorn, 52.0, current_x + 90.0, terrain.get_height_at(current_x + 90.0), -1)
+				current_x += rng.randf_range(880.0, 1180.0)
+			else:
 				current_x += 900.0
 
-		# Zone 5: Jaisalmer Golden City (960 - 1200m) -> Golden sandstone havelis, date palms, camels
-		else:
-			if roll < 0.36 and house_golden:
-				_add_sprite(parent_chunk, house_golden, rng.randf_range(150.0, 180.0), current_x, y, -3)
-				if tree_palm and rng.randf() < 0.60:
-					_add_sprite(get_prop_chunk.call(current_x + 135.0), tree_palm, 195.0, current_x + 135.0, terrain.get_height_at(current_x + 135.0), -2)
-				current_x += rng.randf_range(980.0, 1340.0)
-			elif roll < 0.68 and tree_palm:
-				_add_sprite(parent_chunk, tree_palm, rng.randf_range(185.0, 225.0), current_x, y, -2)
-				current_x += rng.randf_range(850.0, 1180.0)
+		# Region 4: Desert Transition (600 - 800m) -> Greenery thins out, thorny scrub & dusty dunes emerge
+		elif dist_m < 800.0:
+			if roll < 0.36 and bush_thorn:
+				_add_sprite(parent_chunk, bush_thorn, rng.randf_range(50.0, 62.0), current_x, y, -1)
+				if bush_grass:
+					_add_sprite(get_prop_chunk.call(current_x + 95.0), bush_grass, 42.0, current_x + 95.0, terrain.get_height_at(current_x + 95.0), -1)
+				current_x += rng.randf_range(880.0, 1180.0)
+			elif roll < 0.68 and wall_sandstone:
+				_add_sprite(parent_chunk, wall_sandstone, 52.0, current_x, y, -1)
+				current_x += rng.randf_range(950.0, 1280.0)
 			elif prop_camel:
 				_add_sprite(parent_chunk, prop_camel, 88.0, current_x, y, -2)
-				current_x += rng.randf_range(900.0, 1240.0)
+				current_x += rng.randf_range(1050.0, 1380.0)
+			else:
+				current_x += 920.0
+
+		# Region 5: Thar Desert (800 - 1000m) -> Open desert expanse, camels, sparse palms & brief passing shower
+		elif dist_m < 1000.0:
+			if roll < 0.42 and prop_camel:
+				_add_sprite(parent_chunk, prop_camel, rng.randf_range(84.0, 94.0), current_x, y, -2)
+				current_x += rng.randf_range(1150.0, 1520.0)
+			elif roll < 0.74 and tree_palm:
+				_add_sprite(parent_chunk, tree_palm, rng.randf_range(180.0, 218.0), current_x, y, -2)
+				if bush_grass:
+					_add_sprite(get_prop_chunk.call(current_x + 88.0), bush_grass, 40.0, current_x + 88.0, terrain.get_height_at(current_x + 88.0), -1)
+				current_x += rng.randf_range(1020.0, 1380.0)
+			elif bush_thorn:
+				_add_sprite(parent_chunk, bush_thorn, 52.0, current_x, y, -1)
+				current_x += rng.randf_range(950.0, 1280.0)
+			else:
+				current_x += 980.0
+
+		# Region 6: Jaisalmer Destination (1000 - 1200m) -> Golden sandstone havelis, date palms, camels
+		else:
+			if roll < 0.38 and house_golden:
+				_add_sprite(parent_chunk, house_golden, rng.randf_range(155.0, 185.0), current_x, y, -3)
+				if tree_palm and rng.randf() < 0.65:
+					_add_sprite(get_prop_chunk.call(current_x + 135.0), tree_palm, 195.0, current_x + 135.0, terrain.get_height_at(current_x + 135.0), -2)
+				current_x += rng.randf_range(980.0, 1320.0)
+			elif roll < 0.70 and tree_palm:
+				_add_sprite(parent_chunk, tree_palm, rng.randf_range(185.0, 222.0), current_x, y, -2)
+				current_x += rng.randf_range(860.0, 1180.0)
+			elif prop_camel:
+				_add_sprite(parent_chunk, prop_camel, 88.0, current_x, y, -2)
+				current_x += rng.randf_range(920.0, 1240.0)
 			else:
 				current_x += 880.0
 
 	# Highlight carved Osian Sandstone Temple Pillar in Zone 3 open stretch (~605m)
-	var osian_pillar := _load_tex("res://assets/indian_locations/rajasthan/v3/landmarks/osian_temple_pillar.png")
+	var osian_pillar := _load_tex("res://assets/backgrounds/rajasthan/landmarks/osian_temple_pillar.png")
 	if osian_pillar:
 		_add_sprite(get_prop_chunk.call(60500.0), osian_pillar, 195.0, 60500.0, terrain.get_height_at(60500.0), -2)
 
-	# Subtle warm desert sand-dust particles inside Thar Desert & Jaisalmer chunks (active ONLY when visible!)
-	for dx in range(49500, 118000, 6500):
+	# Subtle warm desert sand-dust particles across Desert Transition, Thar Desert & Jaisalmer (active ONLY when visible!)
+	for dx in range(61500, 118000, 5800):
 		var dxf := float(dx)
-		_spawn_desert_dust_haze(get_prop_chunk.call(dxf), dxf, terrain.get_height_at(dxf) - 70.0)
+		_spawn_desert_dust_haze(get_prop_chunk.call(dxf), dxf, terrain.get_height_at(dxf) - 55.0)
 
 	# Foreground desert dry grass tufts & sandstone rocks along lower verge (z_index=2)
 	if not fg_verge.is_empty():
@@ -435,14 +441,16 @@ static func _build_road_chunk(terrain: IndianRoadTerrainV2, c_min: float, c_max:
 	return rc
 
 static func _zone_soil_color(dist_m: float) -> Color:
-	if dist_m < 240.0:
-		return Color(0.80, 0.58, 0.38, 1.0) # Jaipur warm terracotta-sand
-	elif dist_m < 480.0:
-		return Color(0.73, 0.54, 0.34, 1.0) # Aravalli dry rocky soil
-	elif dist_m < 720.0:
-		return Color(0.87, 0.72, 0.42, 1.0) # Thar golden sand
-	elif dist_m < 960.0:
-		return Color(0.79, 0.62, 0.38, 1.0) # Marwar rocky ochre
+	if dist_m < 200.0:
+		return Color(0.80, 0.58, 0.38, 1.0) # Jaipur terracotta-sand
+	elif dist_m < 400.0:
+		return Color(0.73, 0.55, 0.34, 1.0) # Rural Aravalli loam
+	elif dist_m < 600.0:
+		return Color(0.77, 0.58, 0.36, 1.0) # Historic sandstone grit
+	elif dist_m < 800.0:
+		return Color(0.86, 0.70, 0.41, 1.0) # Desert transition sand
+	elif dist_m < 1000.0:
+		return Color(0.84, 0.67, 0.39, 1.0) # Thar Desert sand
 	else:
 		return Color(0.89, 0.72, 0.39, 1.0) # Jaisalmer golden sandstone dust
 
@@ -537,7 +545,7 @@ static func _add_sprite(parent: Node2D, tex: Texture2D, target_height: float, po
 		var s := target_height / th
 		spr.scale = Vector2(s, s)
 	spr.centered = true
-	spr.position = Vector2(pos_x, road_y - target_height * 0.5)
+	spr.position = Vector2(pos_x, road_y - target_height * 0.5 + 4.0)
 	spr.z_index = z_idx
 	parent.add_child(spr)
 	return spr

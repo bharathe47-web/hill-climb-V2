@@ -111,19 +111,19 @@ static func spawn_telangana_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 	rng.seed = 20261128
 
 	# Load Hyderabad city props & flora
-	var house_old := _load_tex("res://assets/indian_locations/telangana/v3/props/house_hyd_oldcity_haveli.png")
-	var house_heritage := _load_tex("res://assets/indian_locations/telangana/v3/props/house_hyd_heritage_mansion.png")
-	var shop_chai := _load_tex("res://assets/indian_locations/telangana/v3/props/shop_hyd_irani_chai.png")
-	var gate_old := _load_tex("res://assets/indian_locations/telangana/v3/props/prop_hyd_oldcity_gate.png")
-	var wall_golconda := _load_tex("res://assets/indian_locations/telangana/v3/props/prop_hyd_golconda_wall.png")
-	var boulder_tor := _load_tex("res://assets/indian_locations/telangana/v3/props/prop_hyd_granite_tor.png")
-	var lamp := _load_tex("res://assets/indian_locations/telangana/v3/props/prop_hyd_streetlight.png")
-	var tree_gulmohar := _load_tex("res://assets/indian_locations/telangana/v3/props/tree_hyd_gulmohar.png")
-	var tree_neem := _load_tex("res://assets/indian_locations/telangana/v3/props/tree_hyd_neem.png")
-	var tree_palm := _load_tex("res://assets/indian_locations/telangana/v3/props/tree_hyd_palm.png")
-	var bush_bougain := _load_tex("res://assets/indian_locations/telangana/v3/props/bush_hyd_bougainvillea.png")
-	var bush_scrub := _load_tex("res://assets/indian_locations/telangana/v3/props/bush_hyd_scrub.png")
-	var fg_verge := _load_tex("res://assets/indian_locations/telangana/v3/foreground/fg_hyd_road_verge.png")
+	var house_old := _load_tex("res://assets/backgrounds/telangana/props/house_hyd_oldcity_haveli.png")
+	var house_heritage := _load_tex("res://assets/backgrounds/telangana/props/house_hyd_heritage_mansion.png")
+	var shop_chai := _load_tex("res://assets/backgrounds/telangana/props/shop_hyd_irani_chai.png")
+	var gate_old := _load_tex("res://assets/backgrounds/telangana/props/prop_hyd_oldcity_gate.png")
+	var wall_golconda := _load_tex("res://assets/backgrounds/telangana/props/prop_hyd_golconda_wall.png")
+	var boulder_tor := _load_tex("res://assets/backgrounds/telangana/props/prop_hyd_granite_tor.png")
+	var lamp := _load_tex("res://assets/backgrounds/telangana/props/prop_hyd_streetlight.png")
+	var tree_gulmohar := _load_tex("res://assets/backgrounds/telangana/props/tree_hyd_gulmohar.png")
+	var tree_neem := _load_tex("res://assets/backgrounds/telangana/props/tree_hyd_neem.png")
+	var tree_palm := _load_tex("res://assets/backgrounds/telangana/props/tree_hyd_palm.png")
+	var bush_bougain := _load_tex("res://assets/backgrounds/telangana/props/bush_hyd_bougainvillea.png")
+	var bush_scrub := _load_tex("res://assets/backgrounds/telangana/props/bush_hyd_scrub.png")
+	var fg_verge := _load_tex("res://assets/backgrounds/telangana/props/fg_hyd_verge.png")
 
 	var tex_sign_sb := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_sign_speed_breaker.png")
 	var tex_sign_curve := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_sign_curve_ahead.png")
@@ -138,6 +138,9 @@ static func spawn_telangana_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 			for wp in terrain.active_route.waypoints:
 				if absf(check_x - wp.distance_m * 100.0) < 1200.0:
 					return false
+		for hx in terrain.hazard_zone_x_positions:
+			if absf(check_x - float(hx)) < 700.0:
+				return false
 		return true
 
 	# Streetlights along Hussain Sagar & City Heritage boulevards + golden-hour motes
@@ -203,19 +206,26 @@ static func spawn_telangana_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 					_add_sprite(get_prop_chunk.call(veg_cursor), bs, rng.randf_range(50.0, 72.0), veg_cursor, vy, -2)
 		veg_cursor += rng.randf_range(1400.0, 2200.0)
 
-	# Speed breaker warning signs & hazard barricades
-	if tex_sign_sb:
-		for sb_x in terrain.speed_breaker_x_positions:
-			var sy := terrain.get_height_at(sb_x - 360.0)
-			_add_sprite(get_prop_chunk.call(sb_x - 360.0), tex_sign_sb, 92.0, sb_x - 360.0, sy, -1)
-
+	# Warning signs handled by IndianRoadSignBoard.spawn_route_signage
 	for hz_x in terrain.hazard_zone_x_positions:
-		if tex_sign_curve:
-			_add_sprite(get_prop_chunk.call(hz_x - 320.0), tex_sign_curve, 92.0, hz_x - 320.0, terrain.get_height_at(hz_x - 320.0), -1)
+		var hz_clear := true
+		for lx in landmark_x_positions:
+			if absf(hz_x - lx) < 1000.0:
+				hz_clear = false
+				break
+		if hz_clear and terrain.active_route != null:
+			for wp in terrain.active_route.waypoints:
+				if absf(hz_x - wp.distance_m * 100.0) < 1100.0:
+					hz_clear = false
+					break
+		if not hz_clear:
+			continue
 		if tex_barricade:
-			_add_sprite(get_prop_chunk.call(hz_x), tex_barricade, 58.0, hz_x, terrain.get_height_at(hz_x), -2)
+			_add_sprite(get_prop_chunk.call(hz_x), tex_barricade, 52.0, hz_x, terrain.get_height_at(hz_x), 1)
 		if tex_cone:
-			_add_sprite(get_prop_chunk.call(hz_x + 160.0), tex_cone, 40.0, hz_x + 160.0, terrain.get_height_at(hz_x + 160.0), 1)
+			for c_off: float in [-220.0, 175.0]:
+				var cx: float = hz_x + c_off
+				_add_sprite(get_prop_chunk.call(cx), tex_cone, 34.0, cx, terrain.get_height_at(cx), 2)
 
 	# Foreground urban verge clusters
 	if fg_verge:

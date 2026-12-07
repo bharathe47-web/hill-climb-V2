@@ -5,6 +5,7 @@ extends Node2D
 ## Displays authentic state landmarks without signboard occlusion and with dynamic scale normalization.
 
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
+const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
 
 signal landmark_reached(landmark_id: String, waypoint: WaypointData)
 
@@ -98,6 +99,27 @@ func _ready() -> void:
 		title_label.text = landmark_title
 	if is_instance_valid(subtitle_label):
 		subtitle_label.text = landmark_subtitle
+
+	var sb_node := get_node_or_null("Signboard")
+	if is_instance_valid(sb_node) and sb_node.visible:
+		for legacy_name in ["SignPost", "SignBg", "SignBorder", "TitleLabel", "SubtitleLabel"]:
+			var ln := sb_node.get_node_or_null(legacy_name)
+			if is_instance_valid(ln):
+				ln.visible = false
+		var board := IndianRoadSignBoardScript.new()
+		board.name = "IndianRoadSignBoard"
+		board.configure(
+			IndianRoadSignBoardScript.SignType.TOURIST,
+			landmark_title,
+			landmark_subtitle,
+			"",
+			"",
+			IndianRoadSignBoardScript.WarningKind.SPEED_BREAKER,
+			true,
+			0.0,
+			-sb_node.position.y
+		)
+		sb_node.add_child(board)
 
 	if is_instance_valid(trigger_area):
 		trigger_area.body_entered.connect(_on_body_entered)
