@@ -504,6 +504,7 @@ const TEX_HELL_ROCKS: Array = [
 	preload("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
 ]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
+const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/molten_lava_racing_track.png")
 const TEX_PROPS: Array = [
 	preload("res://assets/environment/countryside/fences/wooden_fence_01.png"),
 	preload("res://assets/environment/countryside/fences/wooden_fence_broken.png"),
@@ -659,6 +660,7 @@ func _apply_geometry() -> void:
 	# The Heaven/Hell 1920x99 strips were consequently repeated down the whole
 	# world depth, creating the giant flat slab visible in the supplied captures.
 	var texture_height := active_ground_tex.get_height() if active_ground_tex else 70
+	var use_normal_warm_gradient := false
 	if is_heaven:
 		# Sleek royal ivory marble roadway deck (68px depth) with gold diamond inlays
 		visual_surface_band_depth = 68.0
@@ -672,8 +674,9 @@ func _apply_geometry() -> void:
 	elif is_hell:
 		visual_surface_band_depth = 56.0
 	else:
-		# Clean, slim countryside grass crest (38px depth) seamlessly transitioning to the earth body
-		visual_surface_band_depth = 38.0
+		# Thicker countryside road crust (62px depth) with 4-stop warm gradient transitioning into soil
+		visual_surface_band_depth = 62.0
+		use_normal_warm_gradient = true
 	if is_floating_platform and not is_heaven:
 		visual_surface_band_depth = minf(visual_surface_band_depth, platform_thickness * 0.42)
 
@@ -681,56 +684,129 @@ func _apply_geometry() -> void:
 		_apply_destroyed_city_geometry(poly_pts, first_pt, last_pt, local_bottom_y)
 		return
 
-	var ground_band_pts := PackedVector2Array()
-	for pt in generated_surface_points:
-		ground_band_pts.append(pt)
-	for i in range(generated_surface_points.size() - 1, -1, -1):
-		var pt := generated_surface_points[i]
-		ground_band_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth))
+	var hell_bot_pts := PackedVector2Array()
+	if is_hell and generated_surface_points.size() >= 2:
+		var n_h := generated_surface_points.size()
+		hell_bot_pts.resize(n_h)
+		for i in range(n_h):
+			var tangent: Vector2
+			if i == 0:
+				tangent = Vector2(1.0, start_slope).normalized()
+			elif i == n_h - 1:
+				tangent = Vector2(1.0, get_exit_slope()).normalized()
+			else:
+				tangent = (generated_surface_points[i + 1] - generated_surface_points[i - 1]).normalized()
+			var norm_down := Vector2(-tangent.y, tangent.x)
+			var bot_p := generated_surface_points[i] + norm_down * visual_surface_band_depth
+			if i > 0 and bot_p.x <= hell_bot_pts[i - 1].x + 0.5:
+				bot_p.x = hell_bot_pts[i - 1].x + 0.5
+			hell_bot_pts[i] = bot_p
 
 	if ground_polygon:
-		ground_polygon.polygon = ground_band_pts
 		ground_polygon.color = active_ground_col
 		ground_polygon.texture = active_ground_tex
 		ground_polygon.texture_scale = Vector2(1.0, 1.0)
 		ground_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		ground_polygon.z_index = -2 if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN else 0
 
-		# Explicit UV mapping guarantees grass blades exist ONLY along the top surface,
-		# pointing upward into the air, with pure soil at the bottom (zero downward/internal grass).
-		var ground_uv := PackedVector2Array()
 		var g_tex_h: float = float(active_ground_tex.get_height()) if active_ground_tex else 128.0
 		var g_top_v: float = 12.0 if (active_ground_tex == TEX_CRACKED_ASPHALT or active_ground_tex == TEX_LANDSLIDE_SURFACE) else 0.0
-		for pt in generated_surface_points:
-			ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_top_v))
-		for i in range(generated_surface_points.size() - 1, -1, -1):
-			var pt := generated_surface_points[i]
-			ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_tex_h))
-		ground_polygon.uv = ground_uv
-
-		# Subtle sunlit rim-light along the crest: brighter at the very top edge, easing to a
-		# slightly deeper tone toward the base of the thin crust, so hills read with more depth
-		# instead of a flat painted band. Mirrors the shading approach already used on SubsoilPolygon.
+		var ground_band_pts := PackedVector2Array()
+		var ground_uv := PackedVector2Array()
 		var ground_colors := PackedColorArray()
-		for pt in generated_surface_points:
-			ground_colors.append(Color(1.1, 1.1, 1.02, 1.0))
-		for i in range(generated_surface_points.size() - 1, -1, -1):
-			ground_colors.append(Color(0.88, 0.88, 0.88, 1.0))
-		ground_polygon.vertex_colors = ground_colors
+
+		if use_normal_warm_gradient and generated_surface_points.size() >= 2:
+			# 4-row strip grid (0%, 33%, 66%, 100% of band depth) with explicit convex triangles
+			# so the 4-stop warm gradient interpolates cleanly across slopes, crests, and dips.
+			var n_surf := generated_surface_points.size()
+			for r in range(4):
+				var frac: float = NORMAL_GRADIENT_FRACS[r]
+				var row_col: Color = NORMAL_GRADIENT_COLORS[r]
+				var row_v: float = lerpf(g_top_v, g_tex_h, frac)
+				var row_depth: float = visual_surface_band_depth * frac
+				for pt in generated_surface_points:
+					ground_band_pts.append(Vector2(pt.x, pt.y + row_depth))
+					ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, row_v))
+					ground_colors.append(row_col)
+			var tri_polys: Array = []
+			for r in range(3):
+				var row_a := r * n_surf
+				var row_b := (r + 1) * n_surf
+				for i in range(n_surf - 1):
+					var v00 := row_a + i
+					var v01 := row_a + i + 1
+					var v10 := row_b + i
+					var v11 := row_b + i + 1
+					tri_polys.append(PackedInt32Array([v00, v01, v11]))
+					tri_polys.append(PackedInt32Array([v00, v11, v10]))
+			ground_polygon.polygon = ground_band_pts
+			ground_polygon.polygons = tri_polys
+			ground_polygon.uv = ground_uv
+			ground_polygon.vertex_colors = ground_colors
+		elif is_hell and hell_bot_pts.size() == generated_surface_points.size():
+			# Hell crust: offset along downward surface normal + explicit column-quad triangles
+			# so sharp humps/dips never create long same-edge smeared triangles or thin out.
+			var n_surf := generated_surface_points.size()
+			for pt in generated_surface_points:
+				ground_band_pts.append(pt)
+				ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_top_v))
+				ground_colors.append(Color(1.1, 1.1, 1.02, 1.0))
+			for i in range(n_surf):
+				var pt := generated_surface_points[i]
+				ground_band_pts.append(hell_bot_pts[i])
+				ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_tex_h))
+				ground_colors.append(Color(0.88, 0.88, 0.88, 1.0))
+			var hell_tris: Array = []
+			for i in range(n_surf - 1):
+				var v00 := i
+				var v01 := i + 1
+				var v10 := n_surf + i
+				var v11 := n_surf + i + 1
+				hell_tris.append(PackedInt32Array([v00, v01, v11]))
+				hell_tris.append(PackedInt32Array([v00, v11, v10]))
+			ground_polygon.polygon = ground_band_pts
+			ground_polygon.polygons = hell_tris
+			ground_polygon.uv = ground_uv
+			ground_polygon.vertex_colors = ground_colors
+		else:
+			for pt in generated_surface_points:
+				ground_band_pts.append(pt)
+			for i in range(generated_surface_points.size() - 1, -1, -1):
+				var pt := generated_surface_points[i]
+				ground_band_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth))
+			for pt in generated_surface_points:
+				ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_top_v))
+			for i in range(generated_surface_points.size() - 1, -1, -1):
+				var pt := generated_surface_points[i]
+				ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_tex_h))
+			for pt in generated_surface_points:
+				ground_colors.append(Color(1.1, 1.1, 1.02, 1.0))
+			for i in range(generated_surface_points.size() - 1, -1, -1):
+				ground_colors.append(Color(0.88, 0.88, 0.88, 1.0))
+			ground_polygon.polygons = []
+			ground_polygon.polygon = ground_band_pts
+			ground_polygon.uv = ground_uv
+			ground_polygon.vertex_colors = ground_colors
 
 	# 2. Build the visible underground body below the top crust. Collision stays
 	# on poly_pts above, so visual material changes cannot alter vehicle physics.
 	if subsoil_polygon:
 		var subsoil_pts := PackedVector2Array()
-		for pt in generated_surface_points:
-			subsoil_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth))
+		if is_hell and not hell_bot_pts.is_empty():
+			for bp in hell_bot_pts:
+				subsoil_pts.append(bp)
+		else:
+			for pt in generated_surface_points:
+				subsoil_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth))
 		if is_floating_platform:
 			for i in range(generated_surface_points.size() - 1, -1, -1):
 				var pt := generated_surface_points[i]
 				subsoil_pts.append(Vector2(pt.x, pt.y + platform_thickness))
 		else:
-			subsoil_pts.append(Vector2(last_pt.x, local_bottom_y))
-			subsoil_pts.append(Vector2(first_pt.x, local_bottom_y))
+			var skirt_r_x := hell_bot_pts[hell_bot_pts.size() - 1].x if (is_hell and not hell_bot_pts.is_empty()) else last_pt.x
+			var skirt_l_x := hell_bot_pts[0].x if (is_hell and not hell_bot_pts.is_empty()) else first_pt.x
+			subsoil_pts.append(Vector2(skirt_r_x, local_bottom_y))
+			subsoil_pts.append(Vector2(skirt_l_x, local_bottom_y))
 		subsoil_polygon.polygon = subsoil_pts
 		subsoil_polygon.color = active_subsoil_col
 		subsoil_polygon.texture = active_subsoil_tex
@@ -878,8 +954,18 @@ func _apply_geometry() -> void:
 	if grass_line:
 		grass_line.visible = true
 		grass_line.points = generated_surface_points
-		grass_line.width = 2.0
-		grass_line.default_color = active_grass_col
+		if is_hell:
+			grass_line.width = 14.0
+			grass_line.default_color = Color(1.0, 1.0, 1.0, 1.0)
+			grass_line.texture = TEX_HELL_MOLTEN_RIM
+			grass_line.texture_mode = Line2D.LINE_TEXTURE_TILE
+			grass_line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		else:
+			grass_line.width = 11.0 if is_heaven else 2.0
+			grass_line.default_color = active_grass_col
+			grass_line.texture = null
+			grass_line.texture_mode = Line2D.LINE_TEXTURE_NONE
+			grass_line.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 		grass_line.joint_mode = Line2D.LINE_JOINT_ROUND
 		grass_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		grass_line.end_cap_mode = Line2D.LINE_CAP_ROUND
@@ -887,7 +973,22 @@ func _apply_geometry() -> void:
 		grass_line.z_index = 0
 
 	if grass_highlight_line:
-		grass_highlight_line.visible = false
+		if is_heaven:
+			var hl_pts := PackedVector2Array()
+			hl_pts.resize(generated_surface_points.size())
+			for idx in range(generated_surface_points.size()):
+				hl_pts[idx] = generated_surface_points[idx] + Vector2(0.0, -2.5)
+			grass_highlight_line.visible = true
+			grass_highlight_line.points = hl_pts
+			grass_highlight_line.width = active_grass_hl_width * 3.0 # 1.2 * 3.0 = 3.6px highlight inside 11.0px gold base
+			grass_highlight_line.default_color = active_grass_hl
+			grass_highlight_line.joint_mode = Line2D.LINE_JOINT_ROUND
+			grass_highlight_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			grass_highlight_line.end_cap_mode = Line2D.LINE_CAP_ROUND
+			grass_highlight_line.antialiased = true
+			grass_highlight_line.z_index = 0
+		else:
+			grass_highlight_line.visible = false
 
 	# 4. Optional procedural surface details (props, flora, rocks)
 	if decorations_root:
@@ -904,7 +1005,9 @@ func _apply_destroyed_city_geometry(poly_pts: PackedVector2Array, first_pt: Vect
 	if facade:
 		facade.visible = false
 	if ground_polygon:
+		ground_polygon.polygons = []
 		ground_polygon.uv = PackedVector2Array()
+		ground_polygon.vertex_colors = PackedColorArray()
 		ground_polygon.polygon = poly_pts
 		ground_polygon.color = Color(0.70, 0.58, 0.46, 1.0)
 		ground_polygon.texture = TEX_SURVIVAL_GROUND
@@ -945,6 +1048,14 @@ func align_bottom_to_global_depth(_global_bottom: float = 3500.0) -> void:
 	if generated_surface_points.size() < 2 or is_floating_platform:
 		return
 	_apply_geometry()
+
+const NORMAL_GRADIENT_FRACS: Array[float] = [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0]
+const NORMAL_GRADIENT_COLORS: Array[Color] = [
+	Color(0.95, 0.85, 0.66, 1.0), # #F2D9A8 — sunlit crest
+	Color(0.79, 0.60, 0.39, 1.0), # #C99A62 — sandy worn path
+	Color(0.55, 0.37, 0.24, 1.0), # #8B5E3C — packed dirt
+	Color(0.35, 0.24, 0.16, 1.0), # #5A3D28 — shadow, blends toward soil
+]
 
 func _build_decorations() -> void:
 	if not decorations_root:

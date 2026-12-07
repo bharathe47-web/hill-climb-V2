@@ -21,6 +21,11 @@ extends Camera2D
 @export var heaven_ascent_vertical_offset: float = -145.0
 @export var heaven_ascent_tilt_rad: float = -0.060
 
+@export_group("Hell Melt Focus")
+@export var hell_melt_zoom_delta: float = 0.42
+@export var hell_melt_horizontal_offset: float = 48.0
+@export var hell_melt_vertical_offset: float = -12.0
+
 var trauma: float = 0.0
 var _trauma_time: float = 0.0
 var target_vertical_offset: float = -50.0
@@ -33,6 +38,7 @@ var _heaven_ascent_blend: float = 0.0
 func _ready() -> void:
 	ignore_rotation = false
 	position_smoothing_enabled = false # Custom lerp in physics process gives more responsive vehicle feel
+	_base_follow_offset_x = follow_offset.x
 	zoom = Vector2(base_zoom, base_zoom)
 	if is_instance_valid(target):
 		snap_to_target()
@@ -71,8 +77,28 @@ func set_realm_state(new_state: int) -> void:
 func trigger_hell_rumble() -> void:
 	add_trauma(0.20)
 
-## Tactile impact trauma on landing in catch basin or terrace
+## Sharp crystalline shatter tremor when the angel breaks the Heaven exit road (distinct from Hell collapse).
+func trigger_heaven_road_break_shake() -> void:
+	trauma = clampf(maxf(trauma, 0.48), 0.0, 1.0)
+
+var _lava_chase_active: bool = false
+var _lava_chase_time: float = 0.0
+
+## Sustained surging rumble while the Hell exit lava wave rises and chases the vehicle.
+func trigger_lava_chase_rumble() -> void:
+	_lava_chase_active = true
+	_lava_chase_time = 0.0
+	add_trauma(0.32)
+
+## Ends the sustained Hell exit lava chase rumble once safely across the portal, caught, or reset.
+func end_lava_chase_rumble() -> void:
+	_lava_chase_active = false
+	_lava_chase_time = 0.0
+
+## Tactile impact trauma on landing in catch basin or terrace (suppressed during controlled Hell fall/melt beat)
 func trigger_landing_thud() -> void:
+	if _hell_fall_active or _hell_melt_active:
+		return
 	add_trauma(0.25)
 
 ## Pulls back zoom and pans/tilts up to dramatically frame the Normal->Heaven ramp ascent.
@@ -83,19 +109,66 @@ func trigger_heaven_ascent_climb() -> void:
 func end_heaven_ascent_climb() -> void:
 	_heaven_ascent_active = false
 
+const HELL_IMPACT_TRAUMA: float = 0.38
+
 var _hell_collapse_active: bool = false
 var _hell_collapse_blend: float = 0.0
+var _hell_fall_active: bool = false
+var _hell_fall_elapsed: float = 0.0
+var _hell_fall_duration: float = 1.30
+var _hell_melt_active: bool = false
+var _hell_melt_blend: float = 0.0
+var _hell_melt_shimmer_active: bool = false
+var _hell_melt_shimmer_time: float = 0.0
+var _base_follow_offset_x: float = 180.0
 
 ## Engages urgent tighter follow + heavy landslide trauma shake for the Normal->Hell collapse.
 func trigger_hell_collapse_shake() -> void:
+	_hell_melt_active = false
+	_hell_fall_active = false
+	_hell_fall_elapsed = 0.0
 	_hell_collapse_active = true
 	add_trauma(0.55)
 
-## Clears urgent collapse camera framing inside the 2.0s black-screen reveal
+## Begins progressively escalating trauma when the collapsing vehicle becomes airborne toward the lava basin.
+func trigger_hell_fall_shake(fall_duration_sec: float = 1.30) -> void:
+	_hell_melt_active = false
+	_hell_fall_active = true
+	_hell_fall_elapsed = 0.0
+	_hell_fall_duration = maxf(0.25, fall_duration_sec)
+	trauma = maxf(trauma, 0.14)
+
+## Layers final lava-contact slam onto accumulated fall trauma, then hands off into steady close melt focus.
+func trigger_hell_melt_focus() -> void:
+	_hell_collapse_active = false
+	_hell_fall_active = false
+	_hell_fall_elapsed = 0.0
+	_hell_melt_active = true
+	add_trauma(HELL_IMPACT_TRAUMA)
+
+## Distinct low heat-shimmer tremor playing during active lava melt (lighter than landslide collapse).
+func trigger_hell_melt_shake() -> void:
+	_hell_melt_shimmer_active = true
+	_hell_melt_shimmer_time = 0.0
+
+## Ends melt camera focus explicitly (normally invoked inside the black-screen reveal).
+func end_hell_melt_focus() -> void:
+	_hell_melt_active = false
+	_hell_melt_blend = 0.0
+	_hell_melt_shimmer_active = false
+	_hell_melt_shimmer_time = 0.0
+	_lava_chase_active = false
+	_lava_chase_time = 0.0
+	follow_offset.x = _base_follow_offset_x
+
+## Clears urgent collapse & melt camera framing inside the 2.0s black-screen reveal
 ## and restores exact base_zoom so Hell reveals at identical vehicle-to-world proportions.
 func end_hell_collapse_framing() -> void:
 	_hell_collapse_active = false
 	_hell_collapse_blend = 0.0
+	_hell_fall_active = false
+	_hell_fall_elapsed = 0.0
+	end_hell_melt_focus()
 	rotation = 0.0
 	zoom = Vector2(base_zoom, base_zoom)
 
@@ -108,6 +181,8 @@ func update_biome_framing(biome_type: int) -> void:
 			set_realm_state(WorldCycleSchedule.WorldState.HELL_ACTIVE)
 		_:
 			set_realm_state(WorldCycleSchedule.WorldState.NORMAL_LAND)
+	follow_offset.x = _base_follow_offset_x
+	follow_offset.y = target_vertical_offset
 	zoom = Vector2(base_zoom, base_zoom)
 	rotation = 0.0
 
@@ -122,7 +197,7 @@ func trigger_heaven_launch_surge() -> void:
 ## Harder, heavier hit for crossing into Hell: more trauma than a hard landing, no zoom kick
 ## (this is a fall/slam, not a forward surge), so it reads distinctly from the Heaven launch.
 func trigger_hell_portal_slam() -> void:
-	add_trauma(0.38)
+	add_trauma(HELL_IMPACT_TRAUMA)
 
 ## A gentler settle for crossing the Return portal back to Normal Land: a small bump rather
 ## than a slam or a surge, matching the calmer, "back to baseline" character of that moment.
@@ -170,6 +245,15 @@ func reset_camera() -> void:
 	_heaven_ascent_blend = 0.0
 	_hell_collapse_active = false
 	_hell_collapse_blend = 0.0
+	_hell_fall_active = false
+	_hell_fall_elapsed = 0.0
+	_hell_melt_active = false
+	_hell_melt_blend = 0.0
+	_hell_melt_shimmer_active = false
+	_hell_melt_shimmer_time = 0.0
+	_lava_chase_active = false
+	_lava_chase_time = 0.0
+	follow_offset.x = _base_follow_offset_x
 	rotation = 0.0
 	zoom = Vector2(base_zoom, base_zoom)
 	snap_to_target()
@@ -182,16 +266,21 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	
-	# Smoothly ease vertical follow offset and ascent / collapse framing blends
+	# Smoothly ease vertical follow offset and ascent / collapse / melt framing blends
 	# (scenic_vertical_offset is the Indian Roads per-state framing; 0.0 elsewhere)
 	var ascent_rate: float = 3.0 if _heaven_ascent_active else 2.2
 	_heaven_ascent_blend = lerpf(_heaven_ascent_blend, 1.0 if _heaven_ascent_active else 0.0, clampf(delta * ascent_rate, 0.0, 1.0))
 	_hell_collapse_blend = lerpf(_hell_collapse_blend, 1.0 if _hell_collapse_active else 0.0, clampf(delta * 4.2, 0.0, 1.0))
+	_hell_melt_blend = lerpf(_hell_melt_blend, 1.0 if _hell_melt_active else 0.0, clampf(delta * 3.8, 0.0, 1.0))
+
+	follow_offset.x = lerpf(_base_follow_offset_x, hell_melt_horizontal_offset, _hell_melt_blend)
 	var desired_vertical_offset: float = lerpf(target_vertical_offset + scenic_vertical_offset, heaven_ascent_vertical_offset, _heaven_ascent_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, 28.0, _hell_collapse_blend)
+	desired_vertical_offset = lerpf(desired_vertical_offset, hell_melt_vertical_offset, _hell_melt_blend)
 	follow_offset.y = lerpf(follow_offset.y, desired_vertical_offset, delta * 3.8)
 	var desired_tilt: float = heaven_ascent_tilt_rad * _heaven_ascent_blend + 0.055 * _hell_collapse_blend
-	rotation = lerpf(rotation, desired_tilt, clampf(delta * 3.5, 0.0, 1.0))
+	desired_tilt = lerpf(desired_tilt, 0.0, _hell_melt_blend)
+	rotation = lerpf(rotation, desired_tilt, clampf(delta * 3.8, 0.0, 1.0))
 	
 	var target_pos: Vector2 = target.global_position + follow_offset
 	
@@ -202,14 +291,14 @@ func _physics_process(delta: float) -> void:
 		var min_vy_look: float = lerpf(-60.0, -145.0, _heaven_ascent_blend)
 		var vy_gain: float = lerpf(0.08, 0.14, _heaven_ascent_blend)
 		var lookahead: Vector2 = Vector2(clampf(vel.x * lookahead_factor, -80.0, max_lookahead), clampf(vel.y * vy_gain, min_vy_look, 60.0))
-		target_pos += lookahead
+		target_pos += lookahead * (1.0 - _hell_melt_blend)
 		current_speed = vel.length()
 
 	# Ease the lens out at speed (capped, smoothed) so acceleration reads as a sense of velocity
 	# rather than a jarring zoom snap; eases back in again when the vehicle slows or stops.
 	var speed_ratio: float = clampf(current_speed / zoom_speed_reference, 0.0, 1.0)
-	var target_zoom_scalar: float = (base_zoom + speed_ratio * max_zoom_out) * scenic_zoom_mult + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend
-	var eff_zoom_speed: float = lerpf(zoom_smoothing_speed, 4.4, maxf(_heaven_ascent_blend, _hell_collapse_blend))
+	var target_zoom_scalar: float = (base_zoom + speed_ratio * max_zoom_out) * scenic_zoom_mult + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend + hell_melt_zoom_delta * _hell_melt_blend
+	var eff_zoom_speed: float = lerpf(zoom_smoothing_speed, 4.6, maxf(maxf(_heaven_ascent_blend, _hell_collapse_blend), _hell_melt_blend))
 	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, eff_zoom_speed * delta)
 
 	# Nitro punch: a short-lived decaying kick layered directly on top of the smoothed speed
@@ -226,7 +315,7 @@ func _physics_process(delta: float) -> void:
 	zoom = Vector2(new_zoom_scalar, new_zoom_scalar)
 	
 	# Smoothly track horizontal motion while gently damping vertical terrain movement
-	var eff_follow_speed: float = lerpf(follow_smoothing_speed, follow_smoothing_speed * 1.45, _hell_collapse_blend)
+	var eff_follow_speed: float = lerpf(follow_smoothing_speed, follow_smoothing_speed * 1.45, maxf(_hell_collapse_blend, _hell_melt_blend))
 	global_position.x = lerpf(global_position.x, target_pos.x, eff_follow_speed * delta)
 	global_position.y = lerpf(global_position.y, target_pos.y, (eff_follow_speed * 0.72) * delta)
 
@@ -241,13 +330,31 @@ func _physics_process(delta: float) -> void:
 	# floor under the *shake magnitude* (not the decaying trauma value itself), so a landing or
 	# portal slam while in Hell still spikes and decays naturally, just settling back down to
 	# a persistent low shake instead of all the way to stillness.
-	var effective_trauma: float = maxf(trauma, _hell_ambient_unrest)
+	# Progressive fall shake: escalates steadily as the airborne car drops closer to the lava basin,
+	# then transitions seamlessly into a sharp lava-contact pulse that settles within the first third of melt.
+	if _hell_fall_active:
+		_hell_fall_elapsed += delta
+		var fall_t: float = clampf(_hell_fall_elapsed / _hell_fall_duration, 0.0, 1.0)
+		var fall_floor: float = lerpf(0.14, 0.52, pow(fall_t, 1.85))
+		trauma = clampf(maxf(trauma, fall_floor), 0.0, 0.55)
+
+	if _hell_melt_shimmer_active:
+		_hell_melt_shimmer_time += delta
+		var fade_w: float = clampf(1.0 - maxf(0.0, _hell_melt_shimmer_time - 2.4) / 0.6, 0.0, 1.0)
+		var shim_mag: float = 1.65 * fade_w
+		global_position += Vector2(sin(_hell_melt_shimmer_time * 28.0) * shim_mag, cos(_hell_melt_shimmer_time * 34.0) * shim_mag * 0.8)
+
+	var chase_floor: float = 0.0
+	if _lava_chase_active:
+		_lava_chase_time += delta
+		chase_floor = 0.22 + 0.08 * sin(_lava_chase_time * 7.5)
+
+	var effective_trauma: float = maxf(trauma, maxf(_hell_ambient_unrest, chase_floor))
 	if effective_trauma > 0.0:
 		_trauma_time += delta * 25.0
 		var shake_mag: float = effective_trauma * effective_trauma * 7.0 # Max 7 px subtle shake
 		var shake_offset := Vector2(sin(_trauma_time * 1.7) * shake_mag, cos(_trauma_time * 2.3) * shake_mag)
 		global_position += shake_offset
-		# Eased decay: a hard hit settles down quickly at first, then tapers into a softer,
-		# lingering tail instead of a constant linear falloff, which reads more like a real
-		# physical jolt than a mechanical shake.
-		trauma = maxf(0.0, trauma - delta * lerpf(1.1, 3.6, trauma))
+		# During melt focus, ring out the contact impact over ~0.68s so the camera holds completely steady afterward.
+		var decay_rate: float = lerpf(1.05, 2.35, trauma) if _hell_melt_active else lerpf(1.1, 3.6, trauma)
+		trauma = maxf(0.0, trauma - delta * decay_rate)

@@ -507,6 +507,9 @@ func _on_run_finished(final_distance: float, coins: int = 0, reason: String = ""
 			"out_of_fuel":
 				message_title_label.text = "OUT OF FUEL!"
 				message_title_label.modulate = Color(0.98, 0.65, 0.15)
+			"caught_by_lava":
+				message_title_label.text = "CAUGHT BY LAVA!"
+				message_title_label.modulate = Color(1.0, 0.36, 0.10)
 			_:
 				message_title_label.text = "RUN FINISHED!"
 				message_title_label.modulate = Color(0.35, 0.85, 0.45)

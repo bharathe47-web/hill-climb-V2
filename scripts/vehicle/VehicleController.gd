@@ -67,6 +67,10 @@ signal clean_landed(bonus_coins: int)
 		_recalculate_upgrades()
 ## Whether reverse input is temporarily blocked (e.g. within 10m of spawn)
 var is_reverse_blocked: bool = false
+## Additive smooth reverse-taper multiplier driven by edge guardians near biome gaps (1.0 = unthrottled)
+var edge_guard_reverse_scale: float = 1.0:
+	set(val):
+		edge_guard_reverse_scale = clampf(val, 0.0, 1.0)
 ## Maximum rotational wheel velocity in radians/sec
 @export var max_wheel_speed: float = 80.0
 ## Rotational torque applied for mid-air flips and tilt balancing
@@ -176,10 +180,13 @@ const SHADER_LAVA_MELT: Shader = preload("res://scripts/shaders/vehicle_lava_mel
 var is_input_locked: bool = false
 var is_landslide_sliding: bool = false
 var is_melting_in_lava: bool = false
+var is_heaven_exit_falling: bool = false
 var _melt_tween: Tween = null
-var _melt_materials: Array[ShaderMaterial] = []
+var _melt_part_entries: Array[Dictionary] = []
 var _melted_nodes_orig_materials: Dictionary = {}
 var _melt_base_transforms: Dictionary = {}
+var _melt_lava_surface_y: float = 0.0
+var _melt_mask_active: float = 0.0
 
 func _snapshot_melt_base_transform(vt: Node) -> void:
 	if not is_instance_valid(vt) or _melt_base_transforms.has(vt):
@@ -190,6 +197,7 @@ func _snapshot_melt_base_transform(vt: Node) -> void:
 		snap["position"] = n2.position
 		snap["rotation"] = n2.rotation
 		snap["scale"] = n2.scale
+		snap["skew"] = n2.skew
 	if vt is CanvasItem:
 		snap["modulate"] = (vt as CanvasItem).modulate
 	_melt_base_transforms[vt] = snap
@@ -204,6 +212,22 @@ func set_input_locked(locked: bool) -> void:
 	else:
 		is_landslide_sliding = false
 		is_melting_in_lava = false
+		is_heaven_exit_falling = false
+
+## Begins controlled upright freefall through the broken Heaven exit gap with input locked.
+func begin_heaven_exit_fall(min_forward_vx: float = 440.0) -> void:
+	set_input_locked(true)
+	is_heaven_exit_falling = true
+	if linear_velocity.x < min_forward_vx:
+		linear_velocity.x = min_forward_vx
+		for w in [rear_wheel, front_wheel]:
+			if is_instance_valid(w):
+				w.linear_velocity.x = maxf(w.linear_velocity.x, min_forward_vx)
+
+## Restores player control cleanly after landing and settling from the Heaven exit break.
+func end_heaven_exit_fall() -> void:
+	is_heaven_exit_falling = false
+	set_input_locked(false)
 
 ## Begins the forced nose-down Hell landslide collapse slide with input locked.
 func begin_landslide_slide() -> void:
@@ -235,8 +259,8 @@ func _drive_landslide_slide(delta: float) -> void:
 	var rot_err: float = wrapf(target_rot - rotation, -PI, PI)
 	angular_velocity = lerpf(angular_velocity, clampf(rot_err * 6.5, -3.5, 3.5), clampf(delta * 8.0, 0.0, 1.0))
 
-## Freezes vehicle physics on LavaRiverHazard contact and starts the melt/sink VFX.
-func freeze_for_lava_melt(duration_sec: float = 0.92) -> void:
+## Freezes vehicle physics on LavaRiverHazard contact and starts the char + submerge melt VFX.
+func freeze_for_lava_melt(duration_sec: float = 3.0, lava_surface_world_y: float = INF) -> void:
 	set_input_locked(true)
 	is_landslide_sliding = false
 	is_melting_in_lava = true
@@ -248,7 +272,7 @@ func freeze_for_lava_melt(duration_sec: float = 0.92) -> void:
 		if is_instance_valid(w):
 			w.linear_velocity = Vector2.ZERO
 			w.angular_velocity = 0.0
-	start_lava_melt_vfx(duration_sec)
+	start_lava_melt_vfx(duration_sec, lava_surface_world_y)
 
 func _apply_melt_freeze_if_active() -> void:
 	if not is_melting_in_lava:
@@ -258,8 +282,40 @@ func _apply_melt_freeze_if_active() -> void:
 		if is_instance_valid(w):
 			w.freeze = true
 
-func start_lava_melt_vfx(duration_sec: float = 0.92) -> void:
+func _build_part_corners(vt: Node2D) -> Array[Vector2]:
+	var corners: Array[Vector2] = []
+	if vt is Sprite2D and (vt as Sprite2D).texture:
+		var r: Rect2 = (vt as Sprite2D).get_rect()
+		corners.append(r.position)
+		corners.append(r.position + Vector2(r.size.x, 0.0))
+		corners.append(r.position + Vector2(0.0, r.size.y))
+		corners.append(r.position + r.size)
+	else:
+		corners.append(Vector2(-32.0, -32.0))
+		corners.append(Vector2(32.0, -32.0))
+		corners.append(Vector2(-32.0, 32.0))
+		corners.append(Vector2(32.0, 32.0))
+	return corners
+
+func _compute_world_y_bounds(vt: Node2D, corners: Array[Vector2]) -> Vector2:
+	var min_y: float = INF
+	var max_y: float = -INF
+	var xf: Transform2D = vt.global_transform
+	for c in corners:
+		var wy: float = (xf * c).y
+		if wy < min_y:
+			min_y = wy
+		if wy > max_y:
+			max_y = wy
+	return Vector2(min_y, max_y)
+
+func start_lava_melt_vfx(duration_sec: float = 3.0, lava_surface_world_y: float = INF) -> void:
 	clear_lava_melt_vfx(false)
+	if is_instance_valid(_ground_shadow):
+		_ground_shadow.visible = false
+	_melt_lava_surface_y = lava_surface_world_y if not is_inf(lava_surface_world_y) else (global_position.y + 18.0)
+	_melt_mask_active = 0.0
+
 	var visual_targets: Array[Node2D] = []
 	for node_name in ["BodySprite", "DriverSprite"]:
 		var n := get_node_or_null(node_name) as Node2D
@@ -271,42 +327,132 @@ func start_lava_melt_vfx(duration_sec: float = 0.92) -> void:
 				if child is CanvasItem:
 					visual_targets.append(child as Node2D)
 
-	var mat := ShaderMaterial.new()
-	mat.shader = SHADER_LAVA_MELT
-	mat.set_shader_parameter("melt_progress", 0.0)
-	mat.set_shader_parameter("distortion_strength", 0.055)
-	_melt_materials.append(mat)
+	var rig_char := VehicleDriverRig.get_character(self)
 
+	var highest_top_y: float = INF
+	var lowest_bot_y: float = -INF
 	for vt in visual_targets:
 		_snapshot_melt_base_transform(vt)
-		if vt is CanvasItem:
-			_melted_nodes_orig_materials[vt] = (vt as CanvasItem).material
-			(vt as CanvasItem).material = mat
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER_LAVA_MELT
+		mat.set_shader_parameter("char_progress", 0.0)
+		mat.set_shader_parameter("submerge_fraction", 0.0)
+		mat.set_shader_parameter("melt_progress", 0.0)
+		var ldown := vt.global_transform.basis_xform_inv(Vector2(0.0, 1.0)).normalized()
+		mat.set_shader_parameter("local_down", ldown)
+		mat.set_shader_parameter("distortion_strength", 0.048)
+		_melted_nodes_orig_materials[vt] = (vt as CanvasItem).material
+		(vt as CanvasItem).material = mat
+		var corners := _build_part_corners(vt)
+		var bounds := _compute_world_y_bounds(vt, corners)
+		highest_top_y = minf(highest_top_y, bounds.x)
+		lowest_bot_y = maxf(lowest_bot_y, bounds.y)
+		_melt_part_entries.append({"node": vt, "material": mat, "corners": corners})
+
+	if is_instance_valid(rig_char) and not _melted_nodes_orig_materials.has(rig_char):
+		var cmat := ShaderMaterial.new()
+		cmat.shader = SHADER_LAVA_MELT
+		cmat.set_shader_parameter("char_progress", 0.0)
+		cmat.set_shader_parameter("submerge_fraction", 0.0)
+		cmat.set_shader_parameter("melt_progress", 0.0)
+		var cldown := rig_char.global_transform.basis_xform_inv(Vector2(0.0, 1.0)).normalized()
+		cmat.set_shader_parameter("local_down", cldown)
+		cmat.set_shader_parameter("distortion_strength", 0.048)
+		_melted_nodes_orig_materials[rig_char] = rig_char.material
+		rig_char.material = cmat
+		var ccorners := _build_part_corners(rig_char)
+		var cbounds := _compute_world_y_bounds(rig_char, ccorners)
+		highest_top_y = minf(highest_top_y, cbounds.x)
+		lowest_bot_y = maxf(lowest_bot_y, cbounds.y)
+		_melt_part_entries.append({"node": rig_char, "material": cmat, "corners": ccorners})
+
+	if is_inf(highest_top_y):
+		highest_top_y = global_position.y - 48.0
+	if is_inf(lowest_bot_y):
+		lowest_bot_y = global_position.y + 24.0
+
+	_update_lava_melt_submerge()
 
 	if is_inside_tree():
+		# Two-beat realistic melt (no artificial uniform/squash scale):
+		# Stage 1 (~0.36s): char/heat pre-stage warms & reddens metal on lava contact without dissolving.
+		# Stage 2 (~2.64s): parts sink smoothly down below lava_surface_world_y (wheels first, roof last).
+		var char_dur: float = clampf(duration_sec * 0.12, 0.30, 0.42)
+		var sink_dur: float = maxf(0.25, duration_sec - char_dur)
+		var contact_settle: float = clampf((_melt_lava_surface_y - lowest_bot_y) + 6.0, 4.0, 26.0)
+		var needed_sink: float = clampf((_melt_lava_surface_y - highest_top_y) + 26.0, 86.0, 260.0)
+
 		_melt_tween = create_tween()
 		_melt_tween.set_parallel(true)
+
+		# Stage 1: Pure char/heat ramp (0 -> 1) cleanly before submerge masking begins
 		_melt_tween.tween_method(func(v: float):
-			for m in _melt_materials:
+			for entry in _melt_part_entries:
+				var m := entry["material"] as ShaderMaterial
+				if is_instance_valid(m):
+					m.set_shader_parameter("char_progress", v)
+		, 0.0, 1.0, char_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+		# Stage 2: Smooth engagement of submerge mask right as sinking starts
+		_melt_tween.tween_property(self, "_melt_mask_active", 1.0, 0.18).set_delay(char_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+		# Smooth melt_progress uniform progression aligned cleanly across the 3.0s duration
+		var early_melt_dur: float = maxf(0.18, duration_sec * 0.28)
+		var late_melt_dur: float = maxf(0.25, duration_sec - char_dur - early_melt_dur)
+		_melt_tween.tween_method(func(v: float):
+			for entry in _melt_part_entries:
+				var m := entry["material"] as ShaderMaterial
 				if is_instance_valid(m):
 					m.set_shader_parameter("melt_progress", v)
-		, 0.0, 1.0, duration_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		, 0.0, 0.22, early_melt_dur).set_delay(char_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		_melt_tween.tween_method(func(v: float):
+			for entry in _melt_part_entries:
+				var m := entry["material"] as ShaderMaterial
+				if is_instance_valid(m):
+					m.set_shader_parameter("melt_progress", v)
+		, 0.22, 1.0, late_melt_dur).set_delay(char_dur + early_melt_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+
 		for vt in visual_targets:
-			_melt_tween.tween_property(vt, "position:y", vt.position.y + 34.0, duration_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_melt_tween.tween_property(vt, "scale", Vector2(vt.scale.x * 0.86, vt.scale.y * 0.35), duration_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_melt_tween.tween_property(vt, "modulate:a", 0.08, duration_sec).set_trans(Tween.TRANS_SINE)
+			var base_pos: Vector2 = vt.position
+			var parent_node := vt.get_parent() as Node2D
+			var settle_local := parent_node.global_transform.basis_xform_inv(Vector2(0.0, contact_settle)) if is_instance_valid(parent_node) else Vector2(0.0, contact_settle)
+			var sink_local := parent_node.global_transform.basis_xform_inv(Vector2(0.0, needed_sink)) if is_instance_valid(parent_node) else Vector2(0.0, needed_sink)
+			# Slight initial buoyancy contact settle, then physical world-downward sink past lava surface
+			_melt_tween.tween_property(vt, "position", base_pos + settle_local, char_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_melt_tween.tween_property(vt, "position", base_pos + sink_local, sink_dur).set_delay(char_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+func _update_lava_melt_submerge() -> void:
+	if not is_melting_in_lava or _melt_part_entries.is_empty():
+		return
+	for entry in _melt_part_entries:
+		var n := entry["node"] as Node2D
+		var m := entry["material"] as ShaderMaterial
+		if not is_instance_valid(n) or not is_instance_valid(m):
+			continue
+		var corners: Array[Vector2] = entry["corners"]
+		var bounds := _compute_world_y_bounds(n, corners)
+		var part_h: float = maxf(18.0, bounds.y - bounds.x)
+		var raw_submerge: float = clampf((bounds.y - _melt_lava_surface_y) / part_h, 0.0, 1.0)
+		m.set_shader_parameter("submerge_fraction", raw_submerge * _melt_mask_active)
 
 func clear_lava_melt_vfx(unfreeze_bodies: bool = true) -> void:
 	if is_instance_valid(_melt_tween) and _melt_tween.is_valid():
 		_melt_tween.kill()
 	_melt_tween = null
+	_melt_mask_active = 0.0
+	if is_instance_valid(_ground_shadow):
+		_ground_shadow.visible = true
 	for vt in _melted_nodes_orig_materials.keys():
 		if is_instance_valid(vt) and vt is CanvasItem:
 			var ci := vt as CanvasItem
 			ci.material = _melted_nodes_orig_materials[vt]
 			ci.modulate.a = 1.0
 	_melted_nodes_orig_materials.clear()
-	_melt_materials.clear()
+	_melt_part_entries.clear()
+	if is_inside_tree():
+		for haz in get_tree().get_nodes_in_group("lava_river_hazards"):
+			if is_instance_valid(haz) and haz.has_method("stop_melt_reaction"):
+				haz.stop_melt_reaction()
 	for node_name in ["BodySprite", "DriverSprite"]:
 		var n := get_node_or_null(node_name) as Node2D
 		if is_instance_valid(n):
@@ -314,6 +460,7 @@ func clear_lava_melt_vfx(unfreeze_bodies: bool = true) -> void:
 			if _melt_base_transforms.has(n):
 				var snap: Dictionary = _melt_base_transforms[n]
 				n.scale = snap.get("scale", n.scale)
+				n.skew = snap.get("skew", 0.0)
 				n.modulate = snap.get("modulate", Color.WHITE)
 				n.position = snap.get("position", n.position)
 				n.rotation = snap.get("rotation", n.rotation)
@@ -332,10 +479,12 @@ func clear_lava_melt_vfx(unfreeze_bodies: bool = true) -> void:
 						if child is Node2D:
 							var n2 := child as Node2D
 							n2.scale = snap_w.get("scale", n2.scale)
+							n2.skew = snap_w.get("skew", 0.0)
 							n2.position = snap_w.get("position", n2.position)
 							n2.rotation = snap_w.get("rotation", n2.rotation)
 					elif child is Node2D:
 						(child as Node2D).position = Vector2.ZERO
+						(child as Node2D).skew = 0.0
 	if unfreeze_bodies:
 		freeze = false
 		if is_instance_valid(rear_wheel):
@@ -422,6 +571,9 @@ func _ready() -> void:
 			front_wheel.physics_material_override = _front_phys_mat
 
 func _process(_delta: float) -> void:
+	if is_melting_in_lava:
+		_update_lava_melt_submerge()
+		return
 	_update_wheel_visuals()
 	_update_struts()
 	_update_ground_shadow()
@@ -476,6 +628,7 @@ func _physics_process(delta: float) -> void:
 			freeze = true
 		linear_velocity = Vector2.ZERO
 		angular_velocity = 0.0
+		_update_lava_melt_submerge()
 		return
 	
 	_check_ground_contact()
@@ -841,6 +994,10 @@ func _handle_input(delta: float) -> void:
 	if is_input_locked:
 		if is_landslide_sliding and not is_melting_in_lava:
 			_drive_landslide_slide(delta)
+		elif is_heaven_exit_falling and not is_grounded:
+			var target_rot: float = 0.08
+			var rot_err: float = wrapf(target_rot - rotation, -PI, PI)
+			angular_velocity = lerpf(angular_velocity, clampf(rot_err * 5.0, -2.4, 2.4), clampf(delta * 6.5, 0.0, 1.0))
 		return
 
 	var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
@@ -881,14 +1038,14 @@ func _handle_input(delta: float) -> void:
 			# Out of fuel, cut off drive power
 			pass
 		else:
-			# Drive forward (apply torque to wheels with smooth saturation at top speed)
+			# Drive forward: front wheel primary (1.0x) with 0.75x rear assist
 			var effective_accel: float = accel_input * sputter_mult
-			if rear_wheel and rear_wheel.angular_velocity < active_max_speed:
-				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
-				rear_wheel.apply_torque(active_motor_torque * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
 				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
-				front_wheel.apply_torque(active_motor_torque * 0.75 * effective_accel * front_factor)
+				front_wheel.apply_torque(active_motor_torque * effective_accel * front_factor)
+			if rear_wheel and rear_wheel.angular_velocity < active_max_speed:
+				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
+				rear_wheel.apply_torque(active_motor_torque * 0.75 * effective_accel * rear_factor)
 				
 	elif accel_input < -0.05:
 		# Brake / Reverse
@@ -901,7 +1058,7 @@ func _handle_input(delta: float) -> void:
 			elif can_reverse and rear_wheel.angular_velocity > -active_max_speed * 0.5:
 				# Reversing backward with stronger reverse torque
 				var rear_reverse_factor: float = clampf((active_max_speed * 0.5 + rear_wheel.angular_velocity) / (active_max_speed * 0.2), 0.0, 1.0)
-				rear_wheel.apply_torque(reverse_torque * accel_input * rear_reverse_factor)
+				rear_wheel.apply_torque(reverse_torque * edge_guard_reverse_scale * accel_input * rear_reverse_factor)
 		if front_wheel:
 			if front_wheel.angular_velocity > 0.0:
 				# Braking from forward motion
@@ -910,7 +1067,7 @@ func _handle_input(delta: float) -> void:
 			elif can_reverse and front_wheel.angular_velocity > -active_max_speed * 0.5:
 				# Reversing backward with stronger reverse torque
 				var front_reverse_factor: float = clampf((active_max_speed * 0.5 + front_wheel.angular_velocity) / (active_max_speed * 0.2), 0.0, 1.0)
-				front_wheel.apply_torque(reverse_torque * 0.75 * accel_input * front_reverse_factor)
+				front_wheel.apply_torque(reverse_torque * edge_guard_reverse_scale * 0.75 * accel_input * front_reverse_factor)
 	
 	# Air rotation and flip control
 	var suppress_accel_coupled_nose_dive: bool = (is_on_heaven_launch_ramp or _heaven_ramp_grace_timer > 0.0 or is_heaven_ascent_active) and accel_input > 0.05 and tilt_input > 0.05
@@ -1110,7 +1267,7 @@ func _stop_effects() -> void:
 		skid_audio.stop()
 
 func _on_crash_detector_body_entered(body: Node) -> void:
-	if not is_active or is_input_locked or is_landslide_sliding or is_melting_in_lava:
+	if not is_active or is_input_locked or is_landslide_sliding or is_melting_in_lava or is_heaven_exit_falling:
 		return
 	if body == self or body == rear_wheel or body == front_wheel:
 		return
@@ -1138,7 +1295,7 @@ func _recalculate_upgrades() -> void:
 	_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
 	
 	# 3. Suspension: firmer damping, maintains aligned joint travel across upgrade tiers
-	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.004, 0.02, 0.09)
+	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.005, 0.03, 0.11)
 	if rear_joint:
 		rear_joint.softness = eff_softness
 	if front_joint:
@@ -1278,8 +1435,11 @@ func get_speed_kmh() -> float:
 
 func reset_vehicle(at_position: Vector2) -> void:
 	is_active = true
+	set_input_locked(false)
+	edge_guard_reverse_scale = 1.0
 	is_landslide_sliding = false
 	is_melting_in_lava = false
+	is_heaven_exit_falling = false
 	clear_lava_melt_vfx(true)
 	freeze = false
 	if is_instance_valid(rear_wheel):
@@ -1351,10 +1511,10 @@ func reset_vehicle(at_position: Vector2) -> void:
 
 @export_group("Visual Suspension (render only)")
 ## Max sideways offset (px) of a drawn wheel from its mount.
-@export var visual_wheel_slide: float = 2.0
+@export var visual_wheel_slide: float = 3.5
 ## Visible suspension travel (px): how far a drawn wheel may move up into / down away from the body.
-@export var visual_travel_up: float = 7.0
-@export var visual_travel_down: float = 6.0
+@export var visual_travel_up: float = 12.0
+@export var visual_travel_down: float = 10.0
 ## Max distance (px) the drawn body may be lifted/lowered to keep the wheels attached.
 @export var visual_body_max_offset: float = 20.0
 

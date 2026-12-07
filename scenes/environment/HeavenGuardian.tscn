@@ -1,0 +1,73 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/environment/HeavenGuardian.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/environments/heaven/architecture/heaven_column_corinthian_gold.png" id="2_column"]
+[ext_resource type="Texture2D" path="res://assets/environments/heaven/decorations/heaven_angel_statue.png" id="3_angel"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.png" id="4_glow"]
+[ext_resource type="Texture2D" path="res://assets/environments/heaven/vfx/particles/spark_01.png" id="5_spark"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_guardian"]
+friction = 0.85
+bounce = 0.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_blocker"]
+size = Vector2(390, 530)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_taper"]
+size = Vector2(540, 340)
+
+[node name="HeavenGuardian" type="StaticBody2D"]
+z_index = -1
+collision_layer = 1
+collision_mask = 2
+physics_material_override = SubResource("PhysicsMaterial_guardian")
+script = ExtResource("1_script")
+
+[node name="BlockerShape" type="CollisionShape2D" parent="."]
+position = Vector2(-190, -195)
+shape = SubResource("RectangleShape2D_blocker")
+
+[node name="GuardianGlow" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(-46, -155)
+scale = Vector2(0.75, 1.05)
+modulate = Color(1, 0.94, 0.72, 0.55)
+texture = ExtResource("4_glow")
+
+[node name="PedestalColumn" type="Sprite2D" parent="."]
+position = Vector2(-48, -68)
+scale = Vector2(0.28, 0.15)
+texture = ExtResource("2_column")
+
+[node name="AngelGuardian" type="Sprite2D" parent="."]
+position = Vector2(-48, -206)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("3_angel")
+
+[node name="AmbientSparkles" type="CPUParticles2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(-44, -140)
+amount = 14
+lifetime = 1.6
+texture = ExtResource("5_spark")
+emission_shape = 3
+emission_rect_extents = Vector2(44, 100)
+direction = Vector2(0.2, -1)
+spread = 28.0
+gravity = Vector2(0, -16)
+initial_velocity_min = 18.0
+initial_velocity_max = 46.0
+scale_amount_min = 0.04
+scale_amount_max = 0.09
+color = Color(1, 0.95, 0.68, 0.65)
+
+[node name="TaperZone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="TaperShape" type="CollisionShape2D" parent="TaperZone"]
+position = Vector2(275, -130)
+shape = SubResource("RectangleShape2D_taper")

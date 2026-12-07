@@ -36,7 +36,7 @@ func _init() -> void:
 		seg.segment_type = st
 		seg.rebuild_segment()
 		assert(seg.collision_polygon.polygon.size() > 0, "Collision polygon must have points")
-		assert(seg.ground_polygon.polygon.size() == seg.generated_surface_points.size() * 2, "Ground visual must be the shallow surface crust")
+		assert(seg.ground_polygon.polygon.size() == seg.generated_surface_points.size() * 4, "Ground visual must be the 4-row shallow surface crust")
 		assert(seg.subsoil_polygon.polygon.size() == seg.generated_surface_points.size() + 2, "Subsoil visual must continue to the deep terrain bottom")
 		assert(seg.collision_polygon.polygon.size() == seg.generated_surface_points.size() + 2, "Collision must preserve the full terrain body")
 		assert(seg.ground_polygon.polygon[0].is_equal_approx(seg.get_entry_point()), "Top visual must align with collision surface")
@@ -78,7 +78,8 @@ func _init() -> void:
 		ramp.rebuild_segment()
 		
 		# Full-depth collision + separate visual crust
-		assert(ramp.ground_polygon.polygon.size() == ramp.generated_surface_points.size() * 2, "Ramp ground must remain a surface crust")
+		var expected_vert_count := ramp.generated_surface_points.size() * (2 if ramp.segment_type == TerrainSegment.SegmentType.RAMP_NORMAL_TO_HEAVEN else 4)
+		assert(ramp.ground_polygon.polygon.size() == expected_vert_count, "Ramp ground must remain a surface crust")
 		assert(ramp.collision_polygon.polygon.size() == ramp.generated_surface_points.size() + 2, "Ramp collision must retain its full support body")
 		assert(ramp.ground_polygon.polygon[0].is_equal_approx(ramp.get_entry_point()), "Ramp top visual must match the entry collision surface")
 		
