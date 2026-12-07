@@ -89,24 +89,27 @@ func _test_revised_schedule_and_terrain_structure() -> void:
 	_assert(found_return_1000, "ReturnPortal spawns cleanly at 1000.0m")
 	_assert(found_heaven_1300, "Loop 1 HeavenPortal spawns cleanly at 1300.0m")
 
-	var foreboding_count := 0
+	var c0_normal_count := 0
+	var c0_foreboding_count := 0
 	var collapse_seg: TerrainSegment = null
 	for seg in gen.active_segments:
 		if seg.start_distance_m >= 600.0 and seg.start_distance_m < 699.5:
-			if seg.is_foreboding_runway and seg.biome_type == WorldCycleSchedule.BiomeType.NORMAL_LAND:
-				foreboding_count += 1
+			if seg.biome_type == WorldCycleSchedule.BiomeType.NORMAL_LAND:
+				c0_normal_count += 1
+			if seg.is_foreboding_runway:
+				c0_foreboding_count += 1
 		if seg.segment_type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE:
 			collapse_seg = seg
-	_assert(foreboding_count >= 1, "Short 600-700m Normal runway marked foreboding with cracked road")
+	_assert(c0_normal_count >= 1 and c0_foreboding_count == 0, "Cycle 0 600-700m Normal runway renders standard green road without foreboding cracked asphalt")
 	_assert(collapse_seg != null and absf(collapse_seg.start_world_x - 70000.0) < 1.0, "LANDSLIDE_COLLAPSE segment starts at exact 700m (70,000px)")
 	if collapse_seg:
 		var c_idx := gen.active_segments.find(collapse_seg)
 		var prev_seg: TerrainSegment = gen.active_segments[c_idx - 1] if c_idx > 0 else null
-		_assert(prev_seg != null and is_equal_approx(prev_seg.visual_surface_band_depth, 56.0) and is_equal_approx(collapse_seg.visual_surface_band_depth, 56.0),
-			"Foreboding runway and LANDSLIDE_COLLAPSE share 56.0px crust depth (zero rectangular band step at 700m)")
+		_assert(prev_seg != null and is_equal_approx(prev_seg.visual_surface_band_depth, 62.0) and is_equal_approx(collapse_seg.visual_surface_band_depth, 56.0),
+			"Pre-landslide Normal runway uses standard 62.0px grass crest into 56.0px collapse crust")
 		if prev_seg:
 			var seam_gap := (collapse_seg.global_position + collapse_seg.get_entry_point()).distance_to(prev_seg.global_position + prev_seg.get_exit_point())
-			_assert(seam_gap < 0.05, "700m foreboding->landslide join has 0px geometry gap (got %.3f px)" % seam_gap)
+			_assert(seam_gap < 0.05, "700m runway->landslide join has 0px geometry gap (got %.3f px)" % seam_gap)
 		_assert(collapse_seg.grass_line == null or collapse_seg.grass_line.z_index <= 0, "Terrain surface outline z_index <= 0 (never cuts across vehicle)")
 
 	var host: BiomeEnvironmentHost = gs.biome_environment_host as BiomeEnvironmentHost
@@ -136,6 +139,23 @@ func _test_revised_schedule_and_terrain_structure() -> void:
 	# Confirm Heaven transition check still aligns cleanly at 1300m on subsequent loop
 	_assert(is_equal_approx(host._get_heaven_cycle_offset_m(1299.0), 299.0), "Heaven cycle offset at 1299m matches loop 0 approach (299.0m)")
 	_assert(is_equal_approx(host._get_heaven_cycle_offset_m(650.0), -1.0), "No premature Heaven clouds during 600-700m Hell runway")
+
+	# Verify Cycle 1 (1600-1700m) also renders plain green Normal road (zero foreboding cracked asphalt)
+	# while WorldCycleSchedule preserves its "normal_land_foreboding" metadata
+	gen._update_generation(175000.0)
+	var c1_normal_count := 0
+	var c1_foreboding_count := 0
+	for seg in gen.active_segments:
+		if seg.start_distance_m >= 1600.0 and seg.start_distance_m < 1699.5:
+			if seg.biome_type == WorldCycleSchedule.BiomeType.NORMAL_LAND and is_equal_approx(seg.visual_surface_band_depth, 62.0):
+				c1_normal_count += 1
+			if seg.is_foreboding_runway:
+				c1_foreboding_count += 1
+	_assert(c1_normal_count >= 1 and c1_foreboding_count == 0, "Cycle 1 1600-1700m Normal runway also renders standard 62px green road without foreboding texture")
+	var sched_650 := sched.resolve_distance(650.0)
+	var sched_1650 := sched.resolve_distance(1650.0)
+	_assert(str(sched_650.get("state_name", "")) == "Normal Land (Foreboding Runway)" and str(sched_650.get("profile_key", "")) == "normal_land_foreboding" and str(sched_1650.get("profile_key", "")) == "normal_land_foreboding",
+		"WorldCycleSchedule preserves normal_land_foreboding metadata across Cycles 0 & 1")
 
 	gs.queue_free()
 	await process_frame

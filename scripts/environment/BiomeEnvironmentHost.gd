@@ -90,6 +90,9 @@ var _hell_darkness_vignette: ColorRect
 var _cloud_tunnel_overlay: ColorRect
 var _geyser_escape_flash: ColorRect
 var _hell_heat_shimmer_overlay: ColorRect
+var _lava_chase_edge_glow: TextureRect
+var _lava_chase_warning_active: bool = false
+var _lava_chase_pulse_time: float = 0.0
 var _hell_black_layer: CanvasLayer
 var _hell_black_overlay: ColorRect
 
@@ -148,6 +151,14 @@ var _heaven_last_cam_pos: Vector2 = Vector2.ZERO
 var _heaven_cam_tracking_ready: bool = false
 var _heaven_god_rays_alpha: float = 0.0
 var _heaven_audio_swap_synced: bool = false
+
+enum HeavenExitPhase { NONE, BREAK_FALL, SETTLE }
+const HEAVEN_EXIT_SETTLE_DURATION: float = 0.24
+var _heaven_exit_phase: int = HeavenExitPhase.NONE
+var _heaven_exit_timer: float = 0.0
+var _heaven_exit_lip_y: float = 350.0
+var _heaven_exit_drop_h: float = 720.0
+var _heaven_exit_swap_done: bool = false
 
 # Runtime State Tracking
 var current_biome: int = 0 # WorldCycleSchedule.BiomeType.NORMAL_LAND
@@ -383,7 +394,26 @@ func _init_transition_overlays() -> void:
 	_hell_heat_shimmer_overlay.material = shimmer_mat
 	_hell_heat_shimmer_overlay.visible = false
 	_overlay_layer.add_child(_hell_heat_shimmer_overlay)
-	
+
+	_lava_chase_edge_glow = TextureRect.new()
+	_lava_chase_edge_glow.name = "LavaChaseEdgeGlow"
+	_lava_chase_edge_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lava_chase_edge_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lava_chase_edge_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_lava_chase_edge_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	var edge_grad := Gradient.new()
+	edge_grad.set_color(0, Color(1.0, 0.28, 0.04, 0.65))
+	edge_grad.add_point(0.18, Color(1.0, 0.16, 0.02, 0.24))
+	edge_grad.set_color(edge_grad.get_point_count() - 1, Color(1.0, 0.10, 0.0, 0.0))
+	var edge_tex := GradientTexture2D.new()
+	edge_tex.gradient = edge_grad
+	edge_tex.fill_from = Vector2(0.0, 0.5)
+	edge_tex.fill_to = Vector2(0.45, 0.5)
+	_lava_chase_edge_glow.texture = edge_tex
+	_lava_chase_edge_glow.modulate.a = 0.0
+	_lava_chase_edge_glow.visible = false
+	_overlay_layer.add_child(_lava_chase_edge_glow)
+
 	add_child(_overlay_layer)
 
 	# Top-most plain solid black blackout layer for the 2.0s Hell spawn hold
@@ -490,6 +520,16 @@ func _bind_terrain_generator_signals() -> void:
 		terrain_generator.landslide_collapse_entered.connect(_on_landslide_collapse_entered)
 	if terrain_generator.has_signal("lava_river_entered") and not terrain_generator.lava_river_entered.is_connected(_on_lava_river_entered):
 		terrain_generator.lava_river_entered.connect(_on_lava_river_entered)
+	if terrain_generator.has_signal("heaven_exit_approach_entered") and not terrain_generator.heaven_exit_approach_entered.is_connected(_on_heaven_exit_approach_entered):
+		terrain_generator.heaven_exit_approach_entered.connect(_on_heaven_exit_approach_entered)
+	if terrain_generator.has_signal("heaven_exit_break_entered") and not terrain_generator.heaven_exit_break_entered.is_connected(_on_heaven_exit_break_entered):
+		terrain_generator.heaven_exit_break_entered.connect(_on_heaven_exit_break_entered)
+	if terrain_generator.has_signal("hell_exit_lava_started") and not terrain_generator.hell_exit_lava_started.is_connected(_on_hell_exit_lava_started):
+		terrain_generator.hell_exit_lava_started.connect(_on_hell_exit_lava_started)
+	if terrain_generator.has_signal("hell_exit_lava_stopped") and not terrain_generator.hell_exit_lava_stopped.is_connected(_on_hell_exit_lava_stopped):
+		terrain_generator.hell_exit_lava_stopped.connect(_on_hell_exit_lava_stopped)
+	if terrain_generator.has_signal("lethal_lava_entered") and not terrain_generator.lethal_lava_entered.is_connected(_on_lethal_lava_entered_cue):
+		terrain_generator.lethal_lava_entered.connect(_on_lethal_lava_entered_cue)
 
 func _apply_initial_visual_state() -> void:
 	activate_biome_exclusive(WorldCycleSchedule.BiomeType.NORMAL_LAND)
@@ -654,6 +694,8 @@ func apply_biome_state(biome_type: int) -> void:
 			_enter_normal_land_state()
 
 func _enter_normal_land_state() -> void:
+	if _heaven_exit_phase == HeavenExitPhase.BREAK_FALL and not _heaven_exit_swap_done:
+		return
 	_abort_heaven_ascent_transition()
 	_last_spawned_ramp_state = -1
 	activate_biome_exclusive(WorldCycleSchedule.BiomeType.NORMAL_LAND)
@@ -667,6 +709,7 @@ func _enter_normal_land_state() -> void:
 		_cloud_tunnel_overlay.color.a = 0.0
 	if is_instance_valid(_geyser_escape_flash):
 		_geyser_escape_flash.color.a = 0.0
+	_stop_lava_chase_warning()
 
 	crossfade_music(STREAM_NORMAL_MUSIC, normal_music_volume_db, music_crossfade_duration)
 	crossfade_ambience(STREAM_NORMAL_AMBIENCE, normal_ambience_volume_db, ambience_crossfade_duration)
@@ -954,6 +997,11 @@ func _process(delta: float) -> void:
 	if _hell_phase != HellTransitionPhase.NONE:
 		_process_hell_landslide_transition(delta)
 
+	if _heaven_exit_phase != HeavenExitPhase.NONE:
+		_process_heaven_exit_transition(delta)
+
+	_update_lava_chase_edge_pulse(delta)
+
 	if _heaven_phase == HeavenTransitionPhase.NONE:
 		_update_heaven_approach_clouds(delta)
 		return
@@ -1024,6 +1072,84 @@ func _process(delta: float) -> void:
 			if _heaven_fog_density <= 0.002:
 				_finish_heaven_ascent_transition()
 
+func _on_heaven_exit_approach_entered(_lip_world_pos: Vector2, _cycle_idx: int) -> void:
+	if _heaven_exit_phase != HeavenExitPhase.NONE or _hell_phase != HellTransitionPhase.NONE:
+		return
+	play_stinger(STREAM_HEAVEN_STINGER, -10.0)
+
+func _on_heaven_exit_break_entered(lip_world_pos: Vector2, _cycle_idx: int, drop_height: float) -> void:
+	if _heaven_exit_phase != HeavenExitPhase.NONE or _hell_phase != HellTransitionPhase.NONE:
+		return
+	_abort_heaven_ascent_transition()
+	_heaven_exit_phase = HeavenExitPhase.BREAK_FALL
+	_heaven_exit_timer = 0.0
+	_heaven_exit_lip_y = lip_world_pos.y
+	_heaven_exit_drop_h = maxf(200.0, drop_height)
+	_heaven_exit_swap_done = false
+	is_in_transition = true
+
+	var veh := _get_vehicle()
+	if is_instance_valid(veh) and veh.has_method("begin_heaven_exit_fall"):
+		veh.begin_heaven_exit_fall(440.0)
+	if is_instance_valid(follow_camera) and follow_camera.has_method("trigger_heaven_road_break_shake"):
+		follow_camera.trigger_heaven_road_break_shake()
+	if _sfx_player and STREAM_LANDING_THUD and is_inside_tree():
+		_sfx_player.stream = STREAM_LANDING_THUD
+		_sfx_player.volume_db = -3.0
+		_sfx_player.play()
+	_start_ascent_wind()
+	biome_transition_started.emit(current_biome, WorldCycleSchedule.BiomeType.NORMAL_LAND, WorldCycleSchedule.WorldState.TRANSITION_HEAVEN_TO_NORMAL)
+
+func _execute_heaven_exit_normal_swap() -> void:
+	_heaven_exit_swap_done = true
+	activate_biome_exclusive(WorldCycleSchedule.BiomeType.NORMAL_LAND)
+	crossfade_music(STREAM_NORMAL_MUSIC, normal_music_volume_db, music_crossfade_duration)
+	crossfade_ambience(STREAM_NORMAL_AMBIENCE, normal_ambience_volume_db, ambience_crossfade_duration)
+	if is_instance_valid(_cloud_tunnel_overlay):
+		var tw := create_tween()
+		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.24, 0.18).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
+
+func _process_heaven_exit_transition(delta: float) -> void:
+	_heaven_exit_timer += delta
+	var veh := _get_vehicle()
+	match _heaven_exit_phase:
+		HeavenExitPhase.BREAK_FALL:
+			var veh_y: float = veh.global_position.y if (is_instance_valid(veh) and veh is Node2D) else _heaven_exit_lip_y
+			var fall_prog: float = clampf((veh_y - _heaven_exit_lip_y) / maxf(1.0, _heaven_exit_drop_h), 0.0, 1.2)
+			if not _heaven_exit_swap_done and (fall_prog >= 0.42 or _heaven_exit_timer >= 0.52):
+				_execute_heaven_exit_normal_swap()
+			var veh_grounded: bool = is_instance_valid(veh) and "is_grounded" in veh and bool(veh.get("is_grounded"))
+			var landed: bool = veh_grounded and veh_y >= (_heaven_exit_lip_y + _heaven_exit_drop_h - 140.0) and _heaven_exit_timer >= 0.35
+			if landed or _heaven_exit_timer >= 2.2:
+				if not _heaven_exit_swap_done:
+					_execute_heaven_exit_normal_swap()
+				play_landing_thud()
+				_fade_out_ascent_wind(0.25)
+				_heaven_exit_phase = HeavenExitPhase.SETTLE
+				_heaven_exit_timer = 0.0
+		HeavenExitPhase.SETTLE:
+			if _heaven_exit_timer >= HEAVEN_EXIT_SETTLE_DURATION:
+				_finish_heaven_exit_transition()
+
+func _finish_heaven_exit_transition() -> void:
+	_heaven_exit_phase = HeavenExitPhase.NONE
+	_heaven_exit_timer = 0.0
+	_heaven_exit_swap_done = false
+	is_in_transition = false
+	var veh := _get_vehicle()
+	if is_instance_valid(veh) and veh.has_method("end_heaven_exit_fall"):
+		veh.end_heaven_exit_fall()
+	biome_transition_completed.emit(WorldCycleSchedule.BiomeType.NORMAL_LAND)
+
+func _abort_heaven_exit_transition() -> void:
+	_heaven_exit_phase = HeavenExitPhase.NONE
+	_heaven_exit_timer = 0.0
+	_heaven_exit_swap_done = false
+	var veh := _get_vehicle()
+	if is_instance_valid(veh) and veh.has_method("end_heaven_exit_fall"):
+		veh.end_heaven_exit_fall()
+
 func _enter_transition_from_heaven() -> void:
 	current_biome = WorldCycleSchedule.BiomeType.NORMAL_LAND
 	if terrain_generator and is_instance_valid(terrain_generator):
@@ -1084,6 +1210,7 @@ func _begin_hell_landslide_sequence(cycle_idx: int) -> void:
 	if _hell_phase != HellTransitionPhase.NONE:
 		return
 	_abort_heaven_ascent_transition()
+	_abort_heaven_exit_transition()
 	_hell_phase = HellTransitionPhase.COLLAPSE_SLIDE
 	_hell_phase_timer = 0.0
 	_hell_cycle_index = cycle_idx
@@ -1190,6 +1317,7 @@ func _enter_hell_black_hold_phase() -> void:
 			mat.set_shader_parameter("distortion_strength", 0.0)
 	if is_instance_valid(_geyser_escape_flash):
 		_geyser_escape_flash.color.a = 0.0
+	_stop_lava_chase_warning()
 	if is_instance_valid(_hell_darkness_vignette):
 		_hell_darkness_vignette.color.a = 0.0
 	if is_instance_valid(_hell_black_overlay):
@@ -1319,6 +1447,7 @@ func _enter_hell_state() -> void:
 	if _hell_phase != HellTransitionPhase.NONE:
 		return
 	_abort_heaven_ascent_transition()
+	_abort_heaven_exit_transition()
 	_last_spawned_ramp_state = -1
 	activate_biome_exclusive(WorldCycleSchedule.BiomeType.HELL)
 	crossfade_music(STREAM_HELL_MUSIC, hell_music_volume_db, music_crossfade_duration)
@@ -1369,6 +1498,7 @@ func _on_cycle_completed(old_cycle: int, new_cycle: int) -> void:
 
 func _on_progression_reset() -> void:
 	_abort_heaven_ascent_transition()
+	_abort_heaven_exit_transition()
 	_abort_hell_landslide_transition()
 	_transition_lock = false
 	current_biome = WorldCycleSchedule.BiomeType.NORMAL_LAND
@@ -1396,6 +1526,7 @@ func _on_progression_reset() -> void:
 		_cloud_tunnel_overlay.color.a = 0.0
 	if is_instance_valid(_geyser_escape_flash):
 		_geyser_escape_flash.color.a = 0.0
+	_stop_lava_chase_warning()
 
 	# Reset audio channels immediately to Normal Land
 	if _music_tween and _music_tween.is_valid():
@@ -1600,15 +1731,62 @@ func _on_hell_portal_entered(_portal_dist_m: float, _cycle_idx: int) -> void:
 		veh.flash_realm_tint(Color(1.3, 0.55, 0.45, 1.0))
 
 func _on_return_portal_entered(_portal_dist_m: float, _cycle_idx: int) -> void:
+	_stop_lava_chase_warning()
 	if is_instance_valid(_cloud_tunnel_overlay):
 		var tw := create_tween()
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.4, 0.2)
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.0, 0.6)
 	if is_instance_valid(follow_camera):
+		if follow_camera.has_method("end_lava_chase_rumble"):
+			follow_camera.end_lava_chase_rumble()
 		follow_camera.trigger_return_portal_settle()
 	var veh := _get_vehicle()
 	if is_instance_valid(veh):
 		veh.flash_realm_tint(Color(0.85, 1.25, 0.9, 1.0))
+
+func _on_hell_exit_lava_started(_hazard: Node, _cycle_idx: int) -> void:
+	_lava_chase_warning_active = true
+	_lava_chase_pulse_time = 0.0
+	if is_instance_valid(_lava_chase_edge_glow):
+		_lava_chase_edge_glow.visible = true
+		_lava_chase_edge_glow.modulate.a = 0.65
+	if is_instance_valid(follow_camera) and follow_camera.has_method("trigger_lava_chase_rumble"):
+		follow_camera.trigger_lava_chase_rumble()
+	if is_instance_valid(_hell_fx_player) and STREAM_COLLAPSE_RUMBLE and is_inside_tree():
+		_hell_fx_player.stream = STREAM_COLLAPSE_RUMBLE
+		_hell_fx_player.volume_db = -5.0
+		_hell_fx_player.play()
+
+func _on_hell_exit_lava_stopped(_hazard: Node, _cycle_idx: int) -> void:
+	_stop_lava_chase_warning()
+	if is_instance_valid(follow_camera) and follow_camera.has_method("end_lava_chase_rumble"):
+		follow_camera.end_lava_chase_rumble()
+
+func _on_lethal_lava_entered_cue(_hazard: Node, _veh: Node, _cycle_idx: int) -> void:
+	_stop_lava_chase_warning()
+	if is_instance_valid(_hell_fx_player) and STREAM_LAVA_SIZZLE and is_inside_tree():
+		_hell_fx_player.stream = STREAM_LAVA_SIZZLE
+		_hell_fx_player.volume_db = -4.0
+		_hell_fx_player.play()
+
+func _stop_lava_chase_warning() -> void:
+	_lava_chase_warning_active = false
+	_lava_chase_pulse_time = 0.0
+	if is_instance_valid(_lava_chase_edge_glow):
+		_lava_chase_edge_glow.modulate.a = 0.0
+		_lava_chase_edge_glow.visible = false
+
+func _update_lava_chase_edge_pulse(delta: float) -> void:
+	if not is_instance_valid(_lava_chase_edge_glow):
+		return
+	if _lava_chase_warning_active:
+		_lava_chase_pulse_time += delta
+		_lava_chase_edge_glow.visible = true
+		_lava_chase_edge_glow.modulate.a = 0.42 + 0.34 * (0.5 + 0.5 * sin(_lava_chase_pulse_time * 6.8))
+	elif _lava_chase_edge_glow.visible:
+		_lava_chase_edge_glow.modulate.a = move_toward(_lava_chase_edge_glow.modulate.a, 0.0, delta * 2.5)
+		if _lava_chase_edge_glow.modulate.a <= 0.005:
+			_lava_chase_edge_glow.visible = false
 
 func _on_biome_changed(_old_biome: int, new_biome: int, cycle_idx: int) -> void:
 	if _hell_phase != HellTransitionPhase.NONE:

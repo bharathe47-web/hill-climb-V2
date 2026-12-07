@@ -75,6 +75,24 @@ func set_realm_state(new_state: int) -> void:
 func trigger_hell_rumble() -> void:
 	add_trauma(0.20)
 
+## Sharp crystalline shatter tremor when the angel breaks the Heaven exit road (distinct from Hell collapse).
+func trigger_heaven_road_break_shake() -> void:
+	trauma = clampf(maxf(trauma, 0.48), 0.0, 1.0)
+
+var _lava_chase_active: bool = false
+var _lava_chase_time: float = 0.0
+
+## Sustained surging rumble while the Hell exit lava wave rises and chases the vehicle.
+func trigger_lava_chase_rumble() -> void:
+	_lava_chase_active = true
+	_lava_chase_time = 0.0
+	add_trauma(0.32)
+
+## Ends the sustained Hell exit lava chase rumble once safely across the portal, caught, or reset.
+func end_lava_chase_rumble() -> void:
+	_lava_chase_active = false
+	_lava_chase_time = 0.0
+
 ## Tactile impact trauma on landing in catch basin or terrace (suppressed during controlled Hell fall/melt beat)
 func trigger_landing_thud() -> void:
 	if _hell_fall_active or _hell_melt_active:
@@ -137,6 +155,8 @@ func end_hell_melt_focus() -> void:
 	_hell_melt_blend = 0.0
 	_hell_melt_shimmer_active = false
 	_hell_melt_shimmer_time = 0.0
+	_lava_chase_active = false
+	_lava_chase_time = 0.0
 	follow_offset.x = _base_follow_offset_x
 
 ## Clears urgent collapse & melt camera framing inside the 2.0s black-screen reveal
@@ -229,6 +249,8 @@ func reset_camera() -> void:
 	_hell_melt_blend = 0.0
 	_hell_melt_shimmer_active = false
 	_hell_melt_shimmer_time = 0.0
+	_lava_chase_active = false
+	_lava_chase_time = 0.0
 	follow_offset.x = _base_follow_offset_x
 	rotation = 0.0
 	zoom = Vector2(base_zoom, base_zoom)
@@ -319,7 +341,12 @@ func _physics_process(delta: float) -> void:
 		var shim_mag: float = 1.65 * fade_w
 		global_position += Vector2(sin(_hell_melt_shimmer_time * 28.0) * shim_mag, cos(_hell_melt_shimmer_time * 34.0) * shim_mag * 0.8)
 
-	var effective_trauma: float = maxf(trauma, _hell_ambient_unrest)
+	var chase_floor: float = 0.0
+	if _lava_chase_active:
+		_lava_chase_time += delta
+		chase_floor = 0.22 + 0.08 * sin(_lava_chase_time * 7.5)
+
+	var effective_trauma: float = maxf(trauma, maxf(_hell_ambient_unrest, chase_floor))
 	if effective_trauma > 0.0:
 		_trauma_time += delta * 25.0
 		var shake_mag: float = effective_trauma * effective_trauma * 7.0 # Max 7 px subtle shake

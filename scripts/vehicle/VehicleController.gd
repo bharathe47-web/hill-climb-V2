@@ -180,6 +180,7 @@ const SHADER_LAVA_MELT: Shader = preload("res://scripts/shaders/vehicle_lava_mel
 var is_input_locked: bool = false
 var is_landslide_sliding: bool = false
 var is_melting_in_lava: bool = false
+var is_heaven_exit_falling: bool = false
 var _melt_tween: Tween = null
 var _melt_part_entries: Array[Dictionary] = []
 var _melted_nodes_orig_materials: Dictionary = {}
@@ -211,6 +212,22 @@ func set_input_locked(locked: bool) -> void:
 	else:
 		is_landslide_sliding = false
 		is_melting_in_lava = false
+		is_heaven_exit_falling = false
+
+## Begins controlled upright freefall through the broken Heaven exit gap with input locked.
+func begin_heaven_exit_fall(min_forward_vx: float = 440.0) -> void:
+	set_input_locked(true)
+	is_heaven_exit_falling = true
+	if linear_velocity.x < min_forward_vx:
+		linear_velocity.x = min_forward_vx
+		for w in [rear_wheel, front_wheel]:
+			if is_instance_valid(w):
+				w.linear_velocity.x = maxf(w.linear_velocity.x, min_forward_vx)
+
+## Restores player control cleanly after landing and settling from the Heaven exit break.
+func end_heaven_exit_fall() -> void:
+	is_heaven_exit_falling = false
+	set_input_locked(false)
 
 ## Begins the forced nose-down Hell landslide collapse slide with input locked.
 func begin_landslide_slide() -> void:
@@ -977,6 +994,10 @@ func _handle_input(delta: float) -> void:
 	if is_input_locked:
 		if is_landslide_sliding and not is_melting_in_lava:
 			_drive_landslide_slide(delta)
+		elif is_heaven_exit_falling and not is_grounded:
+			var target_rot: float = 0.08
+			var rot_err: float = wrapf(target_rot - rotation, -PI, PI)
+			angular_velocity = lerpf(angular_velocity, clampf(rot_err * 5.0, -2.4, 2.4), clampf(delta * 6.5, 0.0, 1.0))
 		return
 
 	var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
@@ -1017,14 +1038,14 @@ func _handle_input(delta: float) -> void:
 			# Out of fuel, cut off drive power
 			pass
 		else:
-			# Drive forward (apply torque to wheels with smooth saturation at top speed)
+			# Drive forward: front wheel primary (1.0x) with 0.75x rear assist
 			var effective_accel: float = accel_input * sputter_mult
-			if rear_wheel and rear_wheel.angular_velocity < active_max_speed:
-				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
-				rear_wheel.apply_torque(active_motor_torque * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
 				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
-				front_wheel.apply_torque(active_motor_torque * 0.75 * effective_accel * front_factor)
+				front_wheel.apply_torque(active_motor_torque * effective_accel * front_factor)
+			if rear_wheel and rear_wheel.angular_velocity < active_max_speed:
+				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
+				rear_wheel.apply_torque(active_motor_torque * 0.75 * effective_accel * rear_factor)
 				
 	elif accel_input < -0.05:
 		# Brake / Reverse
@@ -1246,7 +1267,7 @@ func _stop_effects() -> void:
 		skid_audio.stop()
 
 func _on_crash_detector_body_entered(body: Node) -> void:
-	if not is_active or is_input_locked or is_landslide_sliding or is_melting_in_lava:
+	if not is_active or is_input_locked or is_landslide_sliding or is_melting_in_lava or is_heaven_exit_falling:
 		return
 	if body == self or body == rear_wheel or body == front_wheel:
 		return
@@ -1274,7 +1295,7 @@ func _recalculate_upgrades() -> void:
 	_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
 	
 	# 3. Suspension: firmer damping, maintains aligned joint travel across upgrade tiers
-	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.004, 0.02, 0.09)
+	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.005, 0.03, 0.11)
 	if rear_joint:
 		rear_joint.softness = eff_softness
 	if front_joint:
@@ -1418,6 +1439,7 @@ func reset_vehicle(at_position: Vector2) -> void:
 	edge_guard_reverse_scale = 1.0
 	is_landslide_sliding = false
 	is_melting_in_lava = false
+	is_heaven_exit_falling = false
 	clear_lava_melt_vfx(true)
 	freeze = false
 	if is_instance_valid(rear_wheel):
@@ -1489,10 +1511,10 @@ func reset_vehicle(at_position: Vector2) -> void:
 
 @export_group("Visual Suspension (render only)")
 ## Max sideways offset (px) of a drawn wheel from its mount.
-@export var visual_wheel_slide: float = 2.0
+@export var visual_wheel_slide: float = 3.5
 ## Visible suspension travel (px): how far a drawn wheel may move up into / down away from the body.
-@export var visual_travel_up: float = 7.0
-@export var visual_travel_down: float = 6.0
+@export var visual_travel_up: float = 12.0
+@export var visual_travel_down: float = 10.0
 ## Max distance (px) the drawn body may be lifted/lowered to keep the wheels attached.
 @export var visual_body_max_offset: float = 20.0
 

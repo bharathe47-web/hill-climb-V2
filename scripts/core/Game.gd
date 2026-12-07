@@ -107,6 +107,12 @@ func setup_terrain() -> void:
 			gen.set("auto_find_target", true)
 			if gen.has_signal("biome_changed"):
 				gen.connect("biome_changed", _on_biome_changed)
+			if gen.has_signal("lethal_lava_entered"):
+				gen.connect("lethal_lava_entered", _on_lethal_lava_entered)
+			if gen.has_signal("hell_exit_lava_started"):
+				gen.connect("hell_exit_lava_started", _on_hell_exit_lava_started)
+			if gen.has_signal("hell_exit_lava_stopped"):
+				gen.connect("hell_exit_lava_stopped", _on_hell_exit_lava_stopped)
 			terrain_slot.add_child(gen)
 	else:
 		# Ensure TestTrack is present for controlled regression tests
@@ -281,6 +287,23 @@ func _on_vehicle_hard_landed(severity: float) -> void:
 	if is_instance_valid(follow_camera) and follow_camera.has_method("add_trauma"):
 		follow_camera.add_trauma(severity * 0.4)
 
+func _on_hell_exit_lava_started(_hazard: Node, _cycle_idx: int) -> void:
+	if is_instance_valid(follow_camera) and follow_camera.has_method("trigger_lava_chase_rumble"):
+		follow_camera.trigger_lava_chase_rumble()
+
+func _on_hell_exit_lava_stopped(_hazard: Node, _cycle_idx: int) -> void:
+	if is_instance_valid(follow_camera) and follow_camera.has_method("end_lava_chase_rumble"):
+		follow_camera.end_lava_chase_rumble()
+
+func _on_lethal_lava_entered(_hazard: Node, _veh: Node, _cycle_idx: int) -> void:
+	if is_instance_valid(follow_camera):
+		if follow_camera.has_method("end_lava_chase_rumble"):
+			follow_camera.end_lava_chase_rumble()
+		if follow_camera.has_method("add_trauma"):
+			follow_camera.add_trauma(0.45)
+	if is_instance_valid(game_manager) and game_manager.current_state == GameManagerScript.RunState.PLAYING:
+		game_manager.finish_run("caught_by_lava")
+
 func _on_vehicle_crashed() -> void:
 	if is_instance_valid(follow_camera) and follow_camera.has_method("add_trauma"):
 		follow_camera.add_trauma(0.7)
@@ -363,6 +386,8 @@ func execute_restart_transaction() -> void:
 		if vehicle.has_method("set_active"):
 			vehicle.set_active(true)
 	if is_instance_valid(follow_camera) and is_instance_valid(vehicle):
+		if follow_camera.has_method("end_lava_chase_rumble"):
+			follow_camera.end_lava_chase_rumble()
 		if follow_camera.has_method("snap_to_target"):
 			follow_camera.snap_to_target()
 		else:
