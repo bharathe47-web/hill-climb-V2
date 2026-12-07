@@ -24,6 +24,8 @@ extends Camera2D
 var trauma: float = 0.0
 var _trauma_time: float = 0.0
 var target_vertical_offset: float = -50.0
+var scenic_vertical_offset: float = 0.0
+var scenic_zoom_mult: float = 1.0
 var current_realm_state: int = 0
 var _heaven_ascent_active: bool = false
 var _heaven_ascent_blend: float = 0.0
@@ -181,10 +183,11 @@ func _physics_process(delta: float) -> void:
 		return
 	
 	# Smoothly ease vertical follow offset and ascent / collapse framing blends
+	# (scenic_vertical_offset is the Indian Roads per-state framing; 0.0 elsewhere)
 	var ascent_rate: float = 3.0 if _heaven_ascent_active else 2.2
 	_heaven_ascent_blend = lerpf(_heaven_ascent_blend, 1.0 if _heaven_ascent_active else 0.0, clampf(delta * ascent_rate, 0.0, 1.0))
 	_hell_collapse_blend = lerpf(_hell_collapse_blend, 1.0 if _hell_collapse_active else 0.0, clampf(delta * 4.2, 0.0, 1.0))
-	var desired_vertical_offset: float = lerpf(target_vertical_offset, heaven_ascent_vertical_offset, _heaven_ascent_blend)
+	var desired_vertical_offset: float = lerpf(target_vertical_offset + scenic_vertical_offset, heaven_ascent_vertical_offset, _heaven_ascent_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, 28.0, _hell_collapse_blend)
 	follow_offset.y = lerpf(follow_offset.y, desired_vertical_offset, delta * 3.8)
 	var desired_tilt: float = heaven_ascent_tilt_rad * _heaven_ascent_blend + 0.055 * _hell_collapse_blend
@@ -205,7 +208,7 @@ func _physics_process(delta: float) -> void:
 	# Ease the lens out at speed (capped, smoothed) so acceleration reads as a sense of velocity
 	# rather than a jarring zoom snap; eases back in again when the vehicle slows or stops.
 	var speed_ratio: float = clampf(current_speed / zoom_speed_reference, 0.0, 1.0)
-	var target_zoom_scalar: float = base_zoom + speed_ratio * max_zoom_out + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend
+	var target_zoom_scalar: float = (base_zoom + speed_ratio * max_zoom_out) * scenic_zoom_mult + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend
 	var eff_zoom_speed: float = lerpf(zoom_smoothing_speed, 4.4, maxf(_heaven_ascent_blend, _hell_collapse_blend))
 	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, eff_zoom_speed * delta)
 

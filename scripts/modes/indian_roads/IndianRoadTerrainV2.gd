@@ -16,8 +16,12 @@ const KeralaTerrainHelper = preload("res://scripts/modes/indian_roads/KeralaTerr
 const RajasthanTerrainHelper = preload("res://scripts/modes/indian_roads/RajasthanTerrainHelper.gd")
 const TelanganaTerrainHelper = preload("res://scripts/modes/indian_roads/TelanganaTerrainHelper.gd")
 const TamilNaduTerrainHelper = preload("res://scripts/modes/indian_roads/TamilNaduTerrainHelper.gd")
+const GujaratTerrainHelper = preload("res://scripts/modes/indian_roads/GujaratTerrainHelper.gd")
 const KanyakumariGlassBridgeScene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/KanyakumariGlassBridge.tscn")
 const KanyakumariGlassBridgeScript = preload("res://scripts/modes/indian_roads/KanyakumariGlassBridge.gd")
+const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
+const GoaObstacleDirectorScript = preload("res://scripts/modes/indian_roads/GoaObstacleDirector.gd")
+const IndianRoadObstacleDirectorScript = preload("res://scripts/modes/indian_roads/IndianRoadObstacleDirector.gd")
 const CoinScene = preload("res://scenes/pickups/Coin.tscn")
 const FuelPickupScene = preload("res://scenes/pickups/FuelPickup.tscn")
 
@@ -91,6 +95,8 @@ func _plan_road_features() -> void:
 	speed_breaker_x_positions.clear()
 	hazard_zone_x_positions.clear()
 	pothole_x_positions.clear()
+	speed_breaker_heights.clear()
+	pothole_depths.clear()
 
 	var state_id := active_route.state_id if active_route != null else ""
 	var is_tamil_nadu := (state_id == "tamil_nadu")
@@ -98,56 +104,49 @@ func _plan_road_features() -> void:
 	var is_kerala := (state_id == "kerala")
 	var is_rajasthan := (state_id == "rajasthan")
 	var is_telangana := (state_id == "telangana")
+	var is_indian_state := state_id in ["tamil_nadu", "goa", "kerala", "rajasthan", "gujarat", "telangana"]
 
-	if is_goa or is_kerala or is_rajasthan or is_telangana or is_tamil_nadu:
+	if is_indian_state:
 		landmark_x_positions.clear()
 		for lm_d in RoadsideLandmarkRegistry.get_landmarks_for_state(state_id):
 			landmark_x_positions.append(float(lm_d.get("distance_m", 0.0)) * 100.0)
 
-	# Safe speed breaker placement: roughly every 320m, avoiding waypoints and landmarks by at least 35m (3500px)
-	var sb_cursor := 24000.0
-	while sb_cursor < total_length_px - 8000.0:
-		var safe := true
+		var wp_xs: Array[float] = []
 		if active_route != null:
 			for wp in active_route.waypoints:
-				var wp_x := wp.distance_m * 100.0
-				if absf(sb_cursor - wp_x) < 3500.0:
-					safe = false
-					break
-		# In Tamil Nadu, strictly avoid the Kanyakumari Glass Bridge span (20m to 90m)
-		if is_tamil_nadu and sb_cursor >= 2000.0 and sb_cursor <= 9000.0:
-			safe = false
+				wp_xs.append(wp.distance_m * 100.0)
+
+		var obs_seed: int = IndianRoadObstacleDirectorScript.consume_run_seed()
+		var obs_layout: Array[Dictionary] = IndianRoadObstacleDirectorScript.generate_layout(
+			state_id, total_length_px, landmark_x_positions, wp_xs, obs_seed
+		)
+		set_meta("indian_obstacle_seed", obs_seed)
+		set_meta("indian_obstacle_layout", obs_layout)
 		if is_goa:
-			if sb_cursor >= GOA_BRIDGE_START_X - 1800.0 and sb_cursor <= GOA_BRIDGE_END_X + 1800.0:
-				safe = false
-			for lm_d in RoadsideLandmarkRegistry.get_landmarks_for_state("goa"):
-				if absf(sb_cursor - float(lm_d.get("distance_m", 0.0)) * 100.0) < 2800.0:
-					safe = false
-					break
-		if is_kerala:
-			if sb_cursor >= KER_BRIDGE_START_X - 2000.0 and sb_cursor <= KER_BRIDGE_END_X + 2000.0:
-				safe = false
-			for lx in landmark_x_positions:
-				if absf(sb_cursor - lx) < 2800.0:
-					safe = false
-					break
-		if is_rajasthan or is_telangana or is_tamil_nadu:
-			for lx in landmark_x_positions:
-				if absf(sb_cursor - lx) < 2800.0:
-					safe = false
-					break
-		if safe:
-			speed_breaker_x_positions.append(sb_cursor)
-		sb_cursor += 32000.0
+			set_meta("goa_obstacle_seed", obs_seed)
+			set_meta("goa_obstacle_layout", obs_layout)
+
+		for obs in obs_layout:
+			var ox: float = float(obs["x"])
+			var otype: int = int(obs["type"])
+			if otype == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_SMALL:
+				speed_breaker_x_positions.append(ox)
+				speed_breaker_heights[int(round(ox))] = IndianRoadObstacleDirectorScript.SPEED_BREAKER_SMALL_HEIGHT
+			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_MEDIUM:
+				speed_breaker_x_positions.append(ox)
+				speed_breaker_heights[int(round(ox))] = IndianRoadObstacleDirectorScript.SPEED_BREAKER_MEDIUM_HEIGHT
+			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.POTHOLE_SMALL:
+				pothole_x_positions.append(ox)
+				pothole_depths[int(round(ox))] = IndianRoadObstacleDirectorScript.POTHOLE_SMALL_DEPTH
+			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.POTHOLE_MEDIUM:
+				pothole_x_positions.append(ox)
+				pothole_depths[int(round(ox))] = IndianRoadObstacleDirectorScript.POTHOLE_MEDIUM_DEPTH
 
 	# Road work / construction zones: ONLY place in safe open highway stretches far away from all landmarks/checkpoints
 	if is_tamil_nadu:
 		# Tamil Nadu safe open stretches: 360m (between Kovilpatti & Virudhunagar) and 820m (between Trichy & Perambalur)
 		hazard_zone_x_positions.append(36000.0)
 		hazard_zone_x_positions.append(82000.0)
-	elif is_goa:
-		hazard_zone_x_positions.append(21500.0)
-		hazard_zone_x_positions.append(71800.0)
 	elif is_kerala:
 		hazard_zone_x_positions.append(39500.0)
 		hazard_zone_x_positions.append(98500.0)
@@ -163,29 +162,6 @@ func _plan_road_features() -> void:
 			hazard_zone_x_positions.append(50000.0)
 		if total_length_px > 130000.0:
 			hazard_zone_x_positions.append(115000.0)
-
-	# Gentle asphalt potholes in open stretches
-	if total_length_px > 40000.0:
-		if is_tamil_nadu:
-			pothole_x_positions.append(26000.0)
-			pothole_x_positions.append(68000.0)
-		elif is_goa:
-			pothole_x_positions.append(12500.0)
-			pothole_x_positions.append(64500.0)
-		elif is_kerala:
-			pothole_x_positions.append(14500.0)
-			pothole_x_positions.append(50500.0)
-			pothole_x_positions.append(138000.0)
-		elif is_rajasthan:
-			pothole_x_positions.append(27200.0)
-			pothole_x_positions.append(69500.0)
-		elif is_telangana:
-			pothole_x_positions.append(29500.0)
-			pothole_x_positions.append(83400.0)
-		else:
-			pothole_x_positions.append(34000.0)
-	if total_length_px > 90000.0 and not is_tamil_nadu and not is_goa and not is_kerala and not is_rajasthan and not is_telangana:
-		pothole_x_positions.append(88000.0)
 
 func _generate_highway_profile() -> void:
 	var state_id := active_route.state_id if active_route != null else ""
@@ -280,17 +256,7 @@ func _calculate_road_height(x: float) -> float:
 
 	var h := base_y + (wave1 + wave2 + wave3) * flatten * start_blend * bridge_flatten + bridge_elev
 
-	for sb_x in speed_breaker_x_positions:
-		var d := x - sb_x
-		if absf(d) < 90.0:
-			h -= 6.0 * exp(-pow(d / 42.0, 2.0))
-
-	for pt_x in pothole_x_positions:
-		var d := x - pt_x
-		if absf(d) < 70.0:
-			h += 3.0 * exp(-pow(d / 32.0, 2.0))
-
-	return h
+	return _apply_road_surface_obstacles(x, h)
 
 func _calculate_kerala_road_height(x: float) -> float:
 	if x <= 0.0:
@@ -351,17 +317,7 @@ func _calculate_kerala_road_height(x: float) -> float:
 
 	var h := base_y + (wave1 + wave2 + wave3) * flatten * start_blend * bridge_flatten + bridge_elev
 
-	for sb_x in speed_breaker_x_positions:
-		var d := x - sb_x
-		if absf(d) < 90.0:
-			h -= 6.0 * exp(-pow(d / 42.0, 2.0))
-
-	for pt_x in pothole_x_positions:
-		var d := x - pt_x
-		if absf(d) < 70.0:
-			h += 3.0 * exp(-pow(d / 32.0, 2.0))
-
-	return h
+	return _apply_road_surface_obstacles(x, h)
 
 func _calculate_rajasthan_road_height(x: float) -> float:
 	if x <= 0.0:
@@ -398,17 +354,7 @@ func _calculate_rajasthan_road_height(x: float) -> float:
 
 	var h := base_y + (wave1 + wave2 + wave3) * flatten * start_blend
 
-	for sb_x in speed_breaker_x_positions:
-		var d := x - sb_x
-		if absf(d) < 90.0:
-			h -= 6.0 * exp(-pow(d / 42.0, 2.0))
-
-	for pt_x in pothole_x_positions:
-		var d := x - pt_x
-		if absf(d) < 70.0:
-			h += 3.0 * exp(-pow(d / 32.0, 2.0))
-
-	return h
+	return _apply_road_surface_obstacles(x, h)
 
 func _calculate_telangana_road_height(x: float) -> float:
 	if x <= 0.0:
@@ -447,17 +393,7 @@ func _calculate_telangana_road_height(x: float) -> float:
 
 	var h := base_y + fort_rise + (wave1 + wave2 + wave3) * flatten * start_blend
 
-	for sb_x in speed_breaker_x_positions:
-		var d := x - sb_x
-		if absf(d) < 90.0:
-			h -= 5.0 * exp(-pow(d / 42.0, 2.0))
-
-	for pt_x in pothole_x_positions:
-		var d := x - pt_x
-		if absf(d) < 70.0:
-			h += 2.5 * exp(-pow(d / 32.0, 2.0))
-
-	return h
+	return _apply_road_surface_obstacles(x, h)
 
 func _calculate_tamil_nadu_road_height(x: float) -> float:
 	if x <= 0.0:
@@ -512,17 +448,7 @@ func _calculate_tamil_nadu_road_height(x: float) -> float:
 
 	var h := base_y + (wave1 + wave2 + wave3) * flatten * start_blend * bridge_flatten + bridge_elev
 
-	for sb_x in speed_breaker_x_positions:
-		var d := x - sb_x
-		if absf(d) < 90.0:
-			h -= 5.0 * exp(-pow(d / 42.0, 2.0))
-
-	for pt_x in pothole_x_positions:
-		var d := x - pt_x
-		if absf(d) < 70.0:
-			h += 2.5 * exp(-pow(d / 32.0, 2.0))
-
-	return h
+	return _apply_road_surface_obstacles(x, h)
 
 ## PERF: number of road points per collision chunk (40px step -> ~4000px per chunk).
 const COLLISION_CHUNK_POINTS := 100
@@ -606,11 +532,20 @@ func _spawn_waypoints() -> void:
 				waypoints_container.add_child(cp)
 
 			WaypointData.WaypointType.LANDMARK, WaypointData.WaypointType.START:
-				var lm := LandmarkV2Scene.instantiate() as IndianLandmarkV2
-				lm.waypoint = wp
-				lm.global_position = spawn_pos
-				lm.landmark_reached.connect(func(id, w): landmark_reached.emit(id, w))
-				waypoints_container.add_child(lm)
+				# Skip spawning redundant LandmarkV2 trigger when a RoadsideLandmark sits at the same stop (< 12m),
+				# preventing duplicate discovery rewards & toasts while preserving RoadsideLandmark HUD visuals.
+				var skip_dup_trigger := false
+				if wp.waypoint_type == WaypointData.WaypointType.LANDMARK and active_route != null:
+					for lm_chk in RoadsideLandmarkRegistry.get_landmarks_for_state(active_route.state_id):
+						if absf(float(lm_chk.get("distance_m", -999.0)) - wp.distance_m) <= 12.0:
+							skip_dup_trigger = true
+							break
+				if not skip_dup_trigger:
+					var lm := LandmarkV2Scene.instantiate() as IndianLandmarkV2
+					lm.waypoint = wp
+					lm.global_position = spawn_pos
+					lm.landmark_reached.connect(func(id, w): landmark_reached.emit(id, w))
+					waypoints_container.add_child(lm)
 
 			WaypointData.WaypointType.DESTINATION:
 				var fin := FinishArchV2Scene.instantiate() as IndianFinishArchV2
@@ -676,7 +611,7 @@ func _spawn_waypoints() -> void:
 						sub_lbl.text = "JAIPUR → JAISALMER"
 				elif active_route != null and active_route.state_id == "telangana":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
-					var tg_arch_tex := _load_tex("res://assets/indian_locations/telangana/v3/props/prop_hyd_arch_golconda.png")
+					var tg_arch_tex := _load_tex("res://assets/backgrounds/telangana/props/prop_hyd_arch_golconda.png")
 					if is_instance_valid(arch_spr) and tg_arch_tex:
 						arch_spr.texture = tg_arch_tex
 						var ah := float(tg_arch_tex.get_height())
@@ -686,13 +621,14 @@ func _spawn_waypoints() -> void:
 							arch_spr.position = Vector2(0.0, -120.0)
 					var city_lbl := fin.get_node_or_null("CityLabel") as Label
 					if is_instance_valid(city_lbl):
-						city_lbl.text = "WELCOME TO GOLCONDA FORT, HYDERABAD!"
-						city_lbl.position.y = -268.0
+						city_lbl.text = "WELCOME TO GOLCONDA FORT"
+						city_lbl.position.y = -265.0
 					var sub_lbl := fin.get_node_or_null("SubtitleLabel") as Label
 					if is_instance_valid(sub_lbl):
-						sub_lbl.offset_top = -170.0
-						sub_lbl.offset_bottom = -146.0
-						sub_lbl.text = "HYDERABAD CITY EXPLORER"
+						sub_lbl.offset_top = -176.0
+						sub_lbl.offset_bottom = -152.0
+						sub_lbl.add_theme_font_size_override("font_size", 11)
+						sub_lbl.text = "HYDERABAD → GOLCONDA"
 				elif active_route != null and active_route.state_id == "tamil_nadu":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
 					var tn_arch_tex := _load_tex("res://assets/indian_locations/tamil_nadu/v3/props/prop_tn_arch_chennai.png")
@@ -725,7 +661,8 @@ func _spawn_roadside_props() -> void:
 	for lm_data in landmarks:
 		var lm_dist_m: float = lm_data.get("distance_m", 0.0)
 		var lm_x: float = lm_dist_m * 100.0
-		if lm_x <= 400.0 or lm_x >= total_length_px - 400.0:
+		var is_dest_lm: bool = bool(lm_data.get("is_destination", false))
+		if lm_x <= 400.0 or (not is_dest_lm and lm_x >= total_length_px - 400.0) or lm_x > total_length_px:
 			continue
 
 		var lm_y := _calculate_road_height(lm_x)
@@ -770,12 +707,18 @@ func _spawn_roadside_props() -> void:
 				bridge.setup_bridge(self)
 			props_container.add_child(bridge)
 
+	# 1.75 Spawn unified Indian National Highway-inspired Direction, Location, Info & Warning signs across all 6 states
+	IndianRoadSignBoardScript.spawn_route_signage(self, state_id, active_route, landmark_x_positions)
+
 	# Helper check to ensure props/signs never clash with landmarks or bridge spans
 	if state_id == "goa":
 		GoaTerrainHelper.spawn_goa_scenery(self, landmark_x_positions)
 		var goa_rng := RandomNumberGenerator.new()
 		goa_rng.seed = 20261128
 		_populate_pickups_and_coins(total_length_px, state_id, goa_rng)
+		GoaTerrainHelper.finalize_pickup_chunks(self)
+		if has_meta("indian_obstacle_layout"):
+			IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 		return
 	elif state_id == "kerala":
 		KeralaTerrainHelper.spawn_kerala_scenery(self, landmark_x_positions)
@@ -783,6 +726,8 @@ func _spawn_roadside_props() -> void:
 		ker_rng.seed = 20261130
 		_populate_pickups_and_coins(total_length_px, state_id, ker_rng)
 		KeralaTerrainHelper.finalize_pickup_chunks(self)
+		if has_meta("indian_obstacle_layout"):
+			IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 		return
 	elif state_id == "rajasthan":
 		RajasthanTerrainHelper.spawn_rajasthan_scenery(self, landmark_x_positions)
@@ -790,6 +735,8 @@ func _spawn_roadside_props() -> void:
 		rj_rng.seed = 20261128
 		_populate_pickups_and_coins(total_length_px, state_id, rj_rng)
 		RajasthanTerrainHelper.finalize_pickup_chunks(self)
+		if has_meta("indian_obstacle_layout"):
+			IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 		return
 	elif state_id == "telangana":
 		TelanganaTerrainHelper.spawn_telangana_scenery(self, landmark_x_positions)
@@ -797,6 +744,8 @@ func _spawn_roadside_props() -> void:
 		tg_rng.seed = 20261128
 		_populate_pickups_and_coins(total_length_px, state_id, tg_rng)
 		TelanganaTerrainHelper.finalize_pickup_chunks(self)
+		if has_meta("indian_obstacle_layout"):
+			IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 		return
 	elif state_id == "tamil_nadu":
 		TamilNaduTerrainHelper.spawn_tamil_nadu_scenery(self, landmark_x_positions)
@@ -804,6 +753,17 @@ func _spawn_roadside_props() -> void:
 		tn_rng.seed = 20261129
 		_populate_pickups_and_coins(total_length_px, state_id, tn_rng)
 		TamilNaduTerrainHelper.finalize_pickup_chunks(self)
+		if has_meta("indian_obstacle_layout"):
+			IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
+		return
+	elif state_id == "gujarat":
+		GujaratTerrainHelper.spawn_gujarat_scenery(self, landmark_x_positions)
+		var gj_rng := RandomNumberGenerator.new()
+		gj_rng.seed = 20261124
+		_populate_pickups_and_coins(total_length_px, state_id, gj_rng)
+		GujaratTerrainHelper.finalize_pickup_chunks(self)
+		if has_meta("indian_obstacle_layout"):
+			IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 		return
 
 	var is_clear := func(check_x: float, min_gap: float = 1200.0) -> bool:
@@ -814,25 +774,15 @@ func _spawn_roadside_props() -> void:
 			return false
 		return true
 
-	# 2. Advance Speed Breaker warning signs
-	var tex_sign_sb := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_sign_speed_breaker.png")
-	var tex_sign_curve := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_sign_curve_ahead.png")
+	# 2. Warning signs handled by IndianRoadSignBoard.spawn_route_signage
 	var tex_barricade := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
 	var tex_cone := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png")
 	var tex_guardrail := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_guardrail_concrete.png")
 	var tex_milestone := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_roadside_milestone_km.png")
 
-	if tex_sign_sb:
-		for sb_x in speed_breaker_x_positions:
-			var sign_x := sb_x - 6500.0
-			if sign_x > 500.0 and is_clear.call(sign_x):
-				_add_roadside_sprite(tex_sign_sb, 95.0, sign_x, _calculate_road_height(sign_x), -1)
-
 	# 3. Road Work / Hazard zone markers
 	for hz_x in hazard_zone_x_positions:
 		if is_clear.call(hz_x):
-			if tex_sign_curve and is_clear.call(hz_x - 3500.0):
-				_add_roadside_sprite(tex_sign_curve, 95.0, hz_x - 3500.0, _calculate_road_height(hz_x - 3500.0), -1)
 			if tex_cone:
 				for cone_off: float in [-1800.0, -900.0, 900.0, 1800.0]:
 					var cx: float = hz_x + cone_off
@@ -1015,10 +965,16 @@ func _spawn_roadside_props() -> void:
 
 	# 5. Populate structured coins and fuel canister pickups
 	_populate_pickups_and_coins(total_length_px, state_id, rng)
+	if has_meta("indian_obstacle_layout"):
+		IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 
 func _populate_pickups_and_coins(total_len: float, state_id: String, rng: RandomNumberGenerator) -> void:
 	var pickup_x := 1000.0
 	var next_fuel_x := 6500.0
+	var obs_xs: Array[float] = []
+	if has_meta("indian_obstacle_layout"):
+		for obs in get_meta("indian_obstacle_layout"):
+			obs_xs.append(float(obs.get("x", -99999.0)))
 
 	while pickup_x < total_len - 1200.0:
 		# Don't place inside ocean bridge span on Tamil Nadu
@@ -1034,6 +990,16 @@ func _populate_pickups_and_coins(total_len: float, state_id: String, rng: Random
 				break
 		if near_lm:
 			pickup_x += 500.0
+			continue
+
+		# Check if near road obstacle
+		var near_obs := false
+		for ox in obs_xs:
+			if absf(pickup_x + 90.0 - ox) < 360.0:
+				near_obs = true
+				break
+		if near_obs:
+			pickup_x += 450.0
 			continue
 
 		# Check if time to spawn fuel
@@ -1172,6 +1138,9 @@ func _draw() -> void:
 		return
 	elif active_route != null and active_route.state_id == "tamil_nadu":
 		TamilNaduTerrainHelper.draw_tamil_nadu_world(self)
+		return
+	elif active_route != null and active_route.state_id == "gujarat":
+		GujaratTerrainHelper.draw_gujarat_world(self)
 		return
 
 	var is_tamil_nadu := (active_route != null and active_route.state_id == "tamil_nadu")

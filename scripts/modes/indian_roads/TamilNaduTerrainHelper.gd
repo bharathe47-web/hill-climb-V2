@@ -34,18 +34,13 @@ class TamilNaduRoadChunk:
 			var deep_col: Color = s["deep_col"]
 
 			if p_deep.size() >= 3:
-				draw_colored_polygon(p_deep, deep_col)
+				draw_polygon(p_deep, s["deep_cols"])
 			if p_mid.size() >= 3:
-				draw_colored_polygon(p_mid, mid_col)
+				draw_polygon(p_mid, s["mid_cols"])
 			if p_top.size() >= 3:
-				draw_colored_polygon(p_top, top_col)
-
-			for i in range(stones_dark.size()):
-				draw_colored_polygon(stones_dark[i], Color(0.32, 0.25, 0.20, 0.85))
-				draw_colored_polygon(stones_light[i], Color(0.54, 0.44, 0.36, 0.70))
-
+				draw_polygon(p_top, s["top_cols"])
 			if p_verge.size() >= 3:
-				draw_colored_polygon(p_verge, top_col.lightened(0.08))
+				draw_polygon(p_verge, s["verge_cols"])
 			if v_line.size() >= 2:
 				draw_polyline(v_line, top_col.lightened(0.22), 2.8, true)
 
@@ -68,6 +63,10 @@ class TamilNaduRoadChunk:
 				draw_polyline(edge_b, Color(0.92, 0.90, 0.86, 0.78), 2.0, true)
 			if dashes.size() >= 2 and terrain_ref:
 				draw_multiline(dashes, terrain_ref.stripe_color, 2.8, true)
+
+		for i in range(stones_dark.size()):
+			draw_colored_polygon(stones_dark[i], Color(0.32, 0.25, 0.20, 0.85))
+			draw_colored_polygon(stones_light[i], Color(0.54, 0.44, 0.36, 0.70))
 
 		for pt in potholes:
 			draw_circle(pt + Vector2(0.0, 8.0), 12.0, Color(0.11, 0.11, 0.12, 1.0))
@@ -118,23 +117,23 @@ static func spawn_tamil_nadu_scenery(terrain: IndianRoadTerrainV2, landmark_x_po
 	rng.seed = 20261129
 
 	# Load regional South Indian buildings, shops, vegetation, and v3 props
-	var h_cottage := _load_tex("res://assets/indian_locations/tamil_nadu/buildings/house_tamil_coastal_cottage.png")
+	var h_cottage := _load_tex("res://assets/backgrounds/tamil_nadu/props/house_tamil_tiled.png")
 	var h_thatched := _load_tex("res://assets/indian_locations/tamil_nadu/buildings/house_tamil_thatched_hut.png")
 	var h_temple := _load_tex("res://assets/indian_locations/tamil_nadu/buildings/house_tamil_temple_residence.png")
-	var h_chettinad := _load_tex("res://assets/indian_locations/tamil_nadu/buildings/house_tamil_chettinad_mansion.png")
-	var h_agraharam := _load_tex("res://assets/indian_locations/tamil_nadu/buildings/house_tamil_agraharam.png")
+	var h_chettinad := _load_tex("res://assets/backgrounds/tamil_nadu/props/house_chettinad_mansion.png")
+	var h_agraharam := _load_tex("res://assets/backgrounds/tamil_nadu/props/house_tamil_tiled.png")
 	var h_modern := _load_tex("res://assets/indian_locations/tamil_nadu/buildings/house_tamil_modern_terrace.png")
 
-	var s_tea := _load_tex("res://assets/indian_locations/tamil_nadu/shops/shop_tamil_tea_kadai.png")
+	var s_tea := _load_tex("res://assets/backgrounds/tamil_nadu/props/shop_tea_kadai.png")
 	var s_potti := _load_tex("res://assets/indian_locations/tamil_nadu/shops/shop_tamil_potti_kadai.png")
 	var s_flower := _load_tex("res://assets/indian_locations/tamil_nadu/shops/shop_tamil_flower_poo_kadai.png")
-	var s_coconut := _load_tex("res://assets/indian_locations/tamil_nadu/shops/shop_tamil_tender_coconut_stall.png")
+	var s_coconut := _load_tex("res://assets/backgrounds/tamil_nadu/props/shop_tender_coconut.png")
 
-	var t_coconut := _load_tex("res://assets/indian_locations/tamil_nadu/vegetation/tree_tamil_coconut_curved.png")
-	var t_palmyra := _load_tex("res://assets/indian_locations/tamil_nadu/vegetation/tree_tamil_palmyra_tall.png")
+	var t_coconut := _load_tex("res://assets/backgrounds/tamil_nadu/props/tree_coconut.png")
+	var t_palmyra := _load_tex("res://assets/backgrounds/tamil_nadu/props/tree_palmyra.png")
 	var t_banana := _load_tex("res://assets/indian_locations/tamil_nadu/v3/props/prop_tn_banana_clump.png")
-	var t_banyan := _load_tex("res://assets/indian_locations/tamil_nadu/vegetation/tree_tamil_banyan_sprawling.png")
-	var t_neem := _load_tex("res://assets/indian_locations/tamil_nadu/vegetation/tree_tamil_neem_shade.png")
+	var t_banyan := _load_tex("res://assets/backgrounds/tamil_nadu/props/tree_banyan.png")
+	var t_neem := _load_tex("res://assets/backgrounds/tamil_nadu/props/tree_neem.png")
 	var shrub_pink := _load_tex("res://assets/indian_locations/tamil_nadu/vegetation/shrub_tamil_bougainvillea_pink.png")
 
 	var p_boats := _load_tex("res://assets/indian_locations/tamil_nadu/roadside_props/prop_tamil_boat_nets.png")
@@ -166,17 +165,9 @@ static func spawn_tamil_nadu_scenery(terrain: IndianRoadTerrainV2, landmark_x_po
 		var mx: float = mote_m * 100.0
 		_spawn_ambient_motes(get_prop_chunk.call(mx), mx, terrain.get_height_at(mx) - 90.0)
 
-	# Road warning signs & hazard zones (excluding bridge & monument buffers)
-	if tex_sign_sb:
-		for sb_x in terrain.speed_breaker_x_positions:
-			var sx := sb_x - 6500.0
-			if sx > 600.0 and is_clear.call(sx, 950.0):
-				_add_sprite(get_prop_chunk.call(sx), tex_sign_sb, 90.0, sx, terrain.get_height_at(sx), -1)
-
+	# Road warning signs are handled by IndianRoadSignBoard.spawn_route_signage
 	for hz_x in terrain.hazard_zone_x_positions:
 		if is_clear.call(hz_x, 950.0):
-			if tex_sign_curve and is_clear.call(hz_x - 3200.0, 900.0):
-				_add_sprite(get_prop_chunk.call(hz_x - 3200.0), tex_sign_curve, 90.0, hz_x - 3200.0, terrain.get_height_at(hz_x - 3200.0), -1)
 			if tex_cone:
 				for off: float in [-1600.0, -800.0, 800.0, 1600.0]:
 					var cx: float = hz_x + off
@@ -221,16 +212,16 @@ static func spawn_tamil_nadu_scenery(terrain: IndianRoadTerrainV2, landmark_x_po
 			tree_pool = [t_banyan, t_coconut, t_neem]
 			shop_pool = [s_flower, s_tea]
 			prop_pool = [p_kolam]
-		elif d_m < 785.0:
+		elif d_m < 790.0:
 			# Zone 4: Trichy Heritage & Cauvery Basin
 			bldg_pool = [h_temple, p_mandapam, h_agraharam]
 			tree_pool = [t_banyan, t_coconut, t_banana]
 			shop_pool = [s_flower, s_coconut]
 			prop_pool = [p_cart, p_kolam]
-		elif d_m < 1020.0:
-			# Zone 5: Thanjavur Cultural Landscape & Paddy Canals
+		elif d_m < 1035.0:
+			# Zone 5: Perambalur-Villupuram Central Plains & Paddy Canals
 			bldg_pool = [h_agraharam, h_chettinad, h_thatched]
-			tree_pool = [t_banana, t_coconut, t_neem]
+			tree_pool = [t_palmyra, t_banyan, t_neem]
 			shop_pool = [s_coconut, s_tea]
 			prop_pool = [p_cart, p_kolam]
 		else:
@@ -336,6 +327,7 @@ static func update_visible_chunks(terrain: IndianRoadTerrainV2, cam_x: float) ->
 		var pc: Node2D = prop_chunks[i]
 		if is_instance_valid(pc) and pc.visible != active:
 			pc.visible = active
+			pc.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 
 static func draw_tamil_nadu_world(_terrain: IndianRoadTerrainV2) -> void:
 	# Rendered entirely via spatial-culled TamilNaduRoadChunk nodes under terrain.road_canvas
@@ -355,9 +347,31 @@ static func _build_road_chunk(terrain: IndianRoadTerrainV2, c_min: float, c_max:
 			elif pt.x >= BRIDGE_MAX_X:
 				east_pts.append(pt)
 
-	for pts in [west_pts, east_pts]:
+	# Ensure exact continuous connection at 2500px (25m) and 8500px (85m) since 40px road_points step skips multiples of 40+20
+	if west_pts.size() > 0 and west_pts[west_pts.size() - 1].x < BRIDGE_MIN_X and BRIDGE_MIN_X <= c_max + 60.0:
+		var bridge_start_y := terrain.get_height_at(BRIDGE_MIN_X)
+		west_pts.append(Vector2(BRIDGE_MIN_X, bridge_start_y))
+		west_pts.append(Vector2(BRIDGE_MIN_X + 10.0, terrain.get_height_at(BRIDGE_MIN_X + 10.0)))
+	if east_pts.size() > 0 and east_pts[0].x > BRIDGE_MAX_X and BRIDGE_MAX_X >= c_min - 60.0:
+		var bridge_end_y := terrain.get_height_at(BRIDGE_MAX_X)
+		var patched_east := PackedVector2Array([
+			Vector2(BRIDGE_MAX_X - 10.0, terrain.get_height_at(BRIDGE_MAX_X - 10.0)),
+			Vector2(BRIDGE_MAX_X, bridge_end_y)
+		])
+		patched_east.append_array(east_pts)
+		east_pts = patched_east
+
+	for pts: PackedVector2Array in [west_pts, east_pts]:
 		if pts.size() >= 2:
-			rc.strips.append(_build_strip_dict(terrain, pts))
+			var idx := 0
+			while idx < pts.size() - 1:
+				var end_idx := mini(pts.size(), idx + 11)
+				var sub: PackedVector2Array = pts.slice(idx, end_idx)
+				if sub.size() >= 2:
+					rc.strips.append(_build_strip_dict(terrain, sub))
+				if end_idx >= pts.size():
+					break
+				idx += 10
 
 	# Rocks sampled sparsely across chunk
 	var rock_step := 350.0
@@ -381,15 +395,26 @@ static func _build_road_chunk(terrain: IndianRoadTerrainV2, c_min: float, c_max:
 
 	return rc
 
+static func _build_h_colors(poly: PackedVector2Array, start_x: float, span_x: float, c_a: Color, c_b: Color) -> PackedColorArray:
+	var cols := PackedColorArray()
+	cols.resize(poly.size())
+	var inv_span := 1.0 / maxf(1.0, span_x)
+	for i in range(poly.size()):
+		cols[i] = c_a.lerp(c_b, clampf((poly[i].x - start_x) * inv_span, 0.0, 1.0))
+	return cols
+
 static func _build_strip_dict(terrain: IndianRoadTerrainV2, pts: PackedVector2Array) -> Dictionary:
-	var mid_m := ((pts[0].x + pts[pts.size() - 1].x) * 0.5) * 0.01
+	var start_x := pts[0].x
+	var last_x := pts[pts.size() - 1].x
+	var span_x := maxf(1.0, last_x - start_x)
+	var mid_m := ((start_x + last_x) * 0.5) * 0.01
+	var top_col_a := _zone_soil_color(start_x * 0.01)
+	var top_col_b := _zone_soil_color(last_x * 0.01)
 	var top_col := _zone_soil_color(mid_m)
 	var mid_col := top_col.darkened(0.24)
 	var deep_col := top_col.darkened(0.46)
 
 	var bottom_y := terrain.base_y + terrain.bottom_depth
-	var start_x := pts[0].x
-	var last_x := pts[pts.size() - 1].x
 
 	var poly_deep := PackedVector2Array()
 	poly_deep.append_array(pts)
@@ -423,6 +448,10 @@ static func _build_strip_dict(terrain: IndianRoadTerrainV2, pts: PackedVector2Ar
 		"deep": poly_deep,
 		"mid": poly_mid,
 		"top": poly_top,
+		"deep_cols": _build_h_colors(poly_deep, start_x, span_x, top_col_a.darkened(0.46), top_col_b.darkened(0.46)),
+		"mid_cols": _build_h_colors(poly_mid, start_x, span_x, top_col_a.darkened(0.24), top_col_b.darkened(0.24)),
+		"top_cols": _build_h_colors(poly_top, start_x, span_x, top_col_a, top_col_b),
+		"verge_cols": _build_h_colors(poly_verge, start_x, span_x, top_col_a.lightened(0.08), top_col_b.lightened(0.08)),
 		"top_col": top_col,
 		"mid_col": mid_col,
 		"deep_col": deep_col,
@@ -437,18 +466,19 @@ static func _build_strip_dict(terrain: IndianRoadTerrainV2, pts: PackedVector2Ar
 	}
 
 static func _zone_soil_color(dist_m: float) -> Color:
-	if dist_m < 160.0:
-		return Color(0.84, 0.72, 0.50, 1.0) # Zone 1: Kanyakumari golden coastal sand
-	elif dist_m < 420.0:
-		return Color(0.72, 0.36, 0.22, 1.0) # Zone 2: Tirunelveli red laterite soil
-	elif dist_m < 625.0:
-		return Color(0.64, 0.45, 0.32, 1.0) # Zone 3: Madurai warm terra-cotta heritage earth
-	elif dist_m < 785.0:
-		return Color(0.50, 0.47, 0.36, 1.0) # Zone 4: Trichy Cauvery alluvial silt
-	elif dist_m < 1020.0:
-		return Color(0.56, 0.56, 0.30, 1.0) # Zone 5: Thanjavur fertile paddy loam
-	else:
-		return Color(0.42, 0.41, 0.43, 1.0) # Zone 6: Chennai urban coastal shoulder
+	var c1 := Color(0.84, 0.72, 0.50, 1.0) # Zone 1: Kanyakumari golden coastal sand
+	var c2 := Color(0.72, 0.36, 0.22, 1.0) # Zone 2: Tirunelveli red laterite soil
+	var c3 := Color(0.64, 0.45, 0.32, 1.0) # Zone 3: Madurai warm terra-cotta heritage earth
+	var c4 := Color(0.50, 0.47, 0.36, 1.0) # Zone 4: Trichy Cauvery alluvial silt
+	var c5 := Color(0.56, 0.56, 0.30, 1.0) # Zone 5: Perambalur-Villupuram fertile plains loam
+	var c6 := Color(0.42, 0.41, 0.43, 1.0) # Zone 6: Chennai urban coastal shoulder
+	var col := c1
+	col = col.lerp(c2, smoothstep(105.0, 215.0, dist_m))
+	col = col.lerp(c3, smoothstep(375.0, 465.0, dist_m))
+	col = col.lerp(c4, smoothstep(580.0, 670.0, dist_m))
+	col = col.lerp(c5, smoothstep(745.0, 835.0, dist_m))
+	col = col.lerp(c6, smoothstep(990.0, 1080.0, dist_m))
+	return col
 
 static func _append_stone_pair(rc: TamilNaduRoadChunk, center: Vector2, rad: float) -> void:
 	rc.stones_dark.append(PackedVector2Array([
@@ -533,7 +563,7 @@ static func _add_sprite(parent: Node2D, tex: Texture2D, target_height: float, po
 		var s := target_height / th
 		spr.scale = Vector2(s, s)
 	spr.centered = true
-	spr.position = Vector2(pos_x, road_y - (target_height * 0.5))
+	spr.position = Vector2(pos_x, road_y + 3.0 - (target_height * 0.5))
 	spr.z_index = z_idx
 	parent.add_child(spr)
 	return spr

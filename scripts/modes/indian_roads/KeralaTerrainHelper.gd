@@ -57,6 +57,16 @@ class KeralaRoadChunk:
 			draw_polyline(asphalt_pts, terrain_ref.road_surface_color, 20.0, true)
 		if sheen_pts.size() >= 2 and terrain_ref:
 			draw_polyline(sheen_pts, terrain_ref.road_surface_color.lightened(0.09), 5.0, true)
+			# Subtle wet-road reflective sheen & rain puddles in final monsoon hill section (>= 1400m)
+			if sheen_pts[0].x >= 140000.0:
+				draw_polyline(sheen_pts, Color(0.58, 0.76, 0.92, 0.24), 8.0, true)
+				for pi in range(3, sheen_pts.size() - 3, 18):
+					var pp := sheen_pts[pi] + Vector2(0.0, 5.0)
+					draw_colored_polygon(PackedVector2Array([
+						pp + Vector2(-22.0, 0.0), pp + Vector2(-8.0, -2.5),
+						pp + Vector2(12.0, -2.0), pp + Vector2(24.0, 0.5),
+						pp + Vector2(8.0, 3.0), pp + Vector2(-14.0, 2.5)
+					]), Color(0.45, 0.66, 0.84, 0.34))
 
 		if edge_top_pts.size() >= 2:
 			draw_polyline(edge_top_pts, Color(0.96, 0.96, 0.94, 0.88), 2.2, true)
@@ -87,26 +97,30 @@ class KeralaBridgeCanvas:
 		var bottom_y := t.base_y + t.bottom_depth
 		var stream_y := t.base_y + 52.0
 
-		# Periyar forest ravine & lush banks behind arches
+		# Periyar forest ravine & lush banks behind arches (top edge stays below road deck so approach never clips)
 		var ravine_poly := PackedVector2Array([
-			Vector2(BRIDGE_START_X - 240.0, t.base_y - 56.0),
-			Vector2(BRIDGE_END_X + 240.0, t.base_y - 56.0),
-			Vector2(BRIDGE_END_X + 240.0, stream_y + 8.0),
-			Vector2(BRIDGE_START_X - 240.0, stream_y + 8.0)
+			Vector2(BRIDGE_START_X - 40.0, t.base_y + 18.0),
+			Vector2(BRIDGE_END_X + 40.0, t.base_y + 18.0),
+			Vector2(BRIDGE_END_X + 40.0, stream_y + 8.0),
+			Vector2(BRIDGE_START_X - 40.0, stream_y + 8.0)
 		])
 		draw_colored_polygon(ravine_poly, Color(0.11, 0.29, 0.20, 1.0))
 
+		var west_top_y := t.get_height_at(BRIDGE_START_X + 180.0) + 18.0
 		var west_bank := PackedVector2Array([
-			Vector2(BRIDGE_START_X - 220.0, t.base_y - 30.0),
+			Vector2(BRIDGE_START_X - 20.0, t.get_height_at(BRIDGE_START_X - 20.0) + 14.0),
+			Vector2(BRIDGE_START_X + 180.0, west_top_y),
 			Vector2(BRIDGE_START_X + 680.0, stream_y + 10.0),
 			Vector2(BRIDGE_START_X + 680.0, bottom_y),
-			Vector2(BRIDGE_START_X - 220.0, bottom_y)
+			Vector2(BRIDGE_START_X - 20.0, bottom_y)
 		])
 		draw_colored_polygon(west_bank, Color(0.16, 0.38, 0.22, 1.0))
+		var east_top_y := t.get_height_at(BRIDGE_END_X - 180.0) + 18.0
 		var east_bank := PackedVector2Array([
 			Vector2(BRIDGE_END_X - 680.0, stream_y + 10.0),
-			Vector2(BRIDGE_END_X + 220.0, t.base_y - 30.0),
-			Vector2(BRIDGE_END_X + 220.0, bottom_y),
+			Vector2(BRIDGE_END_X - 180.0, east_top_y),
+			Vector2(BRIDGE_END_X + 20.0, t.get_height_at(BRIDGE_END_X + 20.0) + 14.0),
+			Vector2(BRIDGE_END_X + 20.0, bottom_y),
 			Vector2(BRIDGE_END_X - 680.0, bottom_y)
 		])
 		draw_colored_polygon(east_bank, Color(0.16, 0.38, 0.22, 1.0))
@@ -274,22 +288,22 @@ static func spawn_kerala_scenery(terrain: IndianRoadTerrainV2, landmark_x_positi
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261129
 
+	const KERALA_PROPS := "res://assets/backgrounds/kerala/props/"
 	var coconuts := _load_list([
-		"res://assets/indian_locations/kerala/v3/props/tree_kerala_coconut_1.png",
-		"res://assets/indian_locations/kerala/v3/props/tree_kerala_coconut_2.png",
+		KERALA_PROPS + "tree_coconut_palm.png",
 	])
-	var rubber_tex := _load_tex("res://assets/indian_locations/kerala/v3/props/tree_kerala_rubber.png")
-	var banana_tex := _load_tex("res://assets/indian_locations/kerala/v3/props/tree_kerala_banana.png")
-	var bamboo_tex := _load_tex("res://assets/indian_locations/kerala/v3/props/tree_kerala_bamboo.png")
-	var eucalyptus_tex := _load_tex("res://assets/indian_locations/kerala/v3/props/tree_kerala_eucalyptus.png")
-	var tea_bush_tex := _load_tex("res://assets/indian_locations/kerala/v3/props/bush_kerala_tea_row.png")
-	var house_tharavadu := _load_tex("res://assets/indian_locations/kerala/v3/props/house_kerala_tharavadu.png")
-	var house_cottage := _load_tex("res://assets/indian_locations/kerala/v3/props/house_tea_estate_cottage.png")
-	var shop_chips := _load_tex("res://assets/indian_locations/kerala/v3/props/shop_kerala_banana_chips.png")
+	var rubber_tex := _load_tex(KERALA_PROPS + "tree_tropical_jungle.png")
+	var banana_tex := _load_tex(KERALA_PROPS + "tree_banana_cluster.png")
+	var bamboo_tex := _load_tex(KERALA_PROPS + "tree_tropical_jungle.png")
+	var eucalyptus_tex := _load_tex(KERALA_PROPS + "tree_tropical_jungle.png")
+	var tea_bush_tex := _load_tex(KERALA_PROPS + "bush_tea_row.png")
+	var house_tharavadu := _load_tex(KERALA_PROPS + "house_kerala_tharavadu.png")
+	var house_cottage := _load_tex(KERALA_PROPS + "house_coastal_kerala.png")
+	var shop_chips := _load_tex(KERALA_PROPS + "house_coastal_kerala.png")
 
 	var fg_verge := _load_list([
-		"res://assets/indian_locations/kerala/v3/foreground/fg_kerala_ferns_1.png",
-		"res://assets/indian_locations/kerala/v3/foreground/fg_kerala_rocks_2.png",
+		KERALA_PROPS + "fg_fern_tuft.png",
+		KERALA_PROPS + "fg_wet_boulders.png",
 	])
 
 	var tex_sign_sb := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_sign_speed_breaker.png")
@@ -309,18 +323,9 @@ static func spawn_kerala_scenery(terrain: IndianRoadTerrainV2, landmark_x_positi
 			return false
 		return true
 
-	# Speed breaker warning signs & ghat hairpin caution barricades
-	if tex_sign_sb:
-		for sb_x in terrain.speed_breaker_x_positions:
-			var sign_x: float = sb_x - 4500.0
-			if sign_x > 650.0 and is_clear.call(sign_x, 900.0):
-				_add_sprite(get_prop_chunk.call(sign_x), tex_sign_sb, 88.0, sign_x, terrain.get_height_at(sign_x), -1)
-
+	# Warning signs handled by IndianRoadSignBoard.spawn_route_signage
 	for hz_x in terrain.hazard_zone_x_positions:
 		if is_clear.call(hz_x, 900.0):
-			if tex_sign_curve and is_clear.call(hz_x - 2600.0, 700.0):
-				var sx: float = hz_x - 2600.0
-				_add_sprite(get_prop_chunk.call(sx), tex_sign_curve, 88.0, sx, terrain.get_height_at(sx), -1)
 			if tex_cone:
 				for cone_off: float in [-1300.0, -650.0, 650.0, 1300.0]:
 					var cx: float = hz_x + cone_off

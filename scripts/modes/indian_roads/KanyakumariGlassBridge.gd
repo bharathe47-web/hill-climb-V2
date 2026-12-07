@@ -325,6 +325,13 @@ func _draw_pylons_and_trusses() -> void:
 		_pylons_node.draw_rect(Rect2(px - pier_w * 0.7, 390.0, pier_w * 1.4, 30.0), steel_pylon_color.darkened(0.3))
 
 	# Under-deck structural steel box girders & architectural support trusses
+	# Concrete bridge abutments at 25m and 85m so glass deck meets coastal highway seamlessly
+	for ab_x in [bridge_start_x, bridge_end_x]:
+		var ay := _get_road_y(ab_x)
+		var ab_rect := Rect2(ab_x - 28.0, ay + 1.0, 56.0, 440.0 - ay)
+		_pylons_node.draw_rect(ab_rect, steel_pylon_color.darkened(0.22))
+		_pylons_node.draw_rect(Rect2(ab_x - 32.0, ay - 2.0, 64.0, 14.0), steel_pylon_color.lightened(0.08))
+
 	var step := 120.0
 	var cur_x := bridge_start_x
 	while cur_x < bridge_end_x:

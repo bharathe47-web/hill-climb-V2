@@ -37,6 +37,8 @@ var terrain_freq_mult: float = 1.0
 var speed_breaker_x_positions: Array[float] = []
 var hazard_zone_x_positions: Array[float] = []
 var pothole_x_positions: Array[float] = []
+var speed_breaker_heights: Dictionary = {}
+var pothole_depths: Dictionary = {}
 
 func _ready() -> void:
 	pass
@@ -228,17 +230,21 @@ func _calculate_road_height(x: float) -> float:
 
 	h += (wave1 + wave2 + wave3) * flatten * start_blend * bridge_flatten + bridge_elevation
 
-	# Add physical speed breaker bump (-7.0 px elevation hump over ~120 px width)
-	for sb_x in speed_breaker_x_positions:
-		var d := x - sb_x
-		if absf(d) < 90.0:
-			h -= 7.0 * exp(-pow(d / 40.0, 2.0))
+	return _apply_road_surface_obstacles(x, h)
 
-	# Add pothole asphalt depression (+3.5 px dip over ~80 px width)
+func _apply_road_surface_obstacles(x: float, h: float) -> float:
+	for sb_x in speed_breaker_x_positions:
+		var d := x - float(sb_x)
+		if absf(d) < 95.0:
+			var sb_h: float = float(speed_breaker_heights.get(int(round(float(sb_x))), 9.5))
+			var sigma: float = 40.0 if sb_h >= 11.0 else 36.0
+			h -= sb_h * exp(-pow(d / sigma, 2.0))
+
 	for pt_x in pothole_x_positions:
-		var d := x - pt_x
-		if absf(d) < 70.0:
-			h += 3.5 * exp(-pow(d / 32.0, 2.0))
+		var d := x - float(pt_x)
+		if absf(d) < 75.0:
+			var pt_d: float = float(pothole_depths.get(int(round(float(pt_x))), 6.0))
+			h += pt_d * exp(-pow(d / 28.0, 2.0))
 
 	return h
 

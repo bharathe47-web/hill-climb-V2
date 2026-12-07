@@ -11,6 +11,11 @@ const BRIDGE_DECK_END_X := 77600.0
 
 ## PERF: road points per draw chunk (40px step -> ~4000px per chunk node).
 const DRAW_CHUNK_POINTS := 100
+const PROP_CHUNK_WIDTH := 1600.0
+const PROP_MIN_WORLD_X := -1200.0
+
+const GoaObstacleDirectorScript = preload("res://scripts/modes/indian_roads/GoaObstacleDirector.gd")
+const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
 
 const LAYER_BRIDGE_BACK := 0
 const LAYER_STRATA := 1
@@ -46,17 +51,36 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 	# PERF: build culled chunk nodes for the Goa road visuals (replaces the full-route single _draw)
 	build_goa_draw_layers(terrain)
 
+	# PERF: build spatial prop chunk containers (~1600px each)
+	var total_span := terrain.total_length_px + 1200.0 - PROP_MIN_WORLD_X
+	var num_prop_chunks := maxi(1, int(ceilf(total_span / PROP_CHUNK_WIDTH)))
+	var prop_chunks: Array[Node2D] = []
+	prop_chunks.resize(num_prop_chunks)
+	for i in range(num_prop_chunks):
+		var pc := Node2D.new()
+		pc.name = "GoaPropChunk_%d" % i
+		props_container.add_child(pc)
+		prop_chunks[i] = pc
+	terrain.set_meta("_goa_prop_chunks", prop_chunks)
+	terrain.set_meta("_goa_last_chunk", -999)
+
+	var get_prop_chunk := func(pos_x: float) -> Node2D:
+		var idx := clampi(int(floorf((pos_x - PROP_MIN_WORLD_X) / PROP_CHUNK_WIDTH)), 0, num_prop_chunks - 1)
+		return prop_chunks[idx]
+
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261127
 
-	# Load Goa v3 crisp 2D vector props
+	# Load Goa v3 + painterly props
 	var houses := _load_list([
+		"res://assets/backgrounds/goa/props/prop_goa_portuguese_villa.png",
 		"res://assets/indian_locations/goa/v3/props/house_portuguese_ochre.png",
 		"res://assets/indian_locations/goa/v3/props/house_portuguese_cobalt.png",
 		"res://assets/indian_locations/goa/v3/props/house_portuguese_coral.png",
 		"res://assets/indian_locations/goa/v3/props/house_laterite_heritage.png",
 	])
 	var palms := _load_list([
+		"res://assets/backgrounds/kerala/props/tree_coconut_palm.png",
 		"res://assets/indian_locations/goa/v3/props/tree_coconut_lean_right.png",
 		"res://assets/indian_locations/goa/v3/props/tree_coconut_lean_left.png",
 		"res://assets/indian_locations/goa/v3/props/tree_coconut_double.png",
@@ -66,7 +90,7 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 		"res://assets/indian_locations/goa/v3/props/tree_cashew_gulmohar.png",
 	])
 	var shrubs := _load_list([
-		"res://assets/indian_locations/goa/v3/props/bush_hibiscus_cluster.png",
+		"res://assets/backgrounds/goa/props/bush_hibiscus_painterly.png"
 	])
 	var coastal_props := _load_list([
 		"res://assets/indian_locations/goa/v3/props/prop_beach_shack.png",
@@ -92,7 +116,7 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 	var tex_barricade := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
 	var tex_cone := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png")
 
-	var is_clear := func(check_x: float, min_gap: float = 1150.0) -> bool:
+	var is_clear := func(check_x: float, min_gap: float = 1300.0) -> bool:
 		for lx in landmark_x_positions:
 			if absf(check_x - lx) < min_gap:
 				return false
@@ -104,24 +128,36 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 			return false
 		return true
 
-	# Speed breaker warning signs & hazard zones
-	if tex_sign_sb:
-		for sb_x in terrain.speed_breaker_x_positions:
-			var sign_x: float = sb_x - 5000.0
-			if sign_x > 600.0 and is_clear.call(sign_x, 900.0):
-				_add_sprite(props_container, tex_sign_sb, 90.0, sign_x, terrain.get_height_at(sign_x), -1)
+	# Seeded, region-aware randomized gameplay obstacles for Goa (reusing layout planned in _plan_road_features)
+	if not terrain.has_meta("indian_obstacle_layout"):
+		var obs_layout: Array = terrain.get_meta("goa_obstacle_layout", [])
+		if obs_layout.is_empty():
+			var wp_xs: Array[float] = []
+			if terrain.active_route != null:
+				for wp in terrain.active_route.waypoints:
+					wp_xs.append(wp.distance_m * 100.0)
+			var run_seed: int = GoaObstacleDirectorScript.consume_run_seed()
+			obs_layout = GoaObstacleDirectorScript.generate_layout(terrain.total_length_px, landmark_x_positions, wp_xs, run_seed)
+			terrain.set_meta("goa_obstacle_seed", run_seed)
+			terrain.set_meta("goa_obstacle_layout", obs_layout)
+		var typed_layout: Array[Dictionary] = []
+		for item in obs_layout:
+			if item is Dictionary:
+				typed_layout.append(item)
+		GoaObstacleDirectorScript.spawn_obstacles(terrain, typed_layout, get_prop_chunk, landmark_x_positions)
 
-	for hz_x in terrain.hazard_zone_x_positions:
-		if is_clear.call(hz_x, 900.0):
-			if tex_sign_curve and is_clear.call(hz_x - 2800.0, 700.0):
-				_add_sprite(props_container, tex_sign_curve, 90.0, hz_x - 2800.0, terrain.get_height_at(hz_x - 2800.0), -1)
-			if tex_cone:
-				for cone_off: float in [-1400.0, -700.0, 700.0, 1400.0]:
-					var cx: float = hz_x + cone_off
-					if is_clear.call(cx, 300.0):
-						_add_sprite(props_container, tex_cone, 30.0, cx, terrain.get_height_at(cx), -1)
-			if tex_barricade:
-				_add_sprite(props_container, tex_barricade, 52.0, hz_x, terrain.get_height_at(hz_x), -1)
+	# State-authentic Highway Information boards (Fuel/Rest Area & Scenic Viewpoint)
+	var info_signs := [
+		{"x": 45500.0, "title": "FUEL & REST AREA", "sub": "PANAJI HIGHWAY SERVICES", "badge": "INFO", "dist": "2 KM"},
+		{"x": 102000.0, "title": "SCENIC VIEWPOINT", "sub": "PALOLEM CRESCENT BAY", "badge": "INFO", "dist": "1 KM"}
+	]
+	for isign in info_signs:
+		var ix: float = float(isign["x"])
+		if is_clear.call(ix, 800.0):
+			var ib := IndianRoadSignBoardScript.new()
+			ib.configure(IndianRoadSignBoardScript.SignType.INFO, isign["title"], isign["sub"], isign["badge"], isign["dist"], IndianRoadSignBoardScript.WarningKind.SPEED_BREAKER, false, -108.0, 0.0)
+			ib.position = Vector2(ix, terrain.get_height_at(ix))
+			get_prop_chunk.call(ix).add_child(ib)
 
 	# Roadside environmental asset placement per Goa section (A -> B -> C -> D)
 	var current_x := 650.0
@@ -143,45 +179,45 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 			if roll < 0.24 and not houses.is_empty():
 				last_house_idx = _pick_non_repeat(rng, houses.size(), last_house_idx)
 				var h_tex: Texture2D = houses[last_house_idx]
-				var spr := _add_sprite(props_container, h_tex, rng.randf_range(155.0, 190.0), current_x, y, -3)
+				var spr := _add_sprite(get_prop_chunk.call(current_x), h_tex, rng.randf_range(155.0, 190.0), current_x, y, -3)
 				if spr and rng.randf() < 0.4:
 					spr.flip_h = true
 				# Companion palm beside house for organic framing
 				if not palms.is_empty():
 					last_palm_idx = _pick_non_repeat(rng, palms.size(), last_palm_idx)
-					_add_sprite(props_container, palms[last_palm_idx], rng.randf_range(210.0, 260.0), current_x + 150.0, terrain.get_height_at(current_x + 150.0), -2)
+					_add_sprite(get_prop_chunk.call(current_x + 150.0), palms[last_palm_idx], rng.randf_range(210.0, 260.0), current_x + 150.0, terrain.get_height_at(current_x + 150.0), -2)
 				current_x += rng.randf_range(1050.0, 1450.0)
 			elif roll < 0.68 and not palms.is_empty():
 				last_palm_idx = _pick_non_repeat(rng, palms.size(), last_palm_idx)
 				var p_h := rng.randf_range(210.0, 275.0)
-				_add_sprite(props_container, palms[last_palm_idx], p_h, current_x, y, -2)
+				_add_sprite(get_prop_chunk.call(current_x), palms[last_palm_idx], p_h, current_x, y, -2)
 				if rng.randf() < 0.55 and not shrubs.is_empty():
-					_add_sprite(props_container, shrubs[0], rng.randf_range(62.0, 82.0), current_x + 78.0, terrain.get_height_at(current_x + 78.0), -1)
+					_add_sprite(get_prop_chunk.call(current_x + 78.0), shrubs[0], rng.randf_range(62.0, 82.0), current_x + 78.0, terrain.get_height_at(current_x + 78.0), -1)
 				current_x += rng.randf_range(760.0, 1180.0)
 			else:
 				var cp_tex: Texture2D = coastal_props[rng.randi() % coastal_props.size()]
 				var cp_h := 115.0 if "shack" in cp_tex.resource_path else 72.0
-				_add_sprite(props_container, cp_tex, cp_h, current_x, y, -1)
+				_add_sprite(get_prop_chunk.call(current_x), cp_tex, cp_h, current_x, y, -1)
 				current_x += rng.randf_range(850.0, 1200.0)
 
 		# Section B: Central Goa (310-620m) -> Heritage houses, Pao stalls, rain trees, gulmohar
 		elif dist_m < 620.0:
 			if roll < 0.36 and not houses.is_empty():
 				last_house_idx = _pick_non_repeat(rng, houses.size(), last_house_idx)
-				var spr := _add_sprite(props_container, houses[last_house_idx], rng.randf_range(160.0, 200.0), current_x, y, -3)
+				var spr := _add_sprite(get_prop_chunk.call(current_x), houses[last_house_idx], rng.randf_range(160.0, 200.0), current_x, y, -3)
 				if spr and rng.randf() < 0.45:
 					spr.flip_h = true
 				if not shrubs.is_empty() and rng.randf() < 0.65:
-					_add_sprite(props_container, shrubs[0], rng.randf_range(60.0, 78.0), current_x - 115.0, terrain.get_height_at(current_x - 115.0), -1)
+					_add_sprite(get_prop_chunk.call(current_x - 115.0), shrubs[0], rng.randf_range(60.0, 78.0), current_x - 115.0, terrain.get_height_at(current_x - 115.0), -1)
 				current_x += rng.randf_range(950.0, 1350.0)
 			elif roll < 0.74 and not inland_trees.is_empty():
 				last_tree_idx = _pick_non_repeat(rng, inland_trees.size(), last_tree_idx)
-				_add_sprite(props_container, inland_trees[last_tree_idx], rng.randf_range(185.0, 235.0), current_x, y, -2)
+				_add_sprite(get_prop_chunk.call(current_x), inland_trees[last_tree_idx], rng.randf_range(185.0, 235.0), current_x, y, -2)
 				current_x += rng.randf_range(820.0, 1200.0)
 			else:
 				var hp_tex: Texture2D = heritage_props[rng.randi() % heritage_props.size()]
 				var hp_h := 105.0 if "bakery" in hp_tex.resource_path else 56.0
-				_add_sprite(props_container, hp_tex, hp_h, current_x, y, -1)
+				_add_sprite(get_prop_chunk.call(current_x), hp_tex, hp_h, current_x, y, -1)
 				current_x += rng.randf_range(800.0, 1150.0)
 
 		# Section C: East Goa (620-900m) -> Dense Western Ghats forest trees, flowering trees, rocks, bridge
@@ -189,17 +225,17 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 			if roll < 0.62 and not inland_trees.is_empty():
 				last_tree_idx = _pick_non_repeat(rng, inland_trees.size(), last_tree_idx)
 				var t_h := rng.randf_range(195.0, 255.0)
-				_add_sprite(props_container, inland_trees[last_tree_idx], t_h, current_x, y, -2)
+				_add_sprite(get_prop_chunk.call(current_x), inland_trees[last_tree_idx], t_h, current_x, y, -2)
 				if rng.randf() < 0.45 and not palms.is_empty():
 					last_palm_idx = _pick_non_repeat(rng, palms.size(), last_palm_idx)
-					_add_sprite(props_container, palms[last_palm_idx], rng.randf_range(200.0, 245.0), current_x + 125.0, terrain.get_height_at(current_x + 125.0), -3)
+					_add_sprite(get_prop_chunk.call(current_x + 125.0), palms[last_palm_idx], rng.randf_range(200.0, 245.0), current_x + 125.0, terrain.get_height_at(current_x + 125.0), -3)
 				current_x += rng.randf_range(700.0, 1080.0)
 			elif roll < 0.85 and not shrubs.is_empty():
-				_add_sprite(props_container, shrubs[0], rng.randf_range(68.0, 92.0), current_x, y, -1)
+				_add_sprite(get_prop_chunk.call(current_x), shrubs[0], rng.randf_range(68.0, 92.0), current_x, y, -1)
 				current_x += rng.randf_range(620.0, 920.0)
 			else:
 				var fp_tex: Texture2D = forest_props[rng.randi() % forest_props.size()]
-				_add_sprite(props_container, fp_tex, rng.randf_range(60.0, 82.0), current_x, y, -1)
+				_add_sprite(get_prop_chunk.call(current_x), fp_tex, rng.randf_range(60.0, 82.0), current_x, y, -1)
 				current_x += rng.randf_range(650.0, 950.0)
 
 		# Section D: South Goa (900-1200m) -> Coconut plantations, coastal cliffs, beach shacks, fishing boats
@@ -207,19 +243,19 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 			if roll < 0.56 and not palms.is_empty():
 				last_palm_idx = _pick_non_repeat(rng, palms.size(), last_palm_idx)
 				var p_h := rng.randf_range(215.0, 285.0)
-				_add_sprite(props_container, palms[last_palm_idx], p_h, current_x, y, -2)
+				_add_sprite(get_prop_chunk.call(current_x), palms[last_palm_idx], p_h, current_x, y, -2)
 				if rng.randf() < 0.45:
 					last_palm_idx = _pick_non_repeat(rng, palms.size(), last_palm_idx)
-					_add_sprite(props_container, palms[last_palm_idx], p_h * 0.85, current_x + 115.0, terrain.get_height_at(current_x + 115.0), -2)
+					_add_sprite(get_prop_chunk.call(current_x + 115.0), palms[last_palm_idx], p_h * 0.85, current_x + 115.0, terrain.get_height_at(current_x + 115.0), -2)
 				current_x += rng.randf_range(800.0, 1180.0)
 			elif roll < 0.84 and not coastal_props.is_empty():
 				var cp_tex: Texture2D = coastal_props[rng.randi() % coastal_props.size()]
 				var cp_h := 118.0 if "shack" in cp_tex.resource_path else 76.0
-				_add_sprite(props_container, cp_tex, cp_h, current_x, y, -1)
+				_add_sprite(get_prop_chunk.call(current_x), cp_tex, cp_h, current_x, y, -1)
 				current_x += rng.randf_range(820.0, 1150.0)
 			else:
 				last_house_idx = _pick_non_repeat(rng, houses.size(), last_house_idx)
-				_add_sprite(props_container, houses[last_house_idx], rng.randf_range(150.0, 180.0), current_x, y, -3)
+				_add_sprite(get_prop_chunk.call(current_x), houses[last_house_idx], rng.randf_range(150.0, 180.0), current_x, y, -3)
 				current_x += rng.randf_range(950.0, 1280.0)
 
 	# Foreground roadside verge accents (grass tufts, wildflowers, small coastal rocks)
@@ -243,8 +279,10 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 				spr.flip_h = (rng.randf() < 0.5)
 				spr.position = Vector2(fg_x, fy - fg_h * 0.25)
 				spr.z_index = 2
-				props_container.add_child(spr)
+				get_prop_chunk.call(fg_x).add_child(spr)
 			fg_x += rng.randf_range(440.0, 760.0)
+
+	update_visible_chunks(terrain, 0.0)
 
 ## PERF: Goa road rendering is split into ~4000px chunk nodes under terrain.road_canvas.
 ## Previously the whole 1200m road (3000+ points, ~9000 draw commands) was drawn into the single
@@ -578,7 +616,49 @@ static func _add_sprite(parent: Node2D, tex: Texture2D, target_height: float, po
 		var s := target_height / th
 		spr.scale = Vector2(s, s)
 	spr.centered = true
-	spr.position = Vector2(pos_x, road_y - target_height * 0.5)
+	spr.position = Vector2(pos_x, road_y + 2.0 - target_height * 0.5)
 	spr.z_index = z_idx
 	parent.add_child(spr)
 	return spr
+
+static func update_visible_chunks(terrain: IndianRoadTerrainV2, cam_x: float) -> void:
+	if not is_instance_valid(terrain):
+		return
+	var prop_chunks: Array = terrain.get_meta("_goa_prop_chunks", [])
+	var num_chunks := prop_chunks.size()
+	if num_chunks == 0:
+		return
+	var center_chunk := clampi(int(floorf((cam_x - PROP_MIN_WORLD_X) / PROP_CHUNK_WIDTH)), 0, num_chunks - 1)
+	var last_chunk := int(terrain.get_meta("_goa_last_chunk", -999))
+	if center_chunk == last_chunk:
+		return
+	terrain.set_meta("_goa_last_chunk", center_chunk)
+	var min_c := maxi(0, center_chunk - 1)
+	var max_c := mini(num_chunks - 1, center_chunk + 1)
+	for i in range(num_chunks):
+		var active := (i >= min_c and i <= max_c)
+		var pc: Node2D = prop_chunks[i]
+		if is_instance_valid(pc):
+			if pc.visible != active:
+				pc.visible = active
+			var target_mode := Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+			if pc.process_mode != target_mode:
+				pc.process_mode = target_mode
+
+static func finalize_pickup_chunks(terrain: IndianRoadTerrainV2) -> void:
+	if not is_instance_valid(terrain):
+		return
+	var pc_node: Node2D = terrain.props_container
+	if not is_instance_valid(pc_node):
+		return
+	var prop_chunks: Array = terrain.get_meta("_goa_prop_chunks", [])
+	var num_chunks := prop_chunks.size()
+	if num_chunks == 0:
+		return
+	for child in pc_node.get_children():
+		if child is Area2D or child.name.begins_with("Coin") or child.name.begins_with("Fuel") or child.name.begins_with("Nitro"):
+			var idx := clampi(int(floorf((child.position.x - PROP_MIN_WORLD_X) / PROP_CHUNK_WIDTH)), 0, num_chunks - 1)
+			pc_node.remove_child(child)
+			prop_chunks[idx].add_child(child)
+	terrain.set_meta("_goa_last_chunk", -999)
+	update_visible_chunks(terrain, 0.0)

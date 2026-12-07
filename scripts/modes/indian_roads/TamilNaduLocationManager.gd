@@ -1,209 +1,195 @@
 class_name TamilNaduLocationManager
 extends RefCounted
 
-## TamilNaduLocationManager: 6-zone configuration and asynchronous lookahead preloader
-## for the 1,200m Kanyakumari -> Chennai journey across Tamil Nadu.
+## TamilNaduLocationManager: Zone directory, geography metadata, and background threaded texture
+## preloader for the 1,200m Kanyakumari -> Chennai highway journey.
 
-const PARALLAX_DIR := "res://assets/indian_locations/tamil_nadu/v3/parallax/"
-const PRELOAD_LOOKAHEAD_M := 80.0
+const BG_DIR := "res://assets/backgrounds/tamil_nadu/"
+const CLOUDS_DAY_PATH := BG_DIR + "sky/clouds_tn_day.png"
+const CLOUDS_EVENING_PATH := BG_DIR + "sky/clouds_tn_evening.png"
+const PRELOAD_LOOKAHEAD_M := 140.0
 
 const ZONES: Array[Dictionary] = [
 	{
 		"id": "kanyakumari_coast",
 		"min_m": 0.0,
 		"max_m": 160.0,
-		"sky": PARALLAX_DIR + "sky_tn_01_sunrise.png",
-		"dist": PARALLAX_DIR + "dist_01_kanyakumari.png",
-		"mid": PARALLAX_DIR + "mid_01_kanyakumari.png",
+		"sky": BG_DIR + "sky/sky_tn_01_coastal_morning.png",
+		"dist": BG_DIR + "z1_kanyakumari/dist_kanyakumari.png",
+		"mid": BG_DIR + "z1_kanyakumari/mid_kanyakumari.png",
 		"badge": "1. Kanyakumari Coast",
-		"title": "KANYAKUMARI COAST",
-		"sub": "Triveni Sangam, Vivekananda Rock & Thiruvalluvar Statue",
+		"title": "KANYAKUMARI COASTAL CORRIDOR",
+		"sub": "Triveni Sangam, Glass Bridge & Offshore Monuments"
 	},
 	{
 		"id": "tirunelveli_countryside",
 		"min_m": 160.0,
 		"max_m": 420.0,
-		"sky": PARALLAX_DIR + "sky_tn_02_warm_day.png",
-		"dist": PARALLAX_DIR + "dist_02_tirunelveli.png",
-		"mid": PARALLAX_DIR + "mid_02_tirunelveli.png",
-		"badge": "2. Tirunelveli Countryside",
-		"title": "TIRUNELVELI COUNTRYSIDE",
-		"sub": "Western Ghats, Muppandal Wind Farms & Palmyra Plains",
+		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
+		"dist": BG_DIR + "z2_tirunelveli/dist_tirunelveli.png",
+		"mid": BG_DIR + "z2_tirunelveli/mid_tirunelveli.png",
+		"badge": "2. Southern TN Countryside",
+		"title": "TIRUNELVELI & SOUTHERN COUNTRYSIDE",
+		"sub": "Western Ghats, Muppandal Wind Farms & Palmyra Plains"
 	},
 	{
 		"id": "madurai_heritage",
 		"min_m": 420.0,
 		"max_m": 625.0,
-		"sky": PARALLAX_DIR + "sky_tn_02_warm_day.png",
-		"dist": PARALLAX_DIR + "dist_03_madurai.png",
-		"mid": PARALLAX_DIR + "mid_03_madurai.png",
-		"badge": "3. Madurai Heritage City",
+		"sky": BG_DIR + "sky/sky_tn_03_madurai_gold.png",
+		"dist": BG_DIR + "z3_madurai/dist_madurai.png",
+		"mid": BG_DIR + "z3_madurai/mid_madurai.png",
+		"badge": "3. Madurai Heritage",
 		"title": "MADURAI HERITAGE CITY",
-		"sub": "Meenakshi Amman Gopurams, Temple Streets & Nayakkar Mahal",
+		"sub": "Meenakshi Amman Gopurams, Temple Streets & Samanar Hills"
 	},
 	{
 		"id": "trichy_heritage",
 		"min_m": 625.0,
-		"max_m": 785.0,
-		"sky": PARALLAX_DIR + "sky_tn_02_warm_day.png",
-		"dist": PARALLAX_DIR + "dist_04_trichy.png",
-		"mid": PARALLAX_DIR + "mid_04_trichy.png",
-		"badge": "4. Trichy & Cauvery",
-		"title": "TRICHY HERITAGE",
-		"sub": "Rockfort Citadel, Srirangam & Cauvery River",
+		"max_m": 790.0,
+		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
+		"dist": BG_DIR + "z4_trichy/dist_trichy.png",
+		"mid": BG_DIR + "z4_trichy/mid_trichy.png",
+		"badge": "4. Trichy & Cauvery Delta",
+		"title": "TRICHY & CAUVERY HERITAGE",
+		"sub": "Rockfort Citadel, Srirangam Island & Cauvery Paddy Groves"
 	},
 	{
-		"id": "thanjavur_cultural",
-		"min_m": 785.0,
-		"max_m": 1020.0,
-		"sky": PARALLAX_DIR + "sky_tn_03_golden_hour.png",
-		"dist": PARALLAX_DIR + "dist_05_thanjavur.png",
-		"mid": PARALLAX_DIR + "mid_05_thanjavur.png",
-		"badge": "5. Thanjavur Belt",
-		"title": "THANJAVUR CULTURAL LANDSCAPE",
-		"sub": "Brihadeeswarar Temple, Paddy Fields & Banana Groves",
+		"id": "central_northern_plains",
+		"min_m": 790.0,
+		"max_m": 1035.0,
+		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
+		"dist": BG_DIR + "z5_plains/dist_plains.png",
+		"mid": BG_DIR + "z5_plains/mid_plains.png",
+		"badge": "5. Perambalur-Villupuram Plains",
+		"title": "PERAMBALUR & VILLUPURAM PLAINS",
+		"sub": "Gingee Granite Crags, Paddy Fields & GST Highway"
 	},
 	{
 		"id": "chennai_city",
-		"min_m": 1020.0,
+		"min_m": 1035.0,
 		"max_m": 1300.0,
-		"sky": PARALLAX_DIR + "sky_tn_03_golden_hour.png",
-		"dist": PARALLAX_DIR + "dist_06_chennai.png",
-		"mid": PARALLAX_DIR + "mid_06_chennai.png",
-		"badge": "6. Chennai Coast",
-		"title": "CHENNAI CITY",
-		"sub": "Kapaleeshwarar, Fort St. George & Marina Beach",
-	},
+		"sky": BG_DIR + "sky/sky_tn_04_coromandel_sunset.png",
+		"dist": BG_DIR + "z6_chennai/dist_chennai.png",
+		"mid": BG_DIR + "z6_chennai/mid_chennai.png",
+		"badge": "6. Coromandel & Chennai",
+		"title": "COROMANDEL COAST & CHENNAI",
+		"sub": "Shore Temple, Mylapore, Fort St. George & Marina Beach"
+	}
 ]
 
 var _tex_cache: Dictionary = {}
-var _pending_paths: Dictionary = {}
-var _active_index: int = 0
+var _queued_paths: Dictionary = {}
+var _pending_paths: Array[String] = []
+var _failed_paths: Dictionary = {}
+var _active_zone: int = 0
 
 func reset(start_m: float = 0.0) -> void:
 	_tex_cache.clear()
+	_queued_paths.clear()
 	_pending_paths.clear()
-	_active_index = get_zone_index(start_m)
-	var cur := ZONES[_active_index]
-	get_texture(cur["sky"])
-	get_texture(cur["dist"])
-	get_texture(cur["mid"])
-	if _active_index + 1 < ZONES.size():
-		_request_zone_async(_active_index + 1)
+	_failed_paths.clear()
+	_active_zone = get_zone_index(start_m)
+	_preload_zone_sync(_active_zone)
+	if _active_zone + 1 < ZONES.size():
+		_enqueue_zone(_active_zone + 1)
 
-func get_zone_index(distance_m: float) -> int:
+func get_zone_index(dist_m: float) -> int:
 	for i in range(ZONES.size()):
-		if distance_m < float(ZONES[i]["max_m"]):
+		if dist_m < float(ZONES[i]["max_m"]):
 			return i
 	return ZONES.size() - 1
 
-func get_zone_config(index: int) -> Dictionary:
-	return ZONES[clampi(index, 0, ZONES.size() - 1)]
+func get_zone_config(idx: int) -> Dictionary:
+	return ZONES[clampi(idx, 0, ZONES.size() - 1)]
 
-## PERF (#3): non-blocking readiness check for a zone's sky/dist/mid textures. Polls finished
-## threaded loads and queues any missing ones; never blocks the main thread. The controller waits
-## for this before swapping zone visuals instead of forcing a synchronous load mid-drive.
-func is_zone_ready(index: int) -> bool:
-	var z := get_zone_config(index)
-	var ready := true
+func is_zone_ready(idx: int) -> bool:
+	var cfg: Dictionary = ZONES[clampi(idx, 0, ZONES.size() - 1)]
 	for key in ["sky", "dist", "mid"]:
-		var p: String = z[key]
-		if p == "" or _tex_cache.has(p):
-			continue
-		if _pending_paths.has(p):
-			var st := ResourceLoader.load_threaded_get_status(p)
-			if st == ResourceLoader.THREAD_LOAD_LOADED:
-				var tex := ResourceLoader.load_threaded_get(p) as Texture2D
-				_pending_paths.erase(p)
-				if tex:
-					_tex_cache[p] = tex
-					continue
-			elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				ready = false
-				continue
-			else:
-				# Failed/invalid: drop it so get_texture() can fall back to a direct load
-				_pending_paths.erase(p)
-				continue
-		elif ResourceLoader.exists(p):
-			if ResourceLoader.load_threaded_request(p, "Texture2D") == OK:
-				_pending_paths[p] = true
-				ready = false
-	return ready
+		var p: String = cfg.get(key, "")
+		if p != "" and not _tex_cache.has(p) and not _failed_paths.has(p):
+			return false
+	return true
 
 func get_texture(path: String) -> Texture2D:
 	if path == "":
 		return null
 	if _tex_cache.has(path):
 		return _tex_cache[path] as Texture2D
-
-	if _pending_paths.has(path):
-		var status := ResourceLoader.load_threaded_get_status(path)
-		if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			# Last-resort path only (controller waits for is_zone_ready first). Reuse the in-flight
-			# threaded load rather than starting a second full synchronous load of the same file.
-			var loaded := ResourceLoader.load_threaded_get(path) as Texture2D
-			_pending_paths.erase(path)
-			if loaded:
-				_tex_cache[path] = loaded
-				return loaded
-
 	if ResourceLoader.exists(path):
-		var tex := ResourceLoader.load(path) as Texture2D
-		_pending_paths.erase(path)
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var res := ResourceLoader.load_threaded_get(path) as Texture2D
+			if res:
+				_tex_cache[path] = res
+				return res
+		var tex := load(path) as Texture2D
 		if tex:
 			_tex_cache[path] = tex
 		return tex
 	return null
 
-func update_streaming(distance_m: float) -> void:
-	if not _pending_paths.is_empty():
-		var finished: Array[String] = []
-		for path in _pending_paths.keys():
-			var st := ResourceLoader.load_threaded_get_status(path)
-			if st == ResourceLoader.THREAD_LOAD_LOADED:
-				var tex := ResourceLoader.load_threaded_get(path) as Texture2D
-				if tex:
-					_tex_cache[path] = tex
-				finished.append(path)
-			elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				finished.append(path)
-		for f_path in finished:
-			_pending_paths.erase(f_path)
+func update_streaming(dist_m: float) -> void:
+	var cur := get_zone_index(dist_m)
+	if cur != _active_zone:
+		_active_zone = cur
+	_enqueue_zone(cur)
+	if cur + 1 < ZONES.size():
+		var next_min := float(ZONES[cur + 1]["min_m"])
+		if dist_m >= next_min - PRELOAD_LOOKAHEAD_M:
+			_enqueue_zone(cur + 1)
+	if cur + 2 < ZONES.size():
+		var two_min := float(ZONES[cur + 2]["min_m"])
+		if dist_m >= two_min - PRELOAD_LOOKAHEAD_M:
+			_enqueue_zone(cur + 2)
+	_poll_threaded_loads()
 
-	var idx := get_zone_index(distance_m)
-	var cur := ZONES[idx]
-	if idx + 1 < ZONES.size() and distance_m >= float(cur["max_m"]) - PRELOAD_LOOKAHEAD_M:
-		_request_zone_async(idx + 1)
-	if idx - 1 >= 0 and distance_m <= float(cur["min_m"]) + 45.0:
-		_request_zone_async(idx - 1)
-
-	if idx != _active_index:
-		_active_index = idx
-		_evict_distant_zones(idx)
-
-func _request_zone_async(zone_idx: int) -> void:
-	if zone_idx < 0 or zone_idx >= ZONES.size():
+func _preload_zone_sync(idx: int) -> void:
+	if idx < 0 or idx >= ZONES.size():
 		return
-	var z := ZONES[zone_idx]
+	var cfg: Dictionary = ZONES[idx]
 	for key in ["sky", "dist", "mid"]:
-		var p: String = z[key]
-		if p != "" and not _tex_cache.has(p) and not _pending_paths.has(p) and ResourceLoader.exists(p):
-			var err := ResourceLoader.load_threaded_request(p, "Texture2D")
-			if err == OK:
-				_pending_paths[p] = true
+		var p: String = cfg.get(key, "")
+		if p != "" and not _tex_cache.has(p) and ResourceLoader.exists(p):
+			var tex := load(p) as Texture2D
+			if tex:
+				_tex_cache[p] = tex
 
-func _evict_distant_zones(center_idx: int) -> void:
-	var keep_paths: Dictionary = {}
-	for offset: int in [-1, 0, 1]:
-		var zi: int = center_idx + offset
-		if zi >= 0 and zi < ZONES.size():
-			keep_paths[ZONES[zi]["sky"]] = true
-			keep_paths[ZONES[zi]["dist"]] = true
-			keep_paths[ZONES[zi]["mid"]] = true
-	var to_erase: Array[String] = []
-	for cached_path in _tex_cache.keys():
-		if not keep_paths.has(cached_path):
-			to_erase.append(cached_path)
-	for ep in to_erase:
-		_tex_cache.erase(ep)
+func _enqueue_zone(idx: int) -> void:
+	if idx < 0 or idx >= ZONES.size():
+		return
+	var cfg: Dictionary = ZONES[idx]
+	for key in ["sky", "dist", "mid"]:
+		var p: String = cfg.get(key, "")
+		if p == "" or _tex_cache.has(p) or _queued_paths.has(p) or _failed_paths.has(p):
+			continue
+		if not ResourceLoader.exists(p):
+			_failed_paths[p] = true
+			continue
+		var err := ResourceLoader.load_threaded_request(p, "Texture2D")
+		if err == OK:
+			_queued_paths[p] = true
+			_pending_paths.append(p)
+		else:
+			_failed_paths[p] = true
+
+func _poll_threaded_loads() -> void:
+	if _pending_paths.is_empty():
+		return
+	var i := _pending_paths.size() - 1
+	while i >= 0:
+		var p: String = _pending_paths[i]
+		var status := ResourceLoader.load_threaded_get_status(p)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var tex := ResourceLoader.load_threaded_get(p) as Texture2D
+			if tex:
+				_tex_cache[p] = tex
+			else:
+				_failed_paths[p] = true
+			_queued_paths.erase(p)
+			_pending_paths.remove_at(i)
+		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_failed_paths[p] = true
+			_queued_paths.erase(p)
+			_pending_paths.remove_at(i)
+		i -= 1
