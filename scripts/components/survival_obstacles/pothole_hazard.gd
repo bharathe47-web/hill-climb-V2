@@ -86,6 +86,15 @@ func _handle_vehicle_interaction(node: Node2D) -> void:
 	if not is_instance_valid(root_veh):
 		return
 
+	# Shield protection: potholes cannot slow or jolt the vehicle while the bubble is active.
+	var shield := get_tree().get_first_node_in_group("survival_shield")
+	if is_instance_valid(shield) and shield.has_method("is_protecting") and shield.is_protecting():
+		if not _recent_visitors.has(root_veh):
+			_recent_visitors[root_veh] = 0.7
+			if shield.has_method("absorb_impact"):
+				shield.absorb_impact(global_position)
+		return
+
 	if _recent_visitors.has(root_veh):
 		return
 

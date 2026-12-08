@@ -16,6 +16,14 @@ enum HUDMode {
 const HEART_FULL_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_full.png")
 const HEART_EMPTY_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_empty.png")
 
+# --- Survival gem / shield HUD (Survival only) ---
+const GEM_COUNTER_BG_TEX: Texture2D = preload("res://assets/ui/survival/gem_counter_panel_blank.png")
+const GEM_SPARKLE_TEX: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
+const SHIELD_BADGE_TEX: Texture2D = preload("res://assets/ui/survival/shield_ready_badge_751_no_nails.png")
+const GEM_COUNT_COLOR := Color("#22E0F0")
+const GEM_COUNT_OUTLINE := Color("#1A0E08")
+const ShieldTimerRingClass = preload("res://scripts/ui/survival/ShieldTimerRing.gd")
+
 # --- Survival wooden HUD skin (applied ONLY in HUDMode.SURVIVAL; Endless uses HUD.tscn + HUDController.gd) ---
 const SKIN_DIR := "res://assets/ui/survival_hud/"
 const SKIN_FONT: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
@@ -50,9 +58,27 @@ var _survival_offer_buy_all_button: Button = null
 var _survival_offer_wallet_button: Button = null
 var _survival_offer_max_charges: int = 1
 var _survival_nitro_unlocked: bool = false
+var _survival_nitro_can_buy: bool = false
 var _survival_nitro_charges: int = 0
 var _survival_nitro_cost: int = 200
 var _survival_destination_m: float = 0.0
+
+# --- Survival gem / shield HUD state ---
+var _survival_gem_panel: TextureRect = null
+var _survival_gem_label: Label = null
+var _survival_shield_button: TextureButton = null
+var _survival_shield_cooldown_overlay: TextureProgressBar = null
+var _survival_shield_banner_cover: Panel = null
+var _survival_shield_timer_ring: Control = null
+var _survival_shield_timer_label: Label = null
+var _survival_shield_badge_label: Label = null
+var _survival_gems_collected: int = 0
+var _survival_gems_required: int = 5
+var _survival_shield_ready: bool = false
+var _survival_shield_active: bool = false
+var _survival_shield_remaining: float = 0.0
+var _survival_shield_was_ready: bool = false
+var _survival_shield_ready_pop: float = 0.0
 
 @export var current_mode: HUDMode = HUDMode.ENDLESS
 
@@ -109,6 +135,8 @@ var _route_controller_ref: Node = null
 var _flash_timer: float = 0.0
 var _is_low_fuel: bool = false
 var _target_fuel: float = 100.0
+var _last_fuel_level: float = 100.0
+var _fuel_refill_tween: Tween = null
 var _target_nitro: float = 100.0
 var _pothole_pulse_active: bool = false
 var _pothole_pulse_timer: float = 0.0
@@ -234,6 +262,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(speed_digital_label):
 			speed_digital_label.text = str(int(round(speed_kmh)))
 	_update_survival_skin_needle(delta)
+	_update_survival_shield_button_fx(delta)
 
 	# Pulse low fuel beacon when critical
 	if _is_low_fuel:
@@ -287,6 +316,7 @@ func _apply_mode_layout() -> void:
 				nitro_section.visible = true
 			if is_instance_valid(_survival_nitro_offer_modal):
 				_survival_nitro_offer_modal.visible = false
+			_set_survival_gem_shield_visible(false)
 				
 		HUDMode.INDIAN_ROADS:
 			if is_instance_valid(top_stats_panel):
@@ -305,6 +335,7 @@ func _apply_mode_layout() -> void:
 				nitro_section.visible = true
 			if is_instance_valid(_survival_nitro_offer_modal):
 				_survival_nitro_offer_modal.visible = false
+			_set_survival_gem_shield_visible(false)
 				
 		HUDMode.SURVIVAL:
 			# Compact collectibles HUD: keep only the fuel gauge of the top-left panel and
@@ -328,6 +359,9 @@ func _apply_mode_layout() -> void:
 				nitro_section.visible = false
 			_apply_survival_skin()
 			_update_survival_nitro_visuals()
+			_update_survival_shield_visuals()
+			_update_survival_gem_visuals()
+			_set_survival_gem_shield_visible(true)
 
 # =========================================================================
 # SURVIVAL WOODEN HUD SKIN
@@ -405,22 +439,32 @@ func _apply_survival_skin() -> void:
 		_ensure_survival_nitro_offer_modal()
 		_skin_stats_panel()
 		_skin_coin_panel()
+		_skin_gem_counter()
+		_skin_shield_button()
 		_skin_speedometer()
 	# _apply_mode_layout() re-positions the original panels on every pass: restore the wooden layout.
 	for host in _skin_nodes.keys():
 		if is_instance_valid(host):
 			_skin_layout_host(host)
+	_update_survival_shield_visuals()
+	_update_survival_gem_visuals()
 
 func _skin_buttons() -> void:
-	# Pedals keep their 140x140 touch areas and keep-aspect stretch; only the artwork changes.
+	# Match Endless mode's wooden pedals (texture, size, anchors, offsets, and press animation).
 	if is_instance_valid(brake_pedal):
-		brake_pedal.texture_normal = _skin_tex("survival_hud_brake")
-		brake_pedal.texture_pressed = _skin_tex("survival_hud_brake_pressed")
+		brake_pedal.texture_normal = load("res://assets/ui/endless_hud/endless_hud_brake.png") as Texture2D
+		brake_pedal.texture_pressed = load("res://assets/ui/endless_hud/endless_hud_brake_pressed.png") as Texture2D
 		brake_pedal.texture_hover = null
+		brake_pedal.ignore_texture_size = true
+		brake_pedal.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		_skin_place(brake_pedal, 0.0, 1.0, Vector2(28.0, -196.0), Vector2(126.0, 176.0))
 	if is_instance_valid(gas_pedal):
-		gas_pedal.texture_normal = _skin_tex("survival_hud_gas")
-		gas_pedal.texture_pressed = _skin_tex("survival_hud_gas_pressed")
+		gas_pedal.texture_normal = load("res://assets/ui/endless_hud/endless_hud_gas.png") as Texture2D
+		gas_pedal.texture_pressed = load("res://assets/ui/endless_hud/endless_hud_gas_pressed.png") as Texture2D
 		gas_pedal.texture_hover = null
+		gas_pedal.ignore_texture_size = true
+		gas_pedal.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		_skin_place(gas_pedal, 1.0, 1.0, Vector2(-154.0, -196.0), Vector2(126.0, 176.0))
 	if is_instance_valid(nitro_button):
 		nitro_button.texture_normal = load("res://assets/ui/endless_hud/endless_hud_nitro.png") as Texture2D
 		nitro_button.texture_pressed = load("res://assets/ui/endless_hud/endless_hud_nitro_pressed.png") as Texture2D
@@ -536,16 +580,26 @@ func _skin_fuel_panel() -> void:
 	if is_instance_valid(_vehicle_ref) and "current_fuel" in _vehicle_ref and "max_fuel" in _vehicle_ref:
 		_on_fuel_updated(_vehicle_ref.current_fuel, _vehicle_ref.max_fuel)
 
+func _get_survival_nitro_button_modulate() -> Color:
+	if _survival_nitro_unlocked:
+		return Color.WHITE
+	if _survival_nitro_can_buy:
+		return Color(1.0, 0.96, 0.72, 1.0)
+	return Color(0.38, 0.38, 0.38, 0.85)
+
 func _update_survival_nitro_visuals() -> void:
 	if current_mode != HUDMode.SURVIVAL:
 		return
 	var unlocked: bool = _survival_nitro_unlocked
 	if is_instance_valid(nitro_button):
 		nitro_button.visible = true
-		nitro_button.modulate = Color.WHITE if unlocked else Color(0.38, 0.38, 0.38, 0.85)
+		nitro_button.modulate = _get_survival_nitro_button_modulate()
 	if is_instance_valid(_survival_nitro_badge_label):
 		if unlocked and _survival_nitro_charges >= 1:
 			_survival_nitro_badge_label.text = "%dX" % _survival_nitro_charges
+			_survival_nitro_badge_label.visible = true
+		elif _survival_nitro_can_buy:
+			_survival_nitro_badge_label.text = "%d" % _survival_nitro_cost
 			_survival_nitro_badge_label.visible = true
 		else:
 			_survival_nitro_badge_label.visible = false
@@ -915,6 +969,267 @@ func set_survival_stats(time_val: float, distance_val: float) -> void:
 func set_survival_destination(meters: float) -> void:
 	_survival_destination_m = maxf(0.0, meters)
 
+# -------------------------------------------------------------------------
+# SURVIVAL GEM COUNTER + SHIELD BUTTON
+# -------------------------------------------------------------------------
+
+func _set_survival_gem_shield_visible(visible: bool) -> void:
+	if is_instance_valid(_survival_gem_panel):
+		_survival_gem_panel.visible = visible
+	if is_instance_valid(_survival_shield_button):
+		_survival_shield_button.visible = visible
+
+func _skin_gem_counter() -> void:
+	if is_instance_valid(_survival_gem_panel):
+		return
+	var panel := TextureRect.new()
+	panel.name = "SurvivalGemCounter"
+	panel.texture = GEM_COUNTER_BG_TEX
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Top-right area, horizontally centered between SurvivalStatsPanel (0.5*W + 190)
+	# and SurvivalCoinPanel (1.0*W - 178) so all three boards sit cleanly across the top.
+	var panel_sz := Vector2(204.0, 204.0 * 334.0 / 839.0)
+	_skin_place(panel, 0.75, 0.0, Vector2(6.0 - panel_sz.x * 0.5, 28.0), panel_sz)
+	panel.pivot_offset = panel_sz * 0.5
+	add_child(panel)
+	_survival_gem_panel = panel
+
+	var label := Label.new()
+	label.name = "GemCountLabel"
+	label.text = "0/5"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_skin_label(label, 32, GEM_COUNT_COLOR, 8)
+	label.add_theme_color_override("font_outline_color", GEM_COUNT_OUTLINE)
+	_skin_rect(label, Vector2(85.0, 13.0), Vector2(98.0, 55.0))
+	panel.add_child(label)
+	_survival_gem_label = label
+	_update_survival_gem_visuals()
+
+func _skin_shield_button() -> void:
+	if is_instance_valid(_survival_shield_button):
+		return
+	var badge_sz := Vector2(114.0, 120.0)
+	var btn := TextureButton.new()
+	btn.name = "SurvivalShieldButton"
+	btn.texture_normal = SHIELD_BADGE_TEX
+	btn.texture_pressed = SHIELD_BADGE_TEX
+	btn.texture_disabled = SHIELD_BADGE_TEX
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	btn.ignore_texture_size = true
+	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Bottom-left column, directly above the Brake pedal. Keeps the brake/gas pedals,
+	# nitro button, speedometer, coins and lives clear of the shield touch area.
+	_skin_place(btn, 0.0, 1.0, Vector2(34.0, -332.0), badge_sz)
+	btn.pivot_offset = badge_sz * 0.5
+	btn.pressed.connect(_on_survival_shield_pressed)
+	add_child(btn)
+	_survival_shield_button = btn
+
+	var cooldown := TextureProgressBar.new()
+	cooldown.name = "ShieldCooldownOverlay"
+	cooldown.fill_mode = TextureProgressBar.FILL_CLOCKWISE
+	cooldown.nine_patch_stretch = true
+	cooldown.texture_progress = SHIELD_BADGE_TEX
+	cooldown.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	cooldown.tint_progress = Color(1.0, 1.0, 1.0, 0.65)
+	cooldown.min_value = 0.0
+	cooldown.max_value = 1.0
+	cooldown.step = 0.01
+	cooldown.value = 0.0
+	cooldown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skin_rect(cooldown, Vector2.ZERO, badge_sz)
+	cooldown.visible = false
+	btn.add_child(cooldown)
+	_survival_shield_cooldown_overlay = cooldown
+
+	var ring := ShieldTimerRingClass.new()
+	ring.name = "ShieldTimerRing"
+	_skin_rect(ring, Vector2(5.0, 2.0), Vector2(104.0, 104.0))
+	ring.visible = false
+	btn.add_child(ring)
+	_survival_shield_timer_ring = ring
+
+	var timer_label := Label.new()
+	timer_label.name = "ShieldTimerLabel"
+	timer_label.text = "10"
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_skin_label(timer_label, 28, SKIN_WHITE, 8)
+	_skin_rect(timer_label, Vector2(21.0, 24.0), Vector2(72.0, 48.0))
+	timer_label.visible = false
+	btn.add_child(timer_label)
+	_survival_shield_timer_label = timer_label
+
+	var cover := Panel.new()
+	cover.name = "ShieldBannerCover"
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cover_sb := StyleBoxFlat.new()
+	cover_sb.bg_color = Color(0.18, 0.09, 0.03, 0.96)
+	cover_sb.border_width_left = 2
+	cover_sb.border_width_top = 2
+	cover_sb.border_width_right = 2
+	cover_sb.border_width_bottom = 2
+	cover_sb.border_color = Color(0.45, 0.24, 0.07, 1.0)
+	cover_sb.set_corner_radius_all(6)
+	cover.add_theme_stylebox_override("panel", cover_sb)
+	_skin_rect(cover, Vector2(16.0, 72.0), Vector2(82.0, 28.0))
+	cover.visible = false
+	btn.add_child(cover)
+	_survival_shield_banner_cover = cover
+
+	var badge := Label.new()
+	badge.name = "ShieldBadge"
+	badge.text = "0/5"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_skin_label(badge, 14, Color(0.85, 0.92, 1.0, 0.95), 6)
+	_skin_rect(badge, Vector2.ZERO, Vector2(82.0, 28.0))
+	badge.visible = false
+	cover.add_child(badge)
+	_survival_shield_badge_label = badge
+	_update_survival_shield_visuals()
+
+func _on_survival_shield_pressed() -> void:
+	if current_mode != HUDMode.SURVIVAL:
+		return
+	if not is_instance_valid(_survival_controller_ref):
+		return
+	if _survival_controller_ref.has_method("handle_survival_shield_button"):
+		_survival_controller_ref.handle_survival_shield_button()
+
+## Survival: update gem counter UI (0/5).
+func set_survival_gems(current: int, required: int = 5) -> void:
+	var prev := _survival_gems_collected
+	_survival_gems_collected = clampi(current, 0, maxi(1, required))
+	_survival_gems_required = maxi(1, required)
+	_update_survival_gem_visuals()
+	_update_survival_shield_visuals()
+	if _survival_gems_collected >= _survival_gems_required and prev < _survival_gems_required:
+		_play_gem_completion_fx()
+	elif _survival_gems_collected > prev and is_instance_valid(_survival_gem_panel) and _survival_gem_panel.is_inside_tree():
+		var tw := _survival_gem_panel.create_tween()
+		tw.tween_property(_survival_gem_panel, "scale", Vector2(1.12, 1.12), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_survival_gem_panel, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _play_gem_completion_fx() -> void:
+	if not is_instance_valid(_survival_gem_panel) or not _survival_gem_panel.is_inside_tree():
+		return
+	var tw := _survival_gem_panel.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_survival_gem_panel, "scale", Vector2(1.24, 1.24), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_survival_gem_panel, "modulate", Color(1.32, 1.12, 1.42, 1.0), 0.10)
+	tw.chain().set_parallel(true)
+	tw.tween_property(_survival_gem_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_survival_gem_panel, "modulate", Color.WHITE, 0.28)
+
+	var fx := TextureRect.new()
+	fx.name = "GemCompletionSparkle"
+	fx.texture = GEM_SPARKLE_TEX
+	fx.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fx.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.size = Vector2(96.0, 96.0)
+	fx.pivot_offset = fx.size * 0.5
+	fx.position = Vector2(16.0, -8.0)
+	fx.scale = Vector2(0.45, 0.45)
+	fx.modulate = Color(1.0, 0.85, 1.0, 0.95)
+	_survival_gem_panel.add_child(fx)
+	var ftw := fx.create_tween()
+	ftw.set_parallel(true)
+	ftw.tween_property(fx, "scale", Vector2(1.25, 1.25), 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ftw.tween_property(fx, "modulate:a", 0.0, 0.38).set_delay(0.06)
+	ftw.chain().tween_callback(fx.queue_free)
+
+func _update_survival_gem_visuals() -> void:
+	if not is_instance_valid(_survival_gem_label):
+		return
+	_survival_gem_label.text = "%d/%d" % [_survival_gems_collected, _survival_gems_required]
+	var col := Color(1.0, 0.92, 0.35) if _survival_gems_collected >= _survival_gems_required else GEM_COUNT_COLOR
+	_survival_gem_label.add_theme_color_override("font_color", col)
+	_survival_gem_label.add_theme_color_override("font_outline_color", GEM_COUNT_OUTLINE)
+
+## Survival: update shield button/timer state.
+func set_survival_shield_state(ready: bool, active: bool, remaining: float) -> void:
+	# Unlock celebration: a short scale/glow pop the first time a charge becomes ready.
+	if ready and not _survival_shield_was_ready:
+		_survival_shield_ready_pop = 0.65
+	_survival_shield_was_ready = ready
+	_survival_shield_ready = ready
+	_survival_shield_active = active
+	_survival_shield_remaining = maxf(0.0, remaining)
+	_update_survival_shield_visuals()
+
+func _update_survival_shield_visuals() -> void:
+	if not is_instance_valid(_survival_shield_button):
+		return
+	var btn := _survival_shield_button
+	var seconds_left := int(ceilf(_survival_shield_remaining)) if _survival_shield_active else 0
+	var charge_ratio := float(_survival_gems_collected) / float(maxi(1, _survival_gems_required))
+	if _survival_shield_active:
+		btn.disabled = true
+		btn.modulate = Color(1.18, 1.28, 1.38, 1.0)
+		btn.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+	elif _survival_shield_ready:
+		btn.disabled = false
+		btn.modulate = Color.WHITE
+		btn.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+	else:
+		btn.disabled = true
+		btn.modulate = Color.WHITE
+		btn.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+	if is_instance_valid(_survival_shield_cooldown_overlay):
+		_survival_shield_cooldown_overlay.visible = false
+		_survival_shield_cooldown_overlay.value = charge_ratio
+
+	if is_instance_valid(_survival_shield_banner_cover):
+		_survival_shield_banner_cover.visible = _survival_shield_active
+
+	if is_instance_valid(_survival_shield_badge_label):
+		if _survival_shield_active:
+			_survival_shield_badge_label.text = "ACTIVE"
+			_survival_shield_badge_label.add_theme_color_override("font_color", Color(0.2, 0.95, 1.0))
+			_survival_shield_badge_label.visible = true
+		else:
+			_survival_shield_badge_label.visible = false
+
+	if is_instance_valid(_survival_shield_timer_label):
+		_survival_shield_timer_label.visible = _survival_shield_active
+		_survival_shield_timer_label.text = str(maxi(0, seconds_left))
+
+	if is_instance_valid(_survival_shield_timer_ring):
+		_survival_shield_timer_ring.visible = _survival_shield_active
+		if _survival_shield_timer_ring.has_method("set"):
+			var ratio := 0.0
+			if _survival_shield_active:
+				ratio = clampf(_survival_shield_remaining / 10.0, 0.0, 1.0)
+			_survival_shield_timer_ring.set("ratio", ratio)
+
+func _update_survival_shield_button_fx(delta: float) -> void:
+	if current_mode != HUDMode.SURVIVAL or not is_instance_valid(_survival_shield_button):
+		return
+	_survival_shield_ready_pop = maxf(0.0, _survival_shield_ready_pop - delta)
+	var pop := 0.0
+	if _survival_shield_ready_pop > 0.0:
+		pop = sin((0.65 - _survival_shield_ready_pop) / 0.65 * PI) * 0.14
+	if _survival_shield_active:
+		var pulse := 1.02 + sin(Time.get_ticks_msec() * 0.006) * 0.02 + pop
+		_survival_shield_button.scale = Vector2(pulse, pulse)
+		_survival_shield_button.modulate = Color(1.18, 1.28, 1.38, 1.0)
+	elif _survival_shield_ready:
+		var pulse := 1.025 + sin(Time.get_ticks_msec() * 0.0045) * 0.025 + pop
+		_survival_shield_button.scale = Vector2(pulse, pulse)
+		_survival_shield_button.modulate = Color.WHITE
+	else:
+		_survival_shield_button.scale = Vector2.ONE
+		_survival_shield_button.modulate = Color.WHITE
+
 # =========================================================================
 # MOBILE TOUCH CONTROLS
 # =========================================================================
@@ -932,6 +1247,9 @@ func _on_brake_up() -> void:
 	Input.action_release("brake_reverse")
 
 func _on_nitro_button_down() -> void:
+	if current_mode == HUDMode.SURVIVAL and is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("handle_survival_nitro_button_down"):
+		if not _survival_controller_ref.handle_survival_nitro_button_down():
+			return
 	Input.action_press("nitro")
 	if is_instance_valid(_vehicle_ref) and _vehicle_ref.has_method("set_nitro_active"):
 		_vehicle_ref.set_nitro_active(true)
@@ -1031,6 +1349,7 @@ func bind_vehicle(vehicle: Node) -> void:
 	if "current_nitro" in vehicle and "max_nitro" in vehicle:
 		_on_nitro_updated(vehicle.current_nitro, vehicle.max_nitro)
 	if "current_fuel" in vehicle and "max_fuel" in vehicle:
+		_last_fuel_level = float(vehicle.current_fuel)
 		_on_fuel_updated(vehicle.current_fuel, vehicle.max_fuel)
 
 ## Unbinds from VehicleController
@@ -1074,6 +1393,10 @@ func bind_survival_controller(controller: Node) -> void:
 		controller.run_paused.connect(_on_run_paused)
 	if controller.has_signal("survival_nitro_state_changed") and not controller.survival_nitro_state_changed.is_connected(set_survival_nitro_state):
 		controller.survival_nitro_state_changed.connect(set_survival_nitro_state)
+	if controller.has_signal("survival_gems_changed") and not controller.survival_gems_changed.is_connected(set_survival_gems):
+		controller.survival_gems_changed.connect(set_survival_gems)
+	if controller.has_signal("survival_shield_state_changed") and not controller.survival_shield_state_changed.is_connected(set_survival_shield_state):
+		controller.survival_shield_state_changed.connect(set_survival_shield_state)
 		
 	if "current_lives" in controller and "max_lives" in controller:
 		set_survival_lives(controller.current_lives, controller.max_lives)
@@ -1081,6 +1404,8 @@ func bind_survival_controller(controller: Node) -> void:
 		set_survival_stats(controller.survival_time, controller.survival_distance)
 	if controller.has_method("can_buy_survival_nitro") and "nitro_coin_cost" in controller and "has_survival_nitro" in controller and "survival_nitro_charges" in controller:
 		set_survival_nitro_state(controller.can_buy_survival_nitro(), int(controller.nitro_coin_cost), bool(controller.has_survival_nitro), int(controller.survival_nitro_charges))
+	if controller.has_method("sync_shield_ui"):
+		controller.sync_shield_ui()
 
 ## Unbinds from SurvivalController
 func unbind_survival_controller() -> void:
@@ -1095,6 +1420,10 @@ func unbind_survival_controller() -> void:
 			_survival_controller_ref.run_paused.disconnect(_on_run_paused)
 		if _survival_controller_ref.has_signal("survival_nitro_state_changed") and _survival_controller_ref.survival_nitro_state_changed.is_connected(set_survival_nitro_state):
 			_survival_controller_ref.survival_nitro_state_changed.disconnect(set_survival_nitro_state)
+		if _survival_controller_ref.has_signal("survival_gems_changed") and _survival_controller_ref.survival_gems_changed.is_connected(set_survival_gems):
+			_survival_controller_ref.survival_gems_changed.disconnect(set_survival_gems)
+		if _survival_controller_ref.has_signal("survival_shield_state_changed") and _survival_controller_ref.survival_shield_state_changed.is_connected(set_survival_shield_state):
+			_survival_controller_ref.survival_shield_state_changed.disconnect(set_survival_shield_state)
 	_survival_controller_ref = null
 
 ## Binds to Joel's RouteController (Indian Roads)
@@ -1156,6 +1485,8 @@ func _on_clean_landed(bonus_coins: int) -> void:
 	show_toast("CLEAN LANDING!", "+%d Coins" % bonus_coins, Color(0.35, 0.95, 0.45))
 
 func _on_fuel_updated(current: float, max_val: float) -> void:
+	var prev_fuel: float = _last_fuel_level
+	_last_fuel_level = current
 	_target_fuel = current
 	if fuel_bar:
 		fuel_bar.max_value = max_val
@@ -1178,6 +1509,21 @@ func _on_fuel_updated(current: float, max_val: float) -> void:
 		_is_low_fuel = false
 		if fuel_bar and _fuel_style_healthy:
 			fuel_bar.add_theme_stylebox_override("fill", _fuel_style_healthy)
+	if is_inside_tree() and current > prev_fuel + 1.0 and current < max_val + 0.01 and is_instance_valid(fuel_bar) and prev_fuel < max_val - 0.5:
+		_pulse_fuel_bar_refill()
+
+func _pulse_fuel_bar_refill() -> void:
+	if not is_instance_valid(fuel_bar):
+		return
+	if _fuel_refill_tween and _fuel_refill_tween.is_valid():
+		_fuel_refill_tween.kill()
+	fuel_bar.pivot_offset = fuel_bar.size * 0.5
+	fuel_bar.modulate = Color(1.4, 1.7, 1.3, 1.0)
+	fuel_bar.scale = Vector2(1.04, 1.14)
+	_fuel_refill_tween = create_tween()
+	_fuel_refill_tween.set_parallel(true)
+	_fuel_refill_tween.tween_property(fuel_bar, "modulate", Color.WHITE, 0.35)
+	_fuel_refill_tween.tween_property(fuel_bar, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _on_nitro_updated(current: float, max_val: float) -> void:
 	_target_nitro = current
@@ -1190,7 +1536,7 @@ func _on_nitro_updated(current: float, max_val: float) -> void:
 	
 	if nitro_button:
 		if current_mode == HUDMode.SURVIVAL and not _survival_nitro_unlocked:
-			nitro_button.modulate = Color(0.38, 0.38, 0.38, 0.85)
+			nitro_button.modulate = _get_survival_nitro_button_modulate()
 		elif current <= 0.0:
 			nitro_button.modulate = Color(0.5, 0.5, 0.5, 0.6)
 		elif not _pothole_pulse_active:
@@ -1199,7 +1545,7 @@ func _on_nitro_updated(current: float, max_val: float) -> void:
 func _on_nitro_state_changed(is_boosting: bool) -> void:
 	if nitro_button:
 		if current_mode == HUDMode.SURVIVAL and not _survival_nitro_unlocked:
-			nitro_button.modulate = Color(0.38, 0.38, 0.38, 0.85)
+			nitro_button.modulate = _get_survival_nitro_button_modulate()
 		elif is_boosting:
 			nitro_button.modulate = Color(1.3, 1.3, 1.5, 1.0)
 		elif not _pothole_pulse_active:
@@ -1213,11 +1559,12 @@ func _on_nitro_state_changed(is_boosting: bool) -> void:
 func _on_pothole_assist_hint(should_hint: bool) -> void:
 	_pothole_pulse_active = should_hint
 	if not should_hint and nitro_button:
-		nitro_button.modulate = Color.WHITE
+		nitro_button.modulate = _get_survival_nitro_button_modulate() if current_mode == HUDMode.SURVIVAL else Color.WHITE
 		nitro_button.scale = Vector2.ONE
 
-## Survival: updates unified wooden board shade, nitro button shade, and charge badge (1x/2x/3x).
-func set_survival_nitro_state(_can_buy: bool, cost: int, has_nitro: bool, charges: int = 0) -> void:
+## Survival: updates unified wooden board shade, nitro button shade, purchase-ready highlight, and badge.
+func set_survival_nitro_state(can_buy: bool, cost: int, has_nitro: bool, charges: int = 0) -> void:
+	_survival_nitro_can_buy = can_buy
 	_survival_nitro_cost = cost
 	_survival_nitro_unlocked = has_nitro
 	_survival_nitro_charges = charges
@@ -1329,6 +1676,8 @@ func _on_survival_run_started() -> void:
 	set_survival_lives(3, 3)
 	set_survival_stats(0.0, 0.0)
 	set_survival_nitro_state(false, _survival_nitro_cost, false, 0)
+	set_survival_gems(0, _survival_gems_required)
+	set_survival_shield_state(false, false, 0.0)
 
 func _on_survival_run_finished(time_val: float, dist_val: float, reason: String) -> void:
 	set_survival_stats(time_val, dist_val)
@@ -1413,10 +1762,18 @@ func show_toast(title: String, subtitle: String = "", highlight_color: Color = C
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
 	
+	var is_survival: bool = current_mode == HUDMode.SURVIVAL
+	var top_y: float = 132.0 if is_survival else 22.0
+	var half_width: float = 215.0 if is_survival else 170.0
+	_toast_panel.offset_left = -half_width
+	_toast_panel.offset_right = half_width
+	_toast_panel.offset_top = top_y
+	_toast_panel.offset_bottom = top_y + 62.0
+	_toast_panel.z_index = 20 if is_survival else 0
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 0.0
 	_toast_panel.scale = Vector2(0.85, 0.85)
-	_toast_panel.pivot_offset = Vector2(170.0, 31.0)
+	_toast_panel.pivot_offset = Vector2(half_width, 31.0)
 	
 	_toast_tween = create_tween()
 	_toast_tween.set_parallel(true)

@@ -51,36 +51,36 @@ position = Vector2(2, -4)
 shape = SubResource("RectangleShape2D_chassis")
 
 [node name="RearWheelMount" type="Marker2D" parent="."]
-position = Vector2(-38, 16)
+position = Vector2(-26.35, 11.03)
 
 [node name="FrontWheelMount" type="Marker2D" parent="."]
-position = Vector2(40, 16)
+position = Vector2(22.61, 11.03)
 
 [node name="RearStrutMount" type="Marker2D" parent="."]
-position = Vector2(-38, 4)
+position = Vector2(-26.35, 4)
 
 [node name="FrontStrutMount" type="Marker2D" parent="."]
-position = Vector2(40, 4)
+position = Vector2(22.61, 4)
 
 [node name="RearStrutVisual" type="Line2D" parent="."]
-points = PackedVector2Array(-38, 4, -38, 16)
+points = PackedVector2Array(-26.35, 4, -26.35, 11.03)
 width = 3.5
 default_color = Color(0.35, 0.38, 0.42, 1)
 
 [node name="FrontStrutVisual" type="Line2D" parent="."]
-points = PackedVector2Array(40, 4, 40, 16)
+points = PackedVector2Array(22.61, 4, 22.61, 11.03)
 width = 3.5
 default_color = Color(0.35, 0.38, 0.42, 1)
 
 [node name="RearShock" type="Sprite2D" parent="."]
 z_index = -1
-position = Vector2(-38, 10)
+position = Vector2(-26.35, 7.5)
 scale = Vector2(0.1, 0.12)
 texture = ExtResource("7_shock")
 
 [node name="FrontShock" type="Sprite2D" parent="."]
 z_index = -1
-position = Vector2(40, 10)
+position = Vector2(22.61, 7.5)
 scale = Vector2(0.1, 0.12)
 texture = ExtResource("7_shock")
 
@@ -125,7 +125,7 @@ scale_amount_max = 0.14
 color = Color(0.15, 0.85, 1.0, 0.95)
 
 [node name="RearDust" type="CPUParticles2D" parent="."]
-position = Vector2(-38, 28)
+position = Vector2(-26.35, 23.03)
 emitting = false
 amount = 8
 lifetime = 0.4
@@ -165,7 +165,7 @@ collision_mask = 1
 shape = SubResource("CircleShape2D_crash")
 
 [node name="RearWheel" type="RigidBody2D" parent="." groups=["vehicle"]]
-position = Vector2(-38, 16)
+position = Vector2(-26.35, 11.03)
 collision_layer = 2
 collision_mask = 1
 mass = 1.8
@@ -179,7 +179,7 @@ scale = Vector2(0.18, 0.18)
 texture = ExtResource("11_rear_wheel")
 
 [node name="FrontWheel" type="RigidBody2D" parent="." groups=["vehicle"]]
-position = Vector2(40, 16)
+position = Vector2(22.61, 11.03)
 collision_layer = 2
 collision_mask = 1
 mass = 1.8
@@ -193,13 +193,13 @@ scale = Vector2(0.18, 0.18)
 texture = ExtResource("12_front_wheel")
 
 [node name="RearJoint" type="PinJoint2D" parent="."]
-position = Vector2(-38, 16)
+position = Vector2(-26.35, 11.03)
 node_a = NodePath("..")
 node_b = NodePath("../RearWheel")
 softness = 0.01
 
 [node name="FrontJoint" type="PinJoint2D" parent="."]
-position = Vector2(40, 16)
+position = Vector2(22.61, 11.03)
 node_a = NodePath("..")
 node_b = NodePath("../FrontWheel")
 softness = 0.01

@@ -1006,12 +1006,17 @@ func _apply_destroyed_city_geometry(poly_pts: PackedVector2Array, first_pt: Vect
 		facade.visible = false
 	if ground_polygon:
 		ground_polygon.polygons = []
-		ground_polygon.uv = PackedVector2Array()
+		var ground_uv := PackedVector2Array()
+		for v in poly_pts:
+			ground_uv.append(Vector2(position.x + v.x, position.y + v.y))
+		ground_polygon.uv = ground_uv
 		ground_polygon.vertex_colors = PackedColorArray()
 		ground_polygon.polygon = poly_pts
 		ground_polygon.color = Color(0.70, 0.58, 0.46, 1.0)
 		ground_polygon.texture = TEX_SURVIVAL_GROUND
+		ground_polygon.texture_scale = Vector2(1.0, 1.0)
 		ground_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		ground_polygon.z_index = 0
 	
 	# 2. Build subsoil polygon starting directly at the surface (pt.y) for 100% solid, gap-free bedrock
 	if subsoil_polygon:
@@ -1020,13 +1025,18 @@ func _apply_destroyed_city_geometry(poly_pts: PackedVector2Array, first_pt: Vect
 			subsoil_pts.append(pt)
 		subsoil_pts.append(Vector2(last_pt.x, local_bottom_y))
 		subsoil_pts.append(Vector2(first_pt.x, local_bottom_y))
+		var subsoil_uv := PackedVector2Array()
+		for v in subsoil_pts:
+			subsoil_uv.append(Vector2(position.x + v.x, position.y + v.y))
 		subsoil_polygon.polygon = subsoil_pts
-		subsoil_polygon.uv = PackedVector2Array()
+		subsoil_polygon.uv = subsoil_uv
 		subsoil_polygon.vertex_colors = PackedColorArray()
 		subsoil_polygon.visible = true
 		subsoil_polygon.color = Color(0.48, 0.38, 0.28, 1.0)
 		subsoil_polygon.texture = TEX_SURVIVAL_SUBSOIL
+		subsoil_polygon.texture_scale = Vector2(1.0, 1.0)
 		subsoil_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		subsoil_polygon.z_index = 0
 	
 	# 3. Surface Road Ribbon & Driving Boundary
 	# Remove secondary winding road ribbons and duplicate light-colored outlines.

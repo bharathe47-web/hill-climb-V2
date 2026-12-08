@@ -39,6 +39,8 @@ var _vehicle_ref: Node = null
 var _flash_timer: float = 0.0
 var _is_low_fuel: bool = false
 var _target_fuel: float = 100.0
+var _last_fuel_level: float = 100.0
+var _fuel_refill_tween: Tween = null
 var _target_nitro: float = 100.0
 var _pothole_pulse_active: bool = false
 var _pothole_pulse_timer: float = 0.0
@@ -358,6 +360,8 @@ func _on_clean_landed(bonus_coins: int) -> void:
 	show_toast("CLEAN LANDING!", "+%d Coins" % bonus_coins, Color(0.35, 0.95, 0.45))
 
 func _on_fuel_updated(current: float, max_val: float) -> void:
+	var prev_fuel: float = _last_fuel_level
+	_last_fuel_level = current
 	_target_fuel = current
 	if fuel_bar:
 		fuel_bar.max_value = max_val
@@ -380,6 +384,21 @@ func _on_fuel_updated(current: float, max_val: float) -> void:
 		_is_low_fuel = false
 		if fuel_bar and _fuel_style_healthy:
 			fuel_bar.add_theme_stylebox_override("fill", _fuel_style_healthy)
+	if is_inside_tree() and current > prev_fuel + 1.0 and prev_fuel < max_val - 0.5 and is_instance_valid(fuel_bar):
+		_pulse_fuel_bar_refill()
+
+func _pulse_fuel_bar_refill() -> void:
+	if not is_instance_valid(fuel_bar):
+		return
+	if _fuel_refill_tween and _fuel_refill_tween.is_valid():
+		_fuel_refill_tween.kill()
+	fuel_bar.pivot_offset = fuel_bar.size * 0.5
+	fuel_bar.modulate = Color(1.4, 1.7, 1.3, 1.0)
+	fuel_bar.scale = Vector2(1.04, 1.14)
+	_fuel_refill_tween = create_tween()
+	_fuel_refill_tween.set_parallel(true)
+	_fuel_refill_tween.tween_property(fuel_bar, "modulate", Color.WHITE, 0.35)
+	_fuel_refill_tween.tween_property(fuel_bar, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _on_nitro_updated(current: float, max_val: float) -> void:
 	_target_nitro = current

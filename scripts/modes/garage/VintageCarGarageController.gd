@@ -98,11 +98,6 @@ const _SHADOW_PROFILES: Dictionary = {
 		"position": Vector2(0, 100),
 		"alpha": 0.62
 	},
-	"spiked_buggy": {
-		"scale": Vector2(0.70, 0.26),
-		"position": Vector2(0, 98),
-		"alpha": 0.60
-	},
 	"bigfoot_monster": {
 		"scale": Vector2(0.76, 0.32),
 		"position": Vector2(0, 110),
@@ -266,9 +261,19 @@ func _show_on_stage(v_id: String) -> bool:
 		_stage = HomeVehicleShowcase.new()
 		_stage.name = "VehicleStage"
 		_stage.fit_size = _STAGE_FIT_SIZE
+		_stage.show_exhaust_smoke = false
 		_stage.position = Vector2(0.0, _STAGE_GROUND_Y)
 		display.add_child(_stage)
-	return _stage.show_vehicle(v_id)
+	var staged := _stage.show_vehicle(v_id)
+	_disable_stage_particles(_stage)
+	return staged
+
+func _disable_stage_particles(node: Node) -> void:
+	if node is CPUParticles2D or node is GPUParticles2D:
+		node.emitting = false
+		node.visible = false
+	for child in node.get_children():
+		_disable_stage_particles(child)
 
 func _update_vehicle_shadow(v_id: String, immediate: bool = false) -> void:
 	if not is_instance_valid(vehicle_shadow):

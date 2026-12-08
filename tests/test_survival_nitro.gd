@@ -1,12 +1,13 @@
 extends SceneTree
 
-## Verifies 200-coin Survival Mode nitro flow, permanent shaded HUD controls, & multi-nitro (2x/3x):
+## Verifies corrected Survival Mode manual Nitro purchase flow (200-coin eligibility, anytime purchase):
 ## - Nitro cost is 200 coins
-## - Wooden Nitro button & unified Fuel+Nitro board stay permanently visible, lightly black-shaded when unavailable
-## - At 200 coins: pauses and offers BUY 1x (200) or KEEP WALLET
-## - Declining stores coins in wallet; at 400 coins offers BUY 1x (200), BUY 2x (400), or KEEP WALLET
-## - Buying 2x shows "2x" badge on Nitro button, restores normal brightness, and refills tank once before expiring
-## - Depleting all charges returns Nitro button & Nitro row to lightly black-shaded unavailable state
+## - At 100 coins (< 200), tapping Nitro blocks purchase, keeps coins unchanged, shows top notification
+## - At 200 coins, unlocks Nitro purchase WITHOUT auto-purchasing, deducting coins, or pausing gameplay
+## - Ignoring Nitro at 200 and collecting to 244 works smoothly
+## - Tapping Nitro at 244 deducts 200 (leaving 44), updates coin UI immediately, and activates Nitro
+## - Rapid tapping cannot cause duplicate deductions
+## - Depleting Nitro with < 200 coins (44) blocks re-purchase with no negative balance; reaching 200 later allows buying again
 ## Run: godot --headless --path . -s tests/test_survival_nitro.gd
 
 var failures: int = 0
@@ -25,10 +26,12 @@ func _give_coins(sp: SurvivalCollectibleSpawner, amount: int) -> void:
 	sp.coins_collected += amount
 	sp.coins_changed.emit(sp.coins_collected)
 
-func _run() -> void:
-	var SaveManager = load("res://scripts/core/SaveManager.gd")
-	var initial_wallet: int = SaveManager.get_total_coins()
+func _suppress_world_pickups(sp: SurvivalCollectibleSpawner) -> void:
+	sp.clear_all()
+	sp._next_coin_x = 1e9
+	sp._next_fuel_x = 1e9
 
+func _run() -> void:
 	var main = load("res://scenes/main/Main.tscn").instantiate()
 	root.add_child(main)
 	for i in 5:
@@ -38,13 +41,12 @@ func _run() -> void:
 		await physics_frame
 
 	var surv = main.current_scene_node
+	surv.enable_obstacle_spawning = false
 	var sp: SurvivalCollectibleSpawner = surv.collectible_spawner
+	_suppress_world_pickups(sp)
 	var veh = surv.vehicle
 	var hud = surv.hud
 	var offer_modal: Control = hud.get_node_or_null("SurvivalNitroOfferModal")
-	var buy_1x_btn: Button = offer_modal.find_child("BuyNitroButton", true, false) if offer_modal else null
-	var buy_all_btn: Button = offer_modal.find_child("BuyAllNitroButton", true, false) if offer_modal else null
-	var wallet_btn: Button = offer_modal.find_child("StoreWalletButton", true, false) if offer_modal else null
 	var top_panel: Control = hud.get_node_or_null("%TopStatsPanel")
 	var top_art: TextureRect = top_panel.get_node_or_null("SurvivalFuelPanel") if top_panel else null
 	var nitro_shade: Control = top_art.get_node_or_null("SurvivalNitroRowShade") if top_art else null
@@ -54,97 +56,126 @@ func _run() -> void:
 	var badge_lbl: Label = nitro_btn.get_node_or_null("SurvivalNitroBadge") if nitro_btn else null
 	var coins_lbl: Label = hud.get_node_or_null("%CoinsLabel")
 
-	print("-> [1] Initial Survival state: permanent shaded Nitro button & Nitro fuel row")
+	print("-> [1] Initial Survival state: Nitro locked & shaded at 0 coins")
 	check(surv.nitro_coin_cost == 200, "Survival nitro cost is 200 coins")
 	check(not surv.has_survival_nitro and surv.survival_nitro_charges == 0, "0 nitro charges at run start")
 	check(not veh.nitro_enabled and is_zero_approx(veh.current_nitro), "Vehicle nitro disabled & 0 at run start")
-	check(is_instance_valid(top_art) and top_art.texture != null and top_art.texture.resource_path.ends_with("survival_hud_fuel_nitro_panel.png"), "Top-left board permanently uses unified Fuel+Nitro wooden board")
-	check(is_instance_valid(nitro_bar) and nitro_bar.visible and is_instance_valid(nitro_pct) and nitro_pct.visible, "Nitro bar & % permanently visible")
-	check(is_instance_valid(nitro_shade) and nitro_shade.visible, "Nitro row is lightly black-shaded when unavailable")
 	check(is_instance_valid(nitro_btn) and nitro_btn.visible, "Nitro button permanently visible in Survival")
-	check(nitro_btn.modulate.r < 0.5, "Nitro button is lightly black-shaded when unavailable")
-	check(is_instance_valid(badge_lbl) and not badge_lbl.visible, "Charge badge hidden when 0 charges")
+	check(nitro_btn.modulate.r < 0.5, "Nitro button shaded when coins < 200")
+	check(is_instance_valid(badge_lbl) and not badge_lbl.visible, "Badge hidden when coins < 200")
 
-	print("-> [2] Below 200 coins (199): game stays running, no popup")
-	_give_coins(sp, 199)
+	print("-> [2] Player has 100 coins and taps Nitro: blocked, no deduction, top toast shown")
+	_give_coins(sp, 100)
 	await process_frame
-	check(surv.current_state == surv.RunState.PLAYING and not paused, "Still PLAYING at 199 coins")
-	check(not offer_modal.visible, "Nitro offer popup hidden at 199 coins")
+	nitro_btn.button_down.emit()
+	await process_frame
+	nitro_btn.button_up.emit()
+	check(sp.coins_collected == 100 and coins_lbl.text == "100", "Coins untouched at 100 after blocked tap")
+	check(not surv.has_survival_nitro and not veh.nitro_enabled, "Nitro remains disabled at 100 coins")
+	check(is_instance_valid(hud._toast_panel) and hud._toast_panel.visible, "Insufficient coins toast shown at top")
+	check("200" in hud._toast_title_label.text, "Toast tells player to collect 200 coins (%s)" % hud._toast_title_label.text)
 
-	print("-> [3] Reaching 200 coins: pauses and offers BUY 1x (200) or KEEP WALLET")
-	_give_coins(sp, 1)
+	print("-> [3] Player reaches 200 coins: unlocked to buy, NO auto-purchase, NO pause popup")
+	_give_coins(sp, 100)
 	await process_frame
-	check(sp.coins_collected == 200, "Coins at 200")
-	check(paused and offer_modal.visible, "Game pauses and shows Nitro Offer popup at 200 coins")
-	check(buy_1x_btn.visible and not buy_all_btn.visible, "At 200 coins, shows BUY 1x (200) and hides multi-buy")
+	check(sp.coins_collected == 200 and coins_lbl.text == "200", "Coins remain 200 (not auto-deducted)")
+	check(not surv.has_survival_nitro and not veh.nitro_enabled, "Nitro NOT auto-purchased at 200 coins")
+	check(surv.current_state == surv.RunState.PLAYING and not paused, "Race continues unpaused at 200 coins")
+	check(not is_instance_valid(offer_modal) or not offer_modal.visible, "Blocking offer popup does not interrupt race")
+	check(surv.can_buy_survival_nitro(1), "Purchase option unlocked at 200 coins")
+	check(nitro_btn.modulate.r > 0.9, "Nitro button brightens when purchase is available")
+	check(badge_lbl.visible and badge_lbl.text == "200", "Badge shows 200 coin cost")
 
-	print("-> [4] User chooses KEEP WALLET: 200 coins stored in wallet, nitro stays shaded")
-	wallet_btn.pressed.emit()
-	await process_frame
-	check(not paused and not offer_modal.visible, "Resumed after Keep Wallet")
-	check(SaveManager.get_total_coins() == initial_wallet + 200, "200 coins stored in wallet")
-	check(nitro_btn.modulate.r < 0.5 and nitro_shade.visible, "Nitro button & row stay shaded after Keep Wallet")
-
-	print("-> [5] Collecting next 200 coins (400 total): offers BUY 2x (400), user buys 2x")
-	_give_coins(sp, 200)
-	await process_frame
-	check(paused and offer_modal.visible, "Popup re-opens at 400 coins")
-	check(buy_all_btn.visible and "2X" in buy_all_btn.text, "Multi-buy button offers BUY 2X (400)")
-	buy_all_btn.pressed.emit()
-	await process_frame
-	check(not paused and not offer_modal.visible, "Resumed after buying 2x nitro")
-	check(sp.coins_collected == 0 and coins_lbl.text == "0", "400 coins spent (400 -> 0)")
-	check(SaveManager.get_total_coins() == initial_wallet, "Wallet balanced back to initial (%d)" % initial_wallet)
-	check(surv.has_survival_nitro and surv.survival_nitro_charges == 2 and veh.nitro_enabled, "2 nitro charges active")
-	check(is_equal_approx(veh.current_nitro, veh.max_nitro), "First tank full (100.0)")
-	check(nitro_btn.modulate == Color.WHITE and not nitro_shade.visible, "Nitro button & row restored to normal brightness")
-	check(badge_lbl.visible and badge_lbl.text == "2X", "Nitro button badge shows '2X'")
-
-	print("-> [6] Nitro reduces ONLY while user uses it (no passive drain/recharge)")
-	for i in 45:
+	print("-> [4] Player ignores Nitro and collects more coins to 244: race continues normally")
+	_give_coins(sp, 44)
+	for i in 10:
 		await physics_frame
-	check(is_equal_approx(veh.current_nitro, veh.max_nitro), "Idle nitro does not drain")
-	veh.set_nitro_active(true)
-	for i in 30:
-		await physics_frame
-	var after_boost: float = veh.current_nitro
-	check(after_boost < veh.max_nitro and after_boost > 0.0, "Nitro reduced during use (100.0 -> %.1f)" % after_boost)
-	veh.set_nitro_active(false)
-	for i in 45:
-		await physics_frame
-	check(is_equal_approx(veh.current_nitro, after_boost), "After release, nitro neither drains nor recharges")
+	check(surv.current_state == surv.RunState.PLAYING and not paused, "Race running smoothly at 244 coins")
+	check(sp.coins_collected == 244 and coins_lbl.text == "244", "Coins reached 244")
+	check(not surv.has_survival_nitro, "Nitro still unpurchased while ignored")
 
-	print("-> [7] Depleting tank #1 automatically loads tank #2 (2x -> 1x)")
-	veh.set_nitro_active(true)
-	for i in 300:
+	print("-> [5] Player taps Nitro at 244 coins later: deducts 200 -> 44 and activates Nitro")
+	nitro_btn.button_down.emit()
+	await physics_frame
+	check(sp.coins_collected == 44 and coins_lbl.text == "44", "Coins immediately deducted 244 -> 44")
+	check(surv.has_survival_nitro and surv.survival_nitro_charges == 1 and veh.nitro_enabled, "Nitro purchased & enabled")
+	check(not nitro_shade.visible and nitro_bar.visible, "Nitro bar row unshaded")
+	check(badge_lbl.visible and badge_lbl.text == "1X", "Badge updated to '1X'")
+	for i in 25:
 		await physics_frame
-		if surv.survival_nitro_charges == 1:
-			break
-	veh.set_nitro_active(false)
+	check(veh.is_nitro_active and veh.current_nitro < veh.max_nitro, "Nitro actively boosting and consuming tank (%.1f)" % veh.current_nitro)
+	nitro_btn.button_up.emit()
+	await physics_frame
+
+	print("-> [6] Rapid button tapping never causes duplicate coin deduction")
+	_give_coins(sp, 400) # now 444 coins
+	for tap in range(5):
+		nitro_btn.button_down.emit()
+		nitro_btn.button_up.emit()
 	await process_frame
-	check(surv.survival_nitro_charges == 1 and surv.has_survival_nitro, "Charge decremented to 1x and tank refilled")
-	check(is_equal_approx(veh.current_nitro, veh.max_nitro), "Second tank is full (%.1f)" % veh.current_nitro)
-	check(badge_lbl.visible and badge_lbl.text == "1X", "Nitro button badge updated to '1X'")
+	check(sp.coins_collected == 444, "Rapid taps while active did not deduct coins (%d)" % sp.coins_collected)
 
-	print("-> [8] Depleting final tank returns UI to permanently visible shaded state")
-	veh.set_nitro_active(true)
+	# Keep vehicle upright while draining tank, then test rapid double-tap at 444 -> 244
+	veh.reset_vehicle(veh.global_position)
+	surv._configure_vehicle_for_survival(veh, true)
+	nitro_btn.button_down.emit()
 	for i in 300:
 		await physics_frame
 		if not surv.has_survival_nitro:
 			break
-	veh.set_nitro_active(false)
+	nitro_btn.button_up.emit()
 	await process_frame
-	check(surv.survival_nitro_charges == 0 and not surv.has_survival_nitro and not veh.nitro_enabled, "0 charges left, nitro disabled")
-	check(nitro_btn.visible and nitro_btn.modulate.r < 0.5, "Nitro button stays visible & shaded")
-	check(nitro_bar.visible and nitro_shade.visible, "Nitro bar stays visible & shaded")
-	check(not badge_lbl.visible, "Charge badge hidden at 0 charges")
+	check(not surv.has_survival_nitro and surv.survival_nitro_charges == 0, "Tank depleted cleanly")
+	nitro_btn.button_down.emit()
+	nitro_btn.button_up.emit()
+	nitro_btn.button_down.emit()
+	nitro_btn.button_up.emit()
+	await process_frame
+	check(sp.coins_collected == 244, "Double-tap only deducted 1x (444 -> 244), got %d" % sp.coins_collected)
+
+	print("-> [7] Spend down to 44 (< 200) and deplete: blocked again, never negative")
+	veh.reset_vehicle(veh.global_position)
+	surv._configure_vehicle_for_survival(veh, true)
+	nitro_btn.button_down.emit()
+	for i in 300:
+		await physics_frame
+		if not surv.has_survival_nitro:
+			break
+	nitro_btn.button_up.emit()
+	await process_frame
+	for i in 25:
+		await physics_frame
+	nitro_btn.button_down.emit() # buys final 200 -> 44
+	for i in 300:
+		await physics_frame
+		if not surv.has_survival_nitro:
+			break
+	nitro_btn.button_up.emit()
+	await process_frame
+	check(sp.coins_collected == 44 and coins_lbl.text == "44", "44 coins left after final purchase (got %d)" % sp.coins_collected)
+	check(not surv.has_survival_nitro and not veh.nitro_enabled, "Nitro disabled again at 44 coins")
+	nitro_btn.button_down.emit()
+	await process_frame
+	nitro_btn.button_up.emit()
+	check(sp.coins_collected == 44 and sp.coins_collected >= 0, "Insufficient purchase at 44 blocked without negative balance")
+	check(not surv.has_survival_nitro, "Nitro remains unpurchased at 44 coins")
+
+	print("-> [8] Collecting to 200 later in same race unlocks purchase again")
+	_give_coins(sp, 156) # 44 + 156 = 200
+	for i in 25:
+		await physics_frame
+	nitro_btn.button_down.emit()
+	await process_frame
+	nitro_btn.button_up.emit()
+	check(sp.coins_collected == 0 and surv.has_survival_nitro, "Later purchase at 200 succeeded (200 -> 0)")
 
 	print("-> [9] Restart run resets coins and nitro state")
 	surv.start_run()
 	for i in 5:
 		await physics_frame
 	check(sp.coins_collected == 0 and surv.survival_nitro_charges == 0 and not surv.has_survival_nitro, "Restart resets coins and charges")
-	check(nitro_btn.visible and nitro_btn.modulate.r < 0.5 and nitro_shade.visible, "Restart keeps nitro UI permanently visible & shaded")
+	check(nitro_btn.visible and nitro_btn.modulate.r < 0.5 and nitro_shade.visible, "Restart keeps nitro UI shaded")
+	check(nitro_pct.text == "0%", "Nitro percentage reads 0%% on restart")
 
 	print("")
 	if failures == 0:

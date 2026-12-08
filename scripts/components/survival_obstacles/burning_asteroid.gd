@@ -25,6 +25,7 @@ var terrain_generator: Node = null
 var follow_camera: Node = null
 var has_touched_ground: bool = false
 var _has_hit: bool = false
+var _deflected: bool = false
 var _elapsed: float = 0.0
 var _velocity: Vector2 = Vector2.ZERO
 
@@ -103,7 +104,8 @@ func _on_impact_ground(impact_y: float) -> void:
 		var y_right: float = terrain_generator.get_surface_y_at_world_x(global_position.x + 30.0)
 		surface_angle = atan2(y_right - y_left, 60.0)
 
-	burning_impact_occurred.emit(global_position, surface_angle)
+	if not _deflected:
+		burning_impact_occurred.emit(global_position, surface_angle)
 	
 	_spawn_explosion_burst()
 	_play_impact_sound()
@@ -181,7 +183,7 @@ func _on_area_entered(area: Area2D) -> void:
 	_check_vehicle_collision(area)
 
 func _check_vehicle_collision(node: Node) -> void:
-	if _has_hit or not can_damage_vehicle or has_touched_ground:
+	if _has_hit or _deflected or not can_damage_vehicle or has_touched_ground:
 		return
 	if not is_instance_valid(node):
 		return
@@ -197,6 +199,21 @@ func _check_vehicle_collision(node: Node) -> void:
 		is_vehicle = true
 
 	if is_vehicle:
+		var shield := get_tree().get_first_node_in_group("survival_shield")
+		if is_instance_valid(shield) and shield.has_method("is_protecting") and shield.is_protecting():
+			_deflected = true
+			can_damage_vehicle = false
+			create_pothole_on_impact = false
+			var dir := 1.0
+			if node is Node2D:
+				dir = signf(global_position.x - (node as Node2D).global_position.x)
+				if is_zero_approx(dir):
+					dir = 1.0
+			_velocity = Vector2(dir * randf_range(170.0, 300.0), -randf_range(250.0, 370.0))
+			has_touched_ground = false
+			if shield.has_method("absorb_impact"):
+				shield.absorb_impact(global_position)
+			return
 		_has_hit = true
 		obstacle_hit.emit(obstacle_id, global_position)
 		can_damage_vehicle = false

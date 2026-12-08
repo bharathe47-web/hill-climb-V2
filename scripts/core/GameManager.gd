@@ -23,6 +23,7 @@ signal fuel_updated(current: float, max_fuel: float)
 signal coins_updated(count: int)
 
 @export var fuel_drain_rate: float = 4.0
+@export var idle_driving_fuel_drain_scale: float = 0.35
 
 var current_state: RunState = RunState.READY
 var current_distance: float = 0.0
@@ -63,6 +64,9 @@ func _process(delta: float) -> void:
 		run_time += delta
 		if Input.is_action_pressed("accelerate"):
 			consume_fuel(fuel_drain_rate * delta)
+		elif is_instance_valid(vehicle_ref) and bool(vehicle_ref.get("is_active")) and not bool(vehicle_ref.get("is_input_locked")):
+			if Input.is_action_pressed("brake_reverse") or (vehicle_ref is RigidBody2D and absf((vehicle_ref as RigidBody2D).linear_velocity.x) > 25.0):
+				consume_fuel(fuel_drain_rate * idle_driving_fuel_drain_scale * delta)
 
 func start_run() -> void:
 	current_state = RunState.PLAYING
