@@ -205,6 +205,20 @@ func _build_strip_quad_tris(n_rows: int, n_cols: int) -> Array:
 			tris.append(PackedInt32Array([v00, v11, v10]))
 	return tris
 
+func _sample_normal_subsoil_color(depth_px: float, wx: float, row_idx: int) -> Color:
+	var n_r := NORMAL_SUBSOIL_ROW_DEPTHS.size()
+	var col := NORMAL_SUBSOIL_COLORS[n_r - 1]
+	for i in range(n_r - 1):
+		var d0: float = NORMAL_SUBSOIL_ROW_DEPTHS[i]
+		var d1: float = NORMAL_SUBSOIL_ROW_DEPTHS[i + 1]
+		if depth_px <= d1:
+			var t := clampf((depth_px - d0) / maxf(1.0, d1 - d0), 0.0, 1.0)
+			col = NORMAL_SUBSOIL_COLORS[i].lerp(NORMAL_SUBSOIL_COLORS[i + 1], t)
+			break
+	var var_amp: float = NORMAL_SUBSOIL_STRATA_VAR[mini(row_idx, n_r - 1)]
+	var strata_mod := 1.0 + (sin(wx * 0.0085 + float(row_idx) * 1.3) * 0.6 + cos(wx * 0.021 + float(row_idx) * 0.7) * 0.4) * var_amp
+	return Color(clampf(col.r * strata_mod, 0.0, 1.2), clampf(col.g * strata_mod, 0.0, 1.2), clampf(col.b * strata_mod, 0.0, 1.2), 1.0)
+
 func _get_or_create_bridge_facade() -> Node2D:
 	if not bridge_facade_root or not is_instance_valid(bridge_facade_root):
 		bridge_facade_root = get_node_or_null("BridgeFacade")
@@ -477,8 +491,8 @@ func _generate_surface_points() -> void:
 	generated_surface_points = pts
 
 # Preloaded ground and subsurface textures
-const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_earth_strata.png")
-const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top.png")
+const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_soil_strata_rich.png")
+const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
 const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png")
 const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png")
 
@@ -938,12 +952,57 @@ func _apply_geometry() -> void:
 					)
 					if not is_hell and has_seam_blend:
 						var mix_t: float = clampf((seam_normal_mix[idx_c] - 0.5) * 2.0, 0.0, 1.0)
-						var depth_norm: float = clampf((vy - visual_surface_band_depth) / 1600.0, 0.0, 1.0)
-						var shade_norm: float = lerpf(1.0, 0.68, depth_norm)
-						var norm_col := Color(shade_norm, shade_norm, shade_norm, 1.0)
-						col = row_col.lerp(norm_col, mix_t)
+						var target_norm := _sample_normal_subsoil_color(vy - top_p.y, wx, r)
+						col = row_col.lerp(target_norm, mix_t)
 					subsoil_pts.append(Vector2(vx, vy))
-					subsoil_uv.append(Vector2(wx, wy))
+					subsoil_uv.append(Vector2(wx, wy) if is_hell else Vector2(wx * 0.85, wy * 0.85))
+					subsoil_colors.append(col)
+			subsoil_polygon.polygon = subsoil_pts
+			subsoil_polygon.polygons = _build_strip_quad_tris(n_rows, n_sub)
+			subsoil_polygon.uv = subsoil_uv
+			subsoil_polygon.vertex_colors = subsoil_colors
+		elif (
+			not is_heaven
+			and not is_hell
+			and theme != TerrainTheme.DESTROYED_CITY
+			and not is_floating_platform
+			and segment_type != SegmentType.RAMP_NORMAL_TO_HEAVEN
+			and segment_type != SegmentType.LANDSLIDE_COLLAPSE
+			and generated_surface_points.size() >= 2
+		):
+			# Countryside geological cross-section: 7 contour-following strata rows with
+			# world-X continuous organic undulations (zero horizontal lines or segment resets).
+			var n_sub := generated_surface_points.size()
+			var n_rows := NORMAL_SUBSOIL_ROW_DEPTHS.size()
+			var subsoil_pts := PackedVector2Array()
+			var subsoil_uv := PackedVector2Array()
+			var subsoil_colors := PackedColorArray()
+			for r in range(n_rows):
+				var base_d: float = NORMAL_SUBSOIL_ROW_DEPTHS[r]
+				var max_frac: float = NORMAL_SUBSOIL_ROW_MAX_FRACS[r]
+				var row_col: Color = NORMAL_SUBSOIL_COLORS[r]
+				var wave_amp: float = NORMAL_SUBSOIL_WAVE_AMPS[r]
+				var var_amp: float = NORMAL_SUBSOIL_STRATA_VAR[r]
+				for idx_c in range(n_sub):
+					var pt := generated_surface_points[idx_c]
+					var top_y: float = pt.y + visual_surface_band_depth
+					var wx: float = position.x + pt.x
+					var wave := (
+						sin(wx * 0.0036 + float(r) * 1.15) * 0.62
+						+ cos(wx * 0.0089 - float(r) * 0.85) * 0.28
+						+ sin(wx * 0.021 + float(r) * 2.1) * 0.10
+					) * wave_amp
+					var span_y := maxf(24.0, local_bottom_y - top_y)
+					var vy: float = local_bottom_y if r == n_rows - 1 else (top_y + minf(maxf(0.0, base_d + wave), span_y * max_frac))
+					var strata_mod: float = 1.0 + (sin(wx * 0.0085 + float(r) * 1.3) * 0.6 + cos(wx * 0.021 + float(r) * 0.7) * 0.4) * var_amp
+					var col := Color(
+						clampf(row_col.r * strata_mod, 0.0, 1.2),
+						clampf(row_col.g * strata_mod, 0.0, 1.2),
+						clampf(row_col.b * strata_mod, 0.0, 1.2),
+						1.0
+					)
+					subsoil_pts.append(Vector2(pt.x, vy))
+					subsoil_uv.append(Vector2(wx * 0.85, (position.y + vy) * 0.85))
 					subsoil_colors.append(col)
 			subsoil_polygon.polygon = subsoil_pts
 			subsoil_polygon.polygons = _build_strip_quad_tris(n_rows, n_sub)
@@ -999,7 +1058,7 @@ func _apply_geometry() -> void:
 					var wx: float = position.x + pt.x
 					var wy: float = position.y + vy
 					ov_sub_pts.append(Vector2(pt.x, vy))
-					ov_sub_uv.append(Vector2(wx, wy))
+					ov_sub_uv.append(Vector2(wx * 0.85, wy * 0.85) if is_hell else Vector2(wx, wy))
 					ov_sub_cols.append(Color(row_shade.r, row_shade.g, row_shade.b, ov_a))
 			_seam_blend_subsoil.texture = TEX_SOIL_SUBSURFACE if is_hell else TEX_HELL_SUBSOIL_DEFAULT
 			_seam_blend_subsoil.color = Color.WHITE
@@ -1232,11 +1291,25 @@ func align_bottom_to_global_depth(_global_bottom: float = 3500.0) -> void:
 
 const NORMAL_GRADIENT_FRACS: Array[float] = [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0]
 const NORMAL_GRADIENT_COLORS: Array[Color] = [
-	Color(0.95, 0.85, 0.66, 1.0), # #F2D9A8 — sunlit crest
-	Color(0.79, 0.60, 0.39, 1.0), # #C99A62 — sandy worn path
-	Color(0.55, 0.37, 0.24, 1.0), # #8B5E3C — packed dirt
-	Color(0.35, 0.24, 0.16, 1.0), # #5A3D28 — shadow, blends toward soil
+	Color(1.04, 1.04, 0.98, 1.0), # Sunlit lush meadow grass crest
+	Color(0.96, 0.92, 0.86, 1.0), # Organic root & clover transition
+	Color(0.86, 0.78, 0.70, 1.0), # Upper fertile brown loam
+	Color(0.76, 0.66, 0.58, 1.0), # Seamless blend into Layer A fertile soil
 ]
+
+const NORMAL_SUBSOIL_ROW_DEPTHS: Array[float] = [0.0, 72.0, 155.0, 275.0, 430.0, 680.0, 3500.0]
+const NORMAL_SUBSOIL_ROW_MAX_FRACS: Array[float] = [0.0, 0.08, 0.18, 0.30, 0.46, 0.72, 1.0]
+const NORMAL_SUBSOIL_COLORS: Array[Color] = [
+	Color(0.60, 0.46, 0.36, 1.0), # Layer A top: rich dark fertile topsoil under roots
+	Color(0.76, 0.58, 0.44, 1.0), # Layer A: organic fertile earth
+	Color(0.98, 0.80, 0.62, 1.0), # Layer A->B: undulating organic transition
+	Color(1.16, 0.96, 0.72, 1.0), # Layer B: warm golden-sienna compacted clay
+	Color(1.18, 1.04, 0.84, 1.0), # Layer C upper: lighter sandy-earth mineral subsoil
+	Color(0.84, 0.72, 0.58, 1.0), # Layer C lower: deeper mineral & stone strata
+	Color(0.38, 0.32, 0.28, 1.0), # Deep earth shadow floor
+]
+const NORMAL_SUBSOIL_WAVE_AMPS: Array[float] = [0.0, 14.0, 26.0, 36.0, 48.0, 60.0, 0.0]
+const NORMAL_SUBSOIL_STRATA_VAR: Array[float] = [0.05, 0.07, 0.09, 0.10, 0.09, 0.07, 0.0]
 
 const HELL_EXIT_BLEND_LEFT_PX: float = 360.0
 const HELL_EXIT_BLEND_RIGHT_PX: float = 420.0

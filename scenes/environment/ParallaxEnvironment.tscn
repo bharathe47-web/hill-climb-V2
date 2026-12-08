@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://parallax_environment_001"]
+[gd_scene load_steps=28 format=3 uid="uid://parallax_environment_001"]
 
 [ext_resource type="Script" path="res://scripts/environment/ParallaxEnvironment.gd" id="1_parallax_script"]
 [ext_resource type="Texture2D" path="res://assets/environment/sky/sky_daylight_1920x1200.png" id="2_sky_tex"]
@@ -17,13 +17,16 @@
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/plants/flower_yellow.png" id="18_flower_yellow"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/signs/wooden_signpost.png" id="21_signpost"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/props/fallen_log_01.png" id="22_fallen_log"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_pine_silhouette.png" id="23_pine"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_oak_silhouette.png" id="24_oak"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_birch_silhouette.png" id="25_birch"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/props/distant_windmill.png" id="26_windmill"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/props/distant_farmhouse.png" id="27_farmhouse"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_pine_illustrated.png" id="23_pine"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_oak_illustrated.png" id="24_oak"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_birch_illustrated.png" id="25_birch"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/props/hay_bale_round.png" id="28_hay_bale"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/bushes/bush_berry.png" id="29_berry_bush"]
+[ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_02_mountains_illustrated.png" id="30_mtn_art"]
+[ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_04_forest_illustrated.png" id="31_forest_art"]
+[ext_resource type="Texture2D" path="res://assets/environment/parallax/countryside_hill_meadow_tex.png" id="32_hill_meadow"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_elm_illustrated.png" id="33_elm"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/bushes/bush_round_green.png" id="34_bush_round"]
 
 [node name="ParallaxEnvironment" type="ParallaxBackground"]
 script = ExtResource("1_parallax_script")
@@ -85,103 +88,57 @@ motion_mirroring = Vector2(2560, 0)
 
 [node name="MountainRange" type="Polygon2D" parent="DistantMountainsLayer"]
 color = Color(0.55, 0.62, 0.72, 0.95)
-polygon = PackedVector2Array(0, 1600, 0, 320, 240, 140, 480, 300, 680, 220, 920, 90, 1160, 270, 1400, 180, 1680, 80, 1920, 240, 2180, 160, 2400, 280, 2490, 310, 2560, 320, 2560, 1600)
+polygon = PackedVector2Array(0, 1600, 0, 360, 340, 250, 720, 330, 1140, 260, 1640, 250, 2080, 290, 2560, 360, 2560, 1600)
 
-[node name="SnowCap1" type="Polygon2D" parent="DistantMountainsLayer"]
-color = Color(0.92, 0.95, 1, 0.9)
-polygon = PackedVector2Array(240, 140, 200, 175, 225, 180, 240, 170, 255, 180, 280, 175)
-
-[node name="SnowCap2" type="Polygon2D" parent="DistantMountainsLayer"]
-color = Color(0.92, 0.95, 1, 0.9)
-polygon = PackedVector2Array(920, 90, 860, 145, 900, 150, 920, 138, 945, 152, 980, 145)
-
-[node name="SnowCap3" type="Polygon2D" parent="DistantMountainsLayer"]
-color = Color(0.92, 0.95, 1, 0.9)
-polygon = PackedVector2Array(1680, 80, 1620, 135, 1660, 140, 1680, 128, 1700, 142, 1740, 135)
+[node name="MountainRangeArt" type="Sprite2D" parent="DistantMountainsLayer"]
+position = Vector2(0, 25)
+scale = Vector2(1, 0.95)
+texture = ExtResource("30_mtn_art")
+centered = false
 
 [node name="DistantForestLayer" type="ParallaxLayer" parent="."]
 motion_scale = Vector2(0.14, 0.06)
 motion_mirroring = Vector2(2240, 0)
 
+[node name="ForestRidgeBackdrop" type="Sprite2D" parent="DistantForestLayer"]
+position = Vector2(0, 118)
+texture = ExtResource("31_forest_art")
+centered = false
+
 [node name="ForestSilhouette1" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(80, 260)
-scale = Vector2(0.42, 0.42)
+modulate = Color(0.72, 0.84, 0.78, 0.85)
+position = Vector2(150, 295)
+scale = Vector2(0.28, 0.28)
 texture = ExtResource("23_pine")
 
 [node name="ForestSilhouette2" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(240, 280)
-scale = Vector2(0.44, 0.44)
+modulate = Color(0.74, 0.86, 0.8, 0.85)
+position = Vector2(490, 305)
+scale = Vector2(0.26, 0.26)
 texture = ExtResource("24_oak")
 
 [node name="ForestSilhouette3" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(400, 320)
-texture = ExtResource("9_forest_silhouettes")
-
-[node name="ForestSilhouette4" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(560, 280)
-scale = Vector2(0.44, 0.44)
+modulate = Color(0.72, 0.84, 0.78, 0.85)
+position = Vector2(860, 295)
+scale = Vector2(0.28, 0.28)
 texture = ExtResource("25_birch")
 
+[node name="ForestSilhouette4" type="Sprite2D" parent="DistantForestLayer"]
+modulate = Color(0.74, 0.86, 0.8, 0.85)
+position = Vector2(1240, 300)
+scale = Vector2(0.27, 0.27)
+texture = ExtResource("33_elm")
+
 [node name="ForestSilhouette5" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(720, 255)
-scale = Vector2(0.46, 0.46)
+modulate = Color(0.72, 0.84, 0.78, 0.85)
+position = Vector2(1620, 292)
+scale = Vector2(0.29, 0.29)
 texture = ExtResource("23_pine")
 
 [node name="ForestSilhouette6" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(880, 285)
-scale = Vector2(0.42, 0.42)
-texture = ExtResource("24_oak")
-
-[node name="ForestSilhouette7" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(1040, 320)
-texture = ExtResource("9_forest_silhouettes")
-
-[node name="ForestSilhouette8" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(1200, 280)
-scale = Vector2(0.44, 0.44)
-texture = ExtResource("25_birch")
-
-[node name="ForestSilhouette9" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(1360, 260)
-scale = Vector2(0.45, 0.45)
-texture = ExtResource("23_pine")
-
-[node name="ForestSilhouette10" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(1520, 280)
-scale = Vector2(0.44, 0.44)
-texture = ExtResource("24_oak")
-
-[node name="ForestSilhouette11" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(1680, 320)
-texture = ExtResource("9_forest_silhouettes")
-
-[node name="ForestSilhouette12" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(1840, 280)
-scale = Vector2(0.44, 0.44)
-texture = ExtResource("25_birch")
-
-[node name="ForestSilhouette13" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(2000, 255)
-scale = Vector2(0.46, 0.46)
-texture = ExtResource("23_pine")
-
-[node name="ForestSilhouette14" type="Sprite2D" parent="DistantForestLayer"]
-modulate = Color(0.40, 0.50, 0.46, 0.75)
-position = Vector2(2160, 285)
-scale = Vector2(0.43, 0.43)
+modulate = Color(0.74, 0.86, 0.8, 0.85)
+position = Vector2(1980, 302)
+scale = Vector2(0.26, 0.26)
 texture = ExtResource("24_oak")
 
 [node name="MidHillsLayer" type="ParallaxLayer" parent="."]
@@ -189,20 +146,21 @@ motion_scale = Vector2(0.18, 0.08)
 motion_mirroring = Vector2(2048, 0)
 
 [node name="HillsBody" type="Polygon2D" parent="MidHillsLayer"]
-color = Color(0.24, 0.44, 0.36, 0.92)
-polygon = PackedVector2Array(0, 1600, 0, 360, 220, 330, 460, 370, 720, 290, 980, 350, 1240, 270, 1520, 340, 1780, 280, 1940, 330, 2048, 360, 2048, 1600)
+texture_repeat = 2
+color = Color(0.56, 0.72, 0.66, 0.96)
+texture = ExtResource("32_hill_meadow")
+polygon = PackedVector2Array(0, 1600, 0, 355, 110, 336, 220, 332, 340, 354, 460, 364, 590, 326, 720, 294, 850, 324, 980, 346, 1110, 304, 1240, 274, 1380, 306, 1520, 336, 1650, 304, 1780, 284, 1860, 308, 1940, 332, 2048, 355, 2048, 1600)
+uv = PackedVector2Array(0, 1360, 0, 301.75, 93.5, 285.6, 187, 282.2, 289, 300.9, 391, 309.4, 501.5, 277.1, 612, 249.9, 722.5, 275.4, 833, 294.1, 943.5, 258.4, 1054, 232.9, 1173, 260.1, 1292, 285.6, 1402.5, 258.4, 1513, 241.4, 1581, 261.8, 1649, 282.2, 1740.8, 301.75, 1740.8, 1360)
+vertex_colors = PackedColorArray(0.32, 0.44, 0.4, 1, 0.86, 0.94, 0.9, 1, 0.88, 0.96, 0.92, 1, 0.9, 0.98, 0.94, 1, 0.86, 0.94, 0.9, 1, 0.84, 0.92, 0.88, 1, 0.9, 0.98, 0.94, 1, 0.92, 1, 0.96, 1, 0.88, 0.96, 0.92, 1, 0.86, 0.94, 0.9, 1, 0.9, 0.98, 0.94, 1, 0.94, 1, 0.96, 1, 0.9, 0.98, 0.94, 1, 0.86, 0.94, 0.9, 1, 0.9, 0.98, 0.94, 1, 0.92, 1, 0.96, 1, 0.9, 0.98, 0.94, 1, 0.88, 0.96, 0.92, 1, 0.86, 0.94, 0.9, 1, 0.32, 0.44, 0.4, 1)
 
-[node name="DistantWindmill" type="Sprite2D" parent="MidHillsLayer"]
-modulate = Color(0.24, 0.42, 0.35, 0.85)
-position = Vector2(720, 260)
-scale = Vector2(0.35, 0.35)
-texture = ExtResource("26_windmill")
-
-[node name="DistantFarmhouse" type="Sprite2D" parent="MidHillsLayer"]
-modulate = Color(0.24, 0.42, 0.35, 0.85)
-position = Vector2(1240, 245)
-scale = Vector2(0.35, 0.35)
-texture = ExtResource("27_farmhouse")
+[node name="MidHillHighlight" type="Line2D" parent="MidHillsLayer"]
+points = PackedVector2Array(0, 355, 110, 336, 220, 332, 340, 354, 460, 364, 590, 326, 720, 294, 850, 324, 980, 346, 1110, 304, 1240, 274, 1380, 306, 1520, 336, 1650, 304, 1780, 284, 1860, 308, 1940, 332, 2048, 355)
+width = 3.5
+default_color = Color(0.50, 0.72, 0.58, 0.52)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
 
 [node name="CloudsLayer" type="ParallaxLayer" parent="."]
 motion_scale = Vector2(0.12, 0.05)
@@ -228,41 +186,51 @@ motion_scale = Vector2(0.22, 0.09)
 motion_mirroring = Vector2(2176, 0)
 
 [node name="MidgroundForest1" type="Sprite2D" parent="MidForestLayer"]
-modulate = Color(0.38, 0.56, 0.42, 0.75)
-position = Vector2(272, 290)
-scale = Vector2(0.38, 0.38)
+modulate = Color(0.84, 0.92, 0.86, 0.94)
+position = Vector2(210, 302)
+scale = Vector2(0.36, 0.36)
 texture = ExtResource("24_oak")
 
 [node name="MidgroundForest2" type="Sprite2D" parent="MidForestLayer"]
-modulate = Color(0.38, 0.56, 0.42, 0.75)
-position = Vector2(816, 285)
+modulate = Color(0.84, 0.92, 0.86, 0.94)
+position = Vector2(560, 292)
 scale = Vector2(0.38, 0.38)
 texture = ExtResource("23_pine")
 
 [node name="MidgroundForest3" type="Sprite2D" parent="MidForestLayer"]
-modulate = Color(0.38, 0.56, 0.42, 0.75)
-position = Vector2(1360, 290)
+modulate = Color(0.84, 0.92, 0.86, 0.94)
+position = Vector2(960, 304)
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("33_elm")
+
+[node name="MidgroundForest4" type="Sprite2D" parent="MidForestLayer"]
+modulate = Color(0.84, 0.92, 0.86, 0.94)
+position = Vector2(1380, 292)
 scale = Vector2(0.38, 0.38)
 texture = ExtResource("25_birch")
 
-[node name="MidgroundForest4" type="Sprite2D" parent="MidForestLayer"]
-modulate = Color(0.38, 0.56, 0.42, 0.75)
-position = Vector2(1904, 285)
-scale = Vector2(0.38, 0.38)
-texture = ExtResource("24_oak")
+[node name="MidgroundForest5" type="Sprite2D" parent="MidForestLayer"]
+modulate = Color(0.84, 0.92, 0.86, 0.94)
+position = Vector2(1820, 296)
+scale = Vector2(0.37, 0.37)
+texture = ExtResource("23_pine")
 
 [node name="NearHillsLayer" type="ParallaxLayer" parent="."]
 motion_scale = Vector2(0.28, 0.12)
 motion_mirroring = Vector2(1920, 0)
 
 [node name="NearHillsBody" type="Polygon2D" parent="NearHillsLayer"]
-color = Color(0.26, 0.52, 0.24, 0.95)
-polygon = PackedVector2Array(0, 1600, 0, 390, 280, 350, 540, 410, 860, 340, 1160, 390, 1480, 330, 1720, 370, 1840, 395, 1920, 390, 1920, 1600)
+texture_repeat = 2
+color = Color(0.92, 0.98, 0.86, 0.98)
+texture = ExtResource("32_hill_meadow")
+polygon = PackedVector2Array(0, 1600, 0, 388, 140, 362, 280, 352, 410, 382, 540, 405, 700, 366, 860, 344, 1010, 370, 1160, 386, 1320, 352, 1480, 332, 1600, 348, 1720, 370, 1840, 390, 1920, 388, 1920, 1600)
+uv = PackedVector2Array(0, 1360, 0, 329.8, 119, 307.7, 238, 299.2, 348.5, 324.7, 459, 344.25, 595, 311.1, 731, 292.4, 858.5, 314.5, 986, 328.1, 1122, 299.2, 1258, 282.2, 1360, 295.8, 1462, 314.5, 1564, 331.5, 1632, 329.8, 1632, 1360)
+vertex_colors = PackedColorArray(0.46, 0.62, 0.44, 1, 1, 1, 0.96, 1, 1.02, 1.02, 0.98, 1, 1.04, 1.04, 0.98, 1, 0.96, 1, 0.94, 1, 0.94, 0.98, 0.92, 1, 1, 1, 0.96, 1, 1.04, 1.04, 0.98, 1, 0.98, 1, 0.95, 1, 0.96, 1, 0.94, 1, 1.02, 1.02, 0.98, 1, 1.04, 1.04, 0.98, 1, 1.02, 1.02, 0.98, 1, 0.98, 1, 0.95, 1, 0.94, 0.98, 0.92, 1, 1, 1, 0.96, 1, 0.46, 0.62, 0.44, 1)
 
 [node name="NearHillHighlight" type="Line2D" parent="NearHillsLayer"]
-points = PackedVector2Array(0, 390, 280, 350, 540, 410, 860, 340, 1160, 390, 1480, 330, 1720, 370, 1840, 395, 1920, 390)
-width = 5.0
-default_color = Color(0.38, 0.70, 0.32, 0.9)
+points = PackedVector2Array(0, 388, 140, 362, 280, 352, 410, 382, 540, 405, 700, 366, 860, 344, 1010, 370, 1160, 386, 1320, 352, 1480, 332, 1600, 348, 1720, 370, 1840, 390, 1920, 388)
+width = 4.0
+default_color = Color(0.54, 0.84, 0.40, 0.78)
 joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
@@ -273,28 +241,44 @@ motion_scale = Vector2(0.32, 0.13)
 motion_mirroring = Vector2(2176, 0)
 
 [node name="ForegroundScenery1" type="Sprite2D" parent="NearSceneryLayer"]
-modulate = Color(0.28, 0.48, 0.30, 0.82)
-position = Vector2(272, 330)
-scale = Vector2(0.48, 0.48)
+modulate = Color(0.95, 0.98, 0.94, 0.98)
+position = Vector2(265, 340)
+scale = Vector2(0.44, 0.44)
 texture = ExtResource("23_pine")
 
 [node name="ForegroundScenery2" type="Sprite2D" parent="NearSceneryLayer"]
-modulate = Color(0.28, 0.48, 0.30, 0.82)
-position = Vector2(816, 335)
-scale = Vector2(0.46, 0.46)
+modulate = Color(0.95, 0.98, 0.94, 0.98)
+position = Vector2(690, 355)
+scale = Vector2(0.42, 0.42)
 texture = ExtResource("24_oak")
 
 [node name="ForegroundScenery3" type="Sprite2D" parent="NearSceneryLayer"]
-modulate = Color(0.28, 0.48, 0.30, 0.82)
-position = Vector2(1360, 330)
-scale = Vector2(0.48, 0.48)
+modulate = Color(0.95, 0.98, 0.94, 0.98)
+position = Vector2(1150, 342)
+scale = Vector2(0.44, 0.44)
 texture = ExtResource("25_birch")
 
 [node name="ForegroundScenery4" type="Sprite2D" parent="NearSceneryLayer"]
-modulate = Color(0.28, 0.48, 0.30, 0.82)
-position = Vector2(1904, 330)
-scale = Vector2(0.45, 0.45)
+modulate = Color(0.95, 0.98, 0.94, 0.98)
+position = Vector2(1590, 354)
+scale = Vector2(0.43, 0.43)
+texture = ExtResource("33_elm")
+
+[node name="ForegroundScenery5" type="Sprite2D" parent="NearSceneryLayer"]
+modulate = Color(0.95, 0.98, 0.94, 0.98)
+position = Vector2(1980, 344)
+scale = Vector2(0.41, 0.41)
 texture = ExtResource("23_pine")
+
+[node name="TreeBaseBush1" type="Sprite2D" parent="NearSceneryLayer"]
+position = Vector2(290, 424)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("34_bush_round")
+
+[node name="TreeBaseBush2" type="Sprite2D" parent="NearSceneryLayer"]
+position = Vector2(1170, 424)
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("14_bush_shrub")
 
 [node name="Fence1" type="Sprite2D" parent="NearSceneryLayer"]
 position = Vector2(180, 415)
