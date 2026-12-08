@@ -32,8 +32,8 @@ shader_parameter/thermal_pulse_amount = 0.12
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shimmer"]
 shader = ExtResource("24_shimmer_shader")
-shader_parameter/distortion_strength = 0.02
-shader_parameter/scroll_velocity = Vector2(0.02, -0.06)
+shader_parameter/distortion_strength = 0.0045
+shader_parameter/scroll_velocity = Vector2(0.015, -0.045)
 
 [sub_resource type="Gradient" id="Gradient_ember"]
 offsets = PackedFloat32Array(0, 0.18, 0.75, 1)
@@ -123,18 +123,23 @@ texture = ExtResource("23_lava_tex")
 
 [node name="HeatShimmer" type="ColorRect" parent="LavaThermalLayer" unique_id=500870817]
 material = SubResource("ShaderMaterial_shimmer")
-offset_left = 650.0
-offset_top = 480.0
-offset_right = 850.0
-offset_bottom = 540.0
+mouse_filter = 2
+offset_left = 0.0
+offset_top = 450.0
+offset_right = 2048.0
+offset_bottom = 665.0
 
 [node name="FloatingCinders" type="CPUParticles2D" parent="LavaThermalLayer" unique_id=17443693]
 position = Vector2(640, 580)
-amount = 24
-lifetime = 3.0
+amount = 34
+lifetime = 3.2
 emission_shape = 3
-emission_rect_extents = Vector2(640, 100)
+emission_rect_extents = Vector2(720, 140)
+direction = Vector2(0.2, -1)
+spread = 24.0
 gravity = Vector2(10, -35)
+initial_velocity_min = 16.0
+initial_velocity_max = 38.0
 scale_amount_min = 2.0
 scale_amount_max = 4.5
 color = Color(1, 0.55, 0.1, 0.85)
@@ -142,18 +147,19 @@ color = Color(1, 0.55, 0.1, 0.85)
 [node name="AtmosphericEmbers" type="CPUParticles2D" parent="LavaThermalLayer"]
 position = Vector2(640, 520)
 texture = ExtResource("27_ember")
-amount = 22
+amount = 28
 lifetime = 4.5
 preprocess = 2.0
+speed_scale = 1.15
 emission_shape = 3
-emission_rect_extents = Vector2(700, 220)
+emission_rect_extents = Vector2(760, 220)
 direction = Vector2(0.25, -1)
 spread = 28.0
 gravity = Vector2(8, -20)
 initial_velocity_min = 18.0
-initial_velocity_max = 40.0
-scale_amount_min = 0.04
-scale_amount_max = 0.08
+initial_velocity_max = 42.0
+scale_amount_min = 0.05
+scale_amount_max = 0.095
 color_ramp = SubResource("Gradient_ember")
 
 

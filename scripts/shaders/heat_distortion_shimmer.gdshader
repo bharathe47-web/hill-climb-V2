@@ -1,29 +1,20 @@
 shader_type canvas_item;
 
-// Godot 4.7 Heat Distortion Shimmer Shader
-// Lightweight screen-reading refraction shader for volcanic lava heat haze
+// Godot 4.7 Lightweight Atmospheric Volcanic Heat Shimmer Shader
+// Single-pass translucent UV-wobble thermal haze above the lava horizon (zero full-screen blur/refraction cost).
 
-uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
-uniform sampler2D noise_texture : hint_default_white, repeat_enable;
 uniform float distortion_strength : hint_range(0.0, 0.05) = 0.008;
-uniform vec2 scroll_velocity = vec2(0.02, -0.06);
+uniform vec2 scroll_velocity = vec2(0.015, -0.045);
 
 void fragment() {
-    vec2 noise_uv = UV + scroll_velocity * TIME;
-    vec2 noise_sample = texture(noise_texture, noise_uv).rg * 2.0 - 1.0;
-    // Procedural thermal wave fallback when no custom noise_texture is bound (defaults to white)
-    float wave_a = sin(UV.y * 28.0 + TIME * 7.5 + UV.x * 9.0);
-    float wave_b = cos(UV.x * 22.0 - TIME * 5.2 + UV.y * 11.0);
-    vec2 procedural_offset = vec2(wave_a * 0.45 + wave_b * 0.25, wave_b * 0.35);
-    vec2 noise_offset = mix(procedural_offset, noise_sample, step(0.05, length(noise_sample - vec2(1.0))));
-    
-    // Taper distortion near top of bounding box
-    float height_fade = smoothstep(0.0, 0.35, UV.y);
-    vec2 distorted_screen_uv = clamp(SCREEN_UV + noise_offset * distortion_strength * height_fade, vec2(0.001), vec2(0.999));
-    
-    vec4 screen_color = texture(screen_texture, distorted_screen_uv);
-    
-    // Subtle warm thermal tinting
-    vec4 heat_tint = vec4(1.05, 0.98, 0.92, 1.0);
-    COLOR = screen_color * heat_tint;
+    vec2 p = UV * vec2(12.0, 4.0) + scroll_velocity * TIME * 3.2;
+    float w1 = sin(p.x * 2.4 + cos(p.y * 3.1 - TIME * 2.2) * 1.6);
+    float w2 = cos(p.x * 4.1 - p.y * 2.7 + TIME * 3.1);
+    float shimmer = 0.5 + 0.5 * sin((p.y + w1 * 0.35 + w2 * 0.25) * 6.2831);
+
+    // Smooth vertical bell envelope concentrated above lava horizon, zero hard top/bottom cuts
+    float env = smoothstep(0.0, 0.45, UV.y) * smoothstep(1.0, 0.55, UV.y);
+    float alpha = env * mix(0.04, 0.16, shimmer) * clamp(distortion_strength * 140.0, 0.2, 1.0);
+    vec3 col = mix(vec3(0.95, 0.34, 0.08), vec3(1.0, 0.62, 0.20), shimmer * 0.65);
+    COLOR = vec4(col, alpha);
 }

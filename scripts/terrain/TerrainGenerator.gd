@@ -955,6 +955,19 @@ func _select_segment_type(_diff: float, is_heaven: bool = false) -> TerrainSegme
 		else:
 			return TerrainSegment.SegmentType.PLATEAU_DROP
 
+func _resolve_hell_exit_seam_x(seg_biome_type: int, start_wx: float, end_wx: float) -> float:
+	if not enable_biome_cycle or end_wx < 99500.0:
+		return -1.0
+	var mid_cycle: float = roundf(0.5 * (start_wx + end_wx) / 100000.0)
+	if mid_cycle < 1.0:
+		return -1.0
+	var seam_x: float = mid_cycle * 100000.0
+	if seg_biome_type == 2 and end_wx >= seam_x - 380.0 and start_wx <= seam_x + 1.0:
+		return seam_x
+	if seg_biome_type == 0 and start_wx >= seam_x - 1.0 and start_wx <= seam_x + 440.0:
+		return seam_x
+	return -1.0
+
 func _create_segment(
 	type: TerrainSegment.SegmentType,
 	length_val: float,
@@ -982,6 +995,7 @@ func _create_segment(
 	seg.start_distance_m = seg.start_world_x / 100.0
 	seg.end_distance_m = seg.end_world_x / 100.0
 	seg.biome_type = 0 if type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE else get_biome_type_for_world_x(seg.start_world_x)
+	seg.hell_exit_seam_x = _resolve_hell_exit_seam_x(seg.biome_type, seg.start_world_x, seg.end_world_x)
 	seg.is_foreboding_runway = _is_foreboding_normal_x(seg.start_world_x) and type != TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE
 	if type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE:
 		seg.terrain_profile = normal_terrain_profile

@@ -122,6 +122,9 @@ enum TerrainTheme {
 @export var start_distance_m: float = 0.0
 @export var end_distance_m: float = 0.0
 @export var decoration_profile: Resource = null
+## World X of a Hell->Normal ReturnPortal boundary when this segment lies inside the
+## visual seam-crossfade band (negative = no seam blending). Never affects collision.
+@export var hell_exit_seam_x: float = -1.0
 
 func _update_biome_group() -> void:
 	remove_from_group("biome_normal_segment")
@@ -173,6 +176,34 @@ var visual_surface_band_depth: float = 0.0
 @onready var grass_highlight_line: Line2D = get_node_or_null("GrassHighlightLine")
 @onready var decorations_root: Node2D = get_node_or_null("DecorationsRoot")
 @onready var bridge_facade_root: Node2D = get_node_or_null("BridgeFacade")
+var _seam_blend_ground: Polygon2D = null
+var _seam_blend_subsoil: Polygon2D = null
+
+func _get_or_create_seam_overlay(node_name: String, after_node: Node) -> Polygon2D:
+	var poly := get_node_or_null(node_name) as Polygon2D
+	if not poly:
+		poly = Polygon2D.new()
+		poly.name = node_name
+		add_child(poly)
+		if after_node and after_node.get_parent() == self:
+			move_child(poly, after_node.get_index() + 1)
+	poly.texture_scale = Vector2(1.0, 1.0)
+	poly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	return poly
+
+func _build_strip_quad_tris(n_rows: int, n_cols: int) -> Array:
+	var tris: Array = []
+	for r in range(n_rows - 1):
+		var row_a := r * n_cols
+		var row_b := (r + 1) * n_cols
+		for i in range(n_cols - 1):
+			var v00 := row_a + i
+			var v01 := row_a + i + 1
+			var v10 := row_b + i
+			var v11 := row_b + i + 1
+			tris.append(PackedInt32Array([v00, v01, v11]))
+			tris.append(PackedInt32Array([v00, v11, v10]))
+	return tris
 
 func _get_or_create_bridge_facade() -> Node2D:
 	if not bridge_facade_root or not is_instance_valid(bridge_facade_root):
@@ -448,6 +479,8 @@ func _generate_surface_points() -> void:
 # Preloaded ground and subsurface textures
 const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_earth_strata.png")
 const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top.png")
+const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png")
+const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png")
 
 # Preloaded Destroyed City terrain textures
 const TEX_SURVIVAL_GROUND: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_ground_seamless.png")
@@ -697,10 +730,40 @@ func _apply_geometry() -> void:
 			else:
 				tangent = (generated_surface_points[i + 1] - generated_surface_points[i - 1]).normalized()
 			var norm_down := Vector2(-tangent.y, tangent.x)
-			var bot_p := generated_surface_points[i] + norm_down * visual_surface_band_depth
-			if i > 0 and bot_p.x <= hell_bot_pts[i - 1].x + 0.5:
+			var local_band_depth: float = visual_surface_band_depth
+			if hell_exit_seam_x >= 0.0:
+				var wx_h := position.x + generated_surface_points[i].x
+				var u_h := clampf((wx_h - (hell_exit_seam_x - HELL_EXIT_BLEND_LEFT_PX)) / HELL_EXIT_BLEND_LEFT_PX, 0.0, 1.0)
+				local_band_depth = lerpf(visual_surface_band_depth, HELL_EXIT_SEAM_DEPTH_PX, u_h * u_h * (3.0 - 2.0 * u_h))
+			var bot_p := generated_surface_points[i] + norm_down * local_band_depth
+			if i == 0:
+				bot_p.x = generated_surface_points[0].x
+			elif i == n_h - 1:
+				bot_p.x = generated_surface_points[n_h - 1].x
+			elif bot_p.x <= hell_bot_pts[i - 1].x + 0.5:
 				bot_p.x = hell_bot_pts[i - 1].x + 0.5
 			hell_bot_pts[i] = bot_p
+
+	var has_seam_blend: bool = (
+		hell_exit_seam_x >= 0.0
+		and not is_heaven
+		and theme != TerrainTheme.DESTROYED_CITY
+		and not is_floating_platform
+		and generated_surface_points.size() >= 2
+	)
+	var seam_normal_mix: Array[float] = []
+	if has_seam_blend:
+		seam_normal_mix.resize(generated_surface_points.size())
+		for i in range(generated_surface_points.size()):
+			var wx: float = position.x + generated_surface_points[i].x
+			if is_hell:
+				var u := clampf((wx - (hell_exit_seam_x - HELL_EXIT_BLEND_LEFT_PX)) / HELL_EXIT_BLEND_LEFT_PX, 0.0, 1.0)
+				var s := u * u * (3.0 - 2.0 * u)
+				seam_normal_mix[i] = s * 0.5 # 0.0 -> 0.50 right at the ReturnPortal seam
+			else:
+				var v := clampf((wx - hell_exit_seam_x) / HELL_EXIT_BLEND_RIGHT_PX, 0.0, 1.0)
+				var s := v * v * (3.0 - 2.0 * v)
+				seam_normal_mix[i] = 0.5 + s * 0.5 # 0.50 at seam -> 1.0 in Normal Land
 
 	if ground_polygon:
 		ground_polygon.color = active_ground_col
@@ -723,49 +786,47 @@ func _apply_geometry() -> void:
 				var frac: float = NORMAL_GRADIENT_FRACS[r]
 				var row_col: Color = NORMAL_GRADIENT_COLORS[r]
 				var row_v: float = lerpf(g_top_v, g_tex_h, frac)
-				var row_depth: float = visual_surface_band_depth * frac
-				for pt in generated_surface_points:
-					ground_band_pts.append(Vector2(pt.x, pt.y + row_depth))
+				for idx_pt in range(n_surf):
+					var pt := generated_surface_points[idx_pt]
+					var band_d: float = visual_surface_band_depth
+					var tint_col := row_col
+					if has_seam_blend:
+						var mix_n: float = seam_normal_mix[idx_pt]
+						var scorch_t: float = clampf((1.0 - mix_n) * 2.0, 0.0, 1.0) # 1.0 at seam -> 0.0 into meadow
+						band_d = lerpf(HELL_EXIT_SEAM_DEPTH_PX, visual_surface_band_depth, 1.0 - scorch_t)
+						var seam_ng := Color(0.76, 0.64, 0.54, 1.0).lerp(Color(0.45, 0.35, 0.30, 1.0), frac)
+						tint_col = row_col.lerp(seam_ng, scorch_t)
+					ground_band_pts.append(Vector2(pt.x, pt.y + band_d * frac))
 					ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, row_v))
-					ground_colors.append(row_col)
-			var tri_polys: Array = []
-			for r in range(3):
-				var row_a := r * n_surf
-				var row_b := (r + 1) * n_surf
-				for i in range(n_surf - 1):
-					var v00 := row_a + i
-					var v01 := row_a + i + 1
-					var v10 := row_b + i
-					var v11 := row_b + i + 1
-					tri_polys.append(PackedInt32Array([v00, v01, v11]))
-					tri_polys.append(PackedInt32Array([v00, v11, v10]))
+					ground_colors.append(tint_col)
 			ground_polygon.polygon = ground_band_pts
-			ground_polygon.polygons = tri_polys
+			ground_polygon.polygons = _build_strip_quad_tris(4, n_surf)
 			ground_polygon.uv = ground_uv
 			ground_polygon.vertex_colors = ground_colors
 		elif is_hell and hell_bot_pts.size() == generated_surface_points.size():
 			# Hell crust: offset along downward surface normal + explicit column-quad triangles
 			# so sharp humps/dips never create long same-edge smeared triangles or thin out.
 			var n_surf := generated_surface_points.size()
-			for pt in generated_surface_points:
+			for idx_pt in range(n_surf):
+				var pt := generated_surface_points[idx_pt]
+				var top_col := Color(1.1, 1.1, 1.02, 1.0)
+				if has_seam_blend:
+					var mix_n: float = seam_normal_mix[idx_pt]
+					top_col = top_col.lerp(Color(0.86, 0.72, 0.62, 1.0), clampf(mix_n * 2.0, 0.0, 1.0))
 				ground_band_pts.append(pt)
 				ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_top_v))
-				ground_colors.append(Color(1.1, 1.1, 1.02, 1.0))
+				ground_colors.append(top_col)
 			for i in range(n_surf):
 				var pt := generated_surface_points[i]
+				var bot_col := Color(0.88, 0.88, 0.88, 1.0)
+				if has_seam_blend:
+					var mix_n: float = seam_normal_mix[i]
+					bot_col = bot_col.lerp(Color(0.68, 0.56, 0.49, 1.0), clampf(mix_n * 2.0, 0.0, 1.0))
 				ground_band_pts.append(hell_bot_pts[i])
 				ground_uv.append(Vector2((position.x + pt.x) * active_ground_tex_scale.x, g_tex_h))
-				ground_colors.append(Color(0.88, 0.88, 0.88, 1.0))
-			var hell_tris: Array = []
-			for i in range(n_surf - 1):
-				var v00 := i
-				var v01 := i + 1
-				var v10 := n_surf + i
-				var v11 := n_surf + i + 1
-				hell_tris.append(PackedInt32Array([v00, v01, v11]))
-				hell_tris.append(PackedInt32Array([v00, v11, v10]))
+				ground_colors.append(bot_col)
 			ground_polygon.polygon = ground_band_pts
-			ground_polygon.polygons = hell_tris
+			ground_polygon.polygons = _build_strip_quad_tris(2, n_surf)
 			ground_polygon.uv = ground_uv
 			ground_polygon.vertex_colors = ground_colors
 		else:
@@ -788,50 +849,169 @@ func _apply_geometry() -> void:
 			ground_polygon.uv = ground_uv
 			ground_polygon.vertex_colors = ground_colors
 
+		# Visual-only ground crust cross-fade overlay straddling Hell -> Normal boundary
+		_seam_blend_ground = _get_or_create_seam_overlay("SeamBlendGroundOverlay", ground_polygon)
+		if has_seam_blend and (is_hell or use_normal_warm_gradient):
+			var overlay_tex: Texture2D = TEX_GRASS_EDGE if is_hell else TEX_HELL_GROUND_DEFAULT
+			var o_tex_h: float = float(overlay_tex.get_height()) if overlay_tex else 128.0
+			var o_scale_x: float = 0.5
+			var n_s := generated_surface_points.size()
+			var ov_pts := PackedVector2Array()
+			var ov_uv := PackedVector2Array()
+			var ov_cols := PackedColorArray()
+			for r in range(2):
+				var frac := float(r)
+				var row_v := lerpf(0.0, o_tex_h, frac)
+				for idx_pt in range(n_s):
+					var pt := generated_surface_points[idx_pt]
+					var mix_n: float = seam_normal_mix[idx_pt]
+					var overlay_alpha: float = mix_n if is_hell else (1.0 - mix_n)
+					var pos_pt: Vector2
+					if is_hell and hell_bot_pts.size() == n_s:
+						pos_pt = pt if r == 0 else hell_bot_pts[idx_pt]
+					else:
+						var scorch_t: float = clampf((1.0 - mix_n) * 2.0, 0.0, 1.0)
+						var d := lerpf(HELL_EXIT_SEAM_DEPTH_PX, visual_surface_band_depth, 1.0 - scorch_t)
+						pos_pt = Vector2(pt.x, pt.y + d * frac)
+					var base_tint: Color
+					if is_hell:
+						base_tint = Color(0.76, 0.64, 0.54, overlay_alpha) if r == 0 else Color(0.45, 0.35, 0.30, overlay_alpha)
+					else:
+						base_tint = Color(0.86, 0.72, 0.62, overlay_alpha) if r == 0 else Color(0.68, 0.56, 0.49, overlay_alpha)
+					ov_pts.append(pos_pt)
+					ov_uv.append(Vector2((position.x + pt.x) * o_scale_x, row_v))
+					ov_cols.append(base_tint)
+			_seam_blend_ground.texture = overlay_tex
+			_seam_blend_ground.color = Color.WHITE
+			_seam_blend_ground.polygon = ov_pts
+			_seam_blend_ground.polygons = _build_strip_quad_tris(2, n_s)
+			_seam_blend_ground.uv = ov_uv
+			_seam_blend_ground.vertex_colors = ov_cols
+			_seam_blend_ground.z_index = ground_polygon.z_index
+			_seam_blend_ground.visible = true
+		elif _seam_blend_ground:
+			_seam_blend_ground.visible = false
+			_seam_blend_ground.polygons = []
+
 	# 2. Build the visible underground body below the top crust. Collision stays
 	# on poly_pts above, so visual material changes cannot alter vehicle physics.
 	if subsoil_polygon:
-		var subsoil_pts := PackedVector2Array()
-		if is_hell and not hell_bot_pts.is_empty():
-			for bp in hell_bot_pts:
-				subsoil_pts.append(bp)
-		else:
-			for pt in generated_surface_points:
-				subsoil_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth))
-		if is_floating_platform:
-			for i in range(generated_surface_points.size() - 1, -1, -1):
-				var pt := generated_surface_points[i]
-				subsoil_pts.append(Vector2(pt.x, pt.y + platform_thickness))
-		else:
-			var skirt_r_x := hell_bot_pts[hell_bot_pts.size() - 1].x if (is_hell and not hell_bot_pts.is_empty()) else last_pt.x
-			var skirt_l_x := hell_bot_pts[0].x if (is_hell and not hell_bot_pts.is_empty()) else first_pt.x
-			subsoil_pts.append(Vector2(skirt_r_x, local_bottom_y))
-			subsoil_pts.append(Vector2(skirt_l_x, local_bottom_y))
-		subsoil_polygon.polygon = subsoil_pts
-		subsoil_polygon.color = active_subsoil_col
+		subsoil_polygon.color = Color.WHITE if (is_hell or has_seam_blend) else active_subsoil_col
 		subsoil_polygon.texture = active_subsoil_tex
 		subsoil_polygon.texture_scale = Vector2(1.0, 1.0)
 		subsoil_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		subsoil_polygon.z_index = -4 if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN else 0
 		subsoil_polygon.visible = not is_heaven # In Heaven, viaduct arches reveal the cloud ocean behind
 
-		# Planar world-space UV mapping guarantees zero fan distortion, zero shearing,
-		# and 100% continuous earth texture across all hills, valleys and segment seams.
-		var subsoil_uv := PackedVector2Array()
-		var subsoil_colors := PackedColorArray()
-		for v in subsoil_pts:
-			var world_x: float = position.x + v.x
-			var world_y: float = position.y + v.y
-			if is_hell:
-				subsoil_uv.append(Vector2(world_x, world_y))
-				subsoil_colors.append(Color.WHITE)
+		if (is_hell or (has_seam_blend and not is_floating_platform)) and generated_surface_points.size() >= 2:
+			# Multi-stop vertical depth gradient + subtle horizontal strata modulation so Hell
+			# masonry recedes into deep abyssal darkness, and Normal head matches seam rows 1:1.
+			var n_sub := generated_surface_points.size()
+			var n_rows := HELL_SUBSOIL_ROW_DEPTHS.size()
+			var subsoil_pts := PackedVector2Array()
+			var subsoil_uv := PackedVector2Array()
+			var subsoil_colors := PackedColorArray()
+			for r in range(n_rows):
+				var target_depth: float = HELL_SUBSOIL_ROW_DEPTHS[r]
+				var max_frac: float = HELL_SUBSOIL_ROW_MAX_FRACS[r]
+				var row_col: Color = HELL_SUBSOIL_GRADIENT_COLORS[r]
+				var var_amp: float = HELL_SUBSOIL_STRATA_VAR[r] if is_hell else 0.0
+				for idx_c in range(n_sub):
+					var top_p: Vector2
+					if is_hell and hell_bot_pts.size() == n_sub:
+						top_p = hell_bot_pts[idx_c]
+					else:
+						var pt_s := generated_surface_points[idx_c]
+						var mix_t: float = clampf((seam_normal_mix[idx_c] - 0.5) * 2.0, 0.0, 1.0) if has_seam_blend else 1.0
+						top_p = Vector2(pt_s.x, pt_s.y + lerpf(HELL_EXIT_SEAM_DEPTH_PX, visual_surface_band_depth, mix_t))
+					var span_y := maxf(16.0, local_bottom_y - top_p.y)
+					var vy: float = local_bottom_y if r == n_rows - 1 else (top_p.y + minf(target_depth, span_y * max_frac))
+					var vx: float = top_p.x
+					var wx: float = position.x + vx
+					var wy: float = position.y + vy
+					var mod_val: float = 1.0 + (sin(wx * 0.011 + float(r) * 1.15) * 0.65 + cos(wx * 0.027) * 0.35) * var_amp
+					var col := Color(
+						clampf(row_col.r * mod_val, 0.0, 1.2),
+						clampf(row_col.g * mod_val, 0.0, 1.2),
+						clampf(row_col.b * mod_val, 0.0, 1.2),
+						1.0
+					)
+					if not is_hell and has_seam_blend:
+						var mix_t: float = clampf((seam_normal_mix[idx_c] - 0.5) * 2.0, 0.0, 1.0)
+						var depth_norm: float = clampf((vy - visual_surface_band_depth) / 1600.0, 0.0, 1.0)
+						var shade_norm: float = lerpf(1.0, 0.68, depth_norm)
+						var norm_col := Color(shade_norm, shade_norm, shade_norm, 1.0)
+						col = row_col.lerp(norm_col, mix_t)
+					subsoil_pts.append(Vector2(vx, vy))
+					subsoil_uv.append(Vector2(wx, wy))
+					subsoil_colors.append(col)
+			subsoil_polygon.polygon = subsoil_pts
+			subsoil_polygon.polygons = _build_strip_quad_tris(n_rows, n_sub)
+			subsoil_polygon.uv = subsoil_uv
+			subsoil_polygon.vertex_colors = subsoil_colors
+		else:
+			var subsoil_pts := PackedVector2Array()
+			for pt in generated_surface_points:
+				subsoil_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth))
+			if is_floating_platform:
+				for i in range(generated_surface_points.size() - 1, -1, -1):
+					var pt := generated_surface_points[i]
+					subsoil_pts.append(Vector2(pt.x, pt.y + platform_thickness))
 			else:
+				subsoil_pts.append(Vector2(last_pt.x, local_bottom_y))
+				subsoil_pts.append(Vector2(first_pt.x, local_bottom_y))
+			subsoil_polygon.polygons = []
+			subsoil_polygon.polygon = subsoil_pts
+
+			# Planar world-space UV mapping guarantees zero fan distortion, zero shearing,
+			# and 100% continuous earth texture across all hills, valleys and segment seams.
+			var subsoil_uv := PackedVector2Array()
+			var subsoil_colors := PackedColorArray()
+			for v in subsoil_pts:
+				var world_x: float = position.x + v.x
+				var world_y: float = position.y + v.y
 				subsoil_uv.append(Vector2(world_x, world_y))
 				var depth: float = clampf((v.y - visual_surface_band_depth) / 1600.0, 0.0, 1.0)
 				var shade: float = lerpf(1.0, 0.68, depth)
 				subsoil_colors.append(Color(shade, shade, shade, 1.0))
-		subsoil_polygon.uv = subsoil_uv
-		subsoil_polygon.vertex_colors = subsoil_colors
+			subsoil_polygon.uv = subsoil_uv
+			subsoil_polygon.vertex_colors = subsoil_colors
+
+		# Visual-only underground cross-fade overlay across Hell -> Normal seam
+		_seam_blend_subsoil = _get_or_create_seam_overlay("SeamBlendSubsoilOverlay", subsoil_polygon)
+		if has_seam_blend and not is_floating_platform and generated_surface_points.size() >= 2:
+			var n_s := generated_surface_points.size()
+			var n_r := HELL_SUBSOIL_ROW_DEPTHS.size()
+			var ov_sub_pts := PackedVector2Array()
+			var ov_sub_uv := PackedVector2Array()
+			var ov_sub_cols := PackedColorArray()
+			for r in range(n_r):
+				var target_d: float = HELL_SUBSOIL_ROW_DEPTHS[r]
+				var max_f: float = HELL_SUBSOIL_ROW_MAX_FRACS[r]
+				var row_shade: Color = HELL_SUBSOIL_GRADIENT_COLORS[r]
+				for idx_c in range(n_s):
+					var pt := generated_surface_points[idx_c]
+					var mix_n: float = seam_normal_mix[idx_c]
+					var ov_a: float = mix_n if is_hell else (1.0 - mix_n)
+					var top_y: float = hell_bot_pts[idx_c].y if (is_hell and hell_bot_pts.size() == n_s) else (pt.y + lerpf(HELL_EXIT_SEAM_DEPTH_PX, visual_surface_band_depth, clampf((mix_n - 0.5) * 2.0, 0.0, 1.0)))
+					var span_y := maxf(16.0, local_bottom_y - top_y)
+					var vy: float = local_bottom_y if r == n_r - 1 else (top_y + minf(target_d, span_y * max_f))
+					var wx: float = position.x + pt.x
+					var wy: float = position.y + vy
+					ov_sub_pts.append(Vector2(pt.x, vy))
+					ov_sub_uv.append(Vector2(wx, wy))
+					ov_sub_cols.append(Color(row_shade.r, row_shade.g, row_shade.b, ov_a))
+			_seam_blend_subsoil.texture = TEX_SOIL_SUBSURFACE if is_hell else TEX_HELL_SUBSOIL_DEFAULT
+			_seam_blend_subsoil.color = Color.WHITE
+			_seam_blend_subsoil.polygon = ov_sub_pts
+			_seam_blend_subsoil.polygons = _build_strip_quad_tris(n_r, n_s)
+			_seam_blend_subsoil.uv = ov_sub_uv
+			_seam_blend_subsoil.vertex_colors = ov_sub_cols
+			_seam_blend_subsoil.z_index = subsoil_polygon.z_index
+			_seam_blend_subsoil.visible = true
+		elif _seam_blend_subsoil:
+			_seam_blend_subsoil.visible = false
+			_seam_blend_subsoil.polygons = []
 
 	# Modular Pale Stone Bridge Facade with Rounded Arches (P0 Heaven Requirement)
 	var facade := _get_or_create_bridge_facade()
@@ -913,21 +1093,22 @@ func _apply_geometry() -> void:
 					torch_anim.z_index = -1
 					facade.add_child(torch_anim)
 
-			# Last pier cap at segment exit boundary
-			var last_y := get_surface_y_at(last_pt.x) + visual_surface_band_depth
-			var exit_cap := Line2D.new()
-			exit_cap.name = "PierCap_Exit"
-			exit_cap.points = PackedVector2Array([
-				Vector2(last_pt.x - 28.0, last_y),
-				Vector2(last_pt.x + 28.0, last_y)
-			])
-			exit_cap.width = 12.0
-			exit_cap.default_color = Color(0.92, 0.76, 0.28, 0.95) if is_heaven else Color(0.95, 0.40, 0.10, 0.95)
-			exit_cap.joint_mode = Line2D.LINE_JOINT_ROUND
-			exit_cap.begin_cap_mode = Line2D.LINE_CAP_BOX
-			exit_cap.end_cap_mode = Line2D.LINE_CAP_BOX
-			exit_cap.z_index = -1
-			facade.add_child(exit_cap)
+			# Last pier cap at segment exit boundary (omit on Hell->Normal blend seam)
+			if not (is_hell and has_seam_blend):
+				var last_y := get_surface_y_at(last_pt.x) + visual_surface_band_depth
+				var exit_cap := Line2D.new()
+				exit_cap.name = "PierCap_Exit"
+				exit_cap.points = PackedVector2Array([
+					Vector2(last_pt.x - 28.0, last_y),
+					Vector2(last_pt.x + 28.0, last_y)
+				])
+				exit_cap.width = 12.0
+				exit_cap.default_color = Color(0.92, 0.76, 0.28, 0.95) if is_heaven else Color(0.95, 0.40, 0.10, 0.95)
+				exit_cap.joint_mode = Line2D.LINE_JOINT_ROUND
+				exit_cap.begin_cap_mode = Line2D.LINE_CAP_BOX
+				exit_cap.end_cap_mode = Line2D.LINE_CAP_BOX
+				exit_cap.z_index = -1
+				facade.add_child(exit_cap)
 
 			# When Heaven viaduct ends cleanly onto Normal Land (600m + 1000*k), add a solid
 			# marble abutment pier down past ground level so no vertical dirt cliff edge is exposed.
@@ -1056,6 +1237,21 @@ const NORMAL_GRADIENT_COLORS: Array[Color] = [
 	Color(0.55, 0.37, 0.24, 1.0), # #8B5E3C — packed dirt
 	Color(0.35, 0.24, 0.16, 1.0), # #5A3D28 — shadow, blends toward soil
 ]
+
+const HELL_EXIT_BLEND_LEFT_PX: float = 360.0
+const HELL_EXIT_BLEND_RIGHT_PX: float = 420.0
+const HELL_EXIT_SEAM_DEPTH_PX: float = 59.0
+const HELL_SUBSOIL_ROW_DEPTHS: Array[float] = [0.0, 90.0, 220.0, 420.0, 750.0, 3500.0]
+const HELL_SUBSOIL_ROW_MAX_FRACS: Array[float] = [0.0, 0.12, 0.28, 0.50, 0.78, 1.0]
+const HELL_SUBSOIL_GRADIENT_COLORS: Array[Color] = [
+	Color(0.84, 0.60, 0.50, 1.0), # Warm ember-lit dark masonry under the crust
+	Color(0.49, 0.33, 0.31, 1.0), # Cooled charred volcanic brick
+	Color(0.22, 0.14, 0.15, 1.0), # Deep dark volcanic basalt strata
+	Color(0.08, 0.055, 0.06, 1.0), # Cavern shadow
+	Color(0.03, 0.02, 0.025, 1.0), # Near-black abyssal rock
+	Color(0.015, 0.01, 0.015, 1.0), # Deep abyssal floor
+]
+const HELL_SUBSOIL_STRATA_VAR: Array[float] = [0.05, 0.08, 0.09, 0.07, 0.04, 0.0]
 
 func _build_decorations() -> void:
 	if not decorations_root:
