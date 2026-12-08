@@ -41,9 +41,6 @@ func _setup_camera() -> void:
 
 func _on_vehicle_crashed() -> void:
 	super._on_vehicle_crashed()
-	# Vehicle was teleported upright onto the road: snap the render, no slide from the crash spot
-	if is_instance_valid(active_vehicle):
-		active_vehicle.reset_physics_interpolation()
 
 func _ready() -> void:
 	_setup_audio()
@@ -391,6 +388,16 @@ func _setup_ui() -> void:
 		elif hud.has_method("set_section_badge"):
 			hud.set_section_badge("")
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).keycode
+		if k == KEY_F6 and is_instance_valid(active_terrain) and active_terrain.has_method("debug_print_sections"):
+			active_terrain.debug_print_sections()
+			get_viewport().set_input_as_handled()
+		elif k == KEY_F7 and is_instance_valid(active_terrain) and active_terrain.has_method("toggle_debug_height_overlay"):
+			active_terrain.toggle_debug_height_overlay()
+			get_viewport().set_input_as_handled()
+
 func _process(delta: float) -> void:
 	super._process(delta)
 	if current_state == ModeState.PLAYING and active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan"]:
@@ -475,11 +482,11 @@ func _process(delta: float) -> void:
 # climb/bridge. A solid "skirt" in the image's own bottom colour extends below each image so lifting
 # the art can never open a sky-coloured gap above the land.
 
-## Screen-height fractions of solid art shown above the road (720px screen -> ~170px / ~95px)
-const BG_DIST_RISE_FRAC := 0.236
-const BG_MID_RISE_FRAC := 0.132
+## Screen-height fractions of solid art shown above the road (720px screen -> ~198px / ~112px)
+const BG_DIST_RISE_FRAC := 0.275
+const BG_MID_RISE_FRAC := 0.155
 ## How fast the road "horizon" follows terrain height changes (per second); filters speed bumps
-const BG_HORIZON_FOLLOW := 6.0
+const BG_HORIZON_FOLLOW := 9.5
 const BG_SKIRT_NAME := "BgSkirt"
 
 var _bg_horizon_world_y: float = INF
@@ -507,7 +514,7 @@ func _layout_background_to_road(delta: float) -> void:
 		_bg_horizon_world_y = lerpf(_bg_horizon_world_y, target_y, clampf(BG_HORIZON_FOLLOW * delta, 0.0, 1.0))
 	var center_x: float = (inv * (vp_rect.size * 0.5)).x
 	var road_screen_y: float = (cam_xf * Vector2(center_x, _bg_horizon_world_y)).y
-	road_screen_y = clampf(road_screen_y, screen_h * 0.35, screen_h * 0.95)
+	road_screen_y = clampf(road_screen_y, screen_h * 0.30, screen_h * 0.96)
 
 	_place_bg_sprite(parallax_plains_sprite, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
 	var mid_layer: Node = parallax_bg.get_node_or_null("MidgroundLayer")
@@ -552,7 +559,7 @@ func _ensure_bg_skirt(spr: Sprite2D, info: Dictionary) -> void:
 	# 1px overlap into the image bottom (drawn behind it) so there is never a hairline seam
 	skirt.polygon = PackedVector2Array([
 		Vector2(x0, bottom - 1.0), Vector2(x0 + w, bottom - 1.0),
-		Vector2(x0 + w, bottom + 1600.0), Vector2(x0, bottom + 1600.0)])
+		Vector2(x0 + w, bottom + 2400.0), Vector2(x0, bottom + 2400.0)])
 	skirt.color = info["bottom_color"]
 	skirt.visible = info["bottom_opaque"]
 

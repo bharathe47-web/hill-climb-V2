@@ -4,15 +4,15 @@ extends Camera2D
 ## FollowCamera: Smoothly tracks the vehicle with velocity-based lookahead and vertical damping.
 
 @export var target: Node2D
-@export var follow_offset: Vector2 = Vector2(180.0, -50.0)
-@export var lookahead_factor: float = 0.25
-@export var max_lookahead: float = 300.0
+@export var follow_offset: Vector2 = Vector2(195.0, -50.0)
+@export var lookahead_factor: float = 0.30
+@export var max_lookahead: float = 360.0
 @export var follow_smoothing_speed: float = 8.0
 
 ## Subtle speed-sensitive zoom: camera eases out slightly at high speed for a sense of velocity,
 ## and eases back in near a stop so close-quarters driving still reads clearly.
 @export var base_zoom: float = 1.2
-@export var max_zoom_out: float = 0.085
+@export var max_zoom_out: float = 0.16
 @export var zoom_speed_reference: float = 420.0
 @export var zoom_smoothing_speed: float = 2.4
 
@@ -307,7 +307,9 @@ func _physics_process(delta: float) -> void:
 	# Ease the lens out at speed (capped, smoothed) so acceleration reads as a sense of velocity
 	# rather than a jarring zoom snap; eases back in again when the vehicle slows or stops.
 	var speed_ratio: float = clampf(current_speed / zoom_speed_reference, 0.0, 1.0)
-	var target_zoom_scalar: float = (base_zoom + speed_ratio * max_zoom_out) * scenic_zoom_mult + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend + hell_melt_zoom_delta * _hell_melt_blend
+	# Speed zoom eases OUT (smaller zoom) at speed, floored at 0.85; transition offsets layer on top.
+	var speed_zoom_scalar: float = maxf(0.85, (base_zoom - speed_ratio * max_zoom_out) * scenic_zoom_mult)
+	var target_zoom_scalar: float = speed_zoom_scalar + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend + hell_melt_zoom_delta * _hell_melt_blend
 	var eff_zoom_speed: float = lerpf(zoom_smoothing_speed, 4.6, maxf(maxf(_heaven_ascent_blend, _hell_collapse_blend), _hell_melt_blend))
 	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, eff_zoom_speed * delta)
 
@@ -318,7 +320,7 @@ func _physics_process(delta: float) -> void:
 	if _nitro_punch_active > 0.0:
 		_nitro_punch_time += delta * 9.0
 		_nitro_punch_active = maxf(0.0, _nitro_punch_active - delta * 3.2)
-		punch_offset = sin(clampf(_nitro_punch_time, 0.0, PI)) * 0.045 * _nitro_punch_active
+		punch_offset = -sin(clampf(_nitro_punch_time, 0.0, PI)) * 0.045 * _nitro_punch_active
 	_last_nitro_punch_offset = punch_offset
 
 	var new_zoom_scalar: float = smoothed_zoom_scalar + punch_offset

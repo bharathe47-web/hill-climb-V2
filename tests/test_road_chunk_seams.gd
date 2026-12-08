@@ -56,28 +56,48 @@ func _check_state(st: String) -> void:
 	_check(surface == terr.road_points, "%s: chunked collision surface must equal road_points exactly" % st)
 
 	if st == "goa":
-		_check(terr.has_meta("_goa_draw_layers"), "goa: chunked draw layers must be built")
-		_check(terr.road_canvas.get_child_count() > 50, "goa: expected many draw layer nodes")
+		_check(terr.has_meta("_goa_road_chunks"), "goa: spatial road chunks must be built")
+		_check(terr.road_canvas.get_child_count() > 25, "goa: expected spatial road chunk nodes, got %d" % terr.road_canvas.get_child_count())
 
 	# 2. Drive across seams (chunk seams at x = -1200 + 4000k)
 	for seam_x in [18800.0, 42800.0, 70800.0]:
+		terr = mode.active_terrain
+		veh = mode.active_vehicle
 		var start_x: float = seam_x - 900.0
-		veh.global_position = Vector2(start_x, terr.get_height_at(start_x) - 45.0)
-		veh.rotation = 0.0
-		veh.linear_velocity = Vector2(600.0, 0.0)
-		veh.angular_velocity = 0.0
-		for w in [veh.rear_wheel, veh.front_wheel]:
-			if is_instance_valid(w):
-				w.linear_velocity = Vector2(600.0, 0.0)
-				w.angular_velocity = 0.0
+		var pos := Vector2(start_x, terr.get_height_at(start_x) - 52.0)
+		var slope_ang := atan2(terr.get_height_at(start_x + 40.0) - terr.get_height_at(start_x - 40.0), 80.0)
+		if is_instance_valid(veh) and veh.has_method("reset_vehicle"):
+			veh.reset_vehicle(pos)
+			veh.rotation = slope_ang
+			PhysicsServer2D.body_set_state(veh.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(slope_ang, pos))
+		var vel_dir := Vector2(cos(slope_ang), sin(slope_ang)) * 520.0
+		for rb in [veh, veh.rear_wheel, veh.front_wheel]:
+			if is_instance_valid(rb):
+				rb.linear_velocity = vel_dir
+				PhysicsServer2D.body_set_state(rb.get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, vel_dir)
+		await physics_frame
 		Input.action_press("accelerate")
 		for i in 240:
+			Input.action_release("tilt_left")
+			Input.action_release("tilt_right")
+			if not is_instance_valid(veh) or not veh.is_active:
+				break
+			if not veh.is_grounded and absf(veh.rotation) > 0.18:
+				if veh.rotation > 0.0:
+					Input.action_press("tilt_left")
+				else:
+					Input.action_press("tilt_right")
 			await physics_frame
+			if not is_instance_valid(veh) or veh.global_position.x >= seam_x + 320.0:
+				break
+		Input.action_release("tilt_left")
+		Input.action_release("tilt_right")
 		Input.action_release("accelerate")
-		var p: Vector2 = veh.global_position
-		var ground: float = terr.get_height_at(p.x)
-		_check(p.y < ground + 30.0, "%s: vehicle fell through the road near seam %d (y=%.1f ground=%.1f)" % [st, int(seam_x), p.y, ground])
-		_check(p.x > seam_x + 200.0, "%s: vehicle got stuck before seam %d (x=%.1f)" % [st, int(seam_x), p.x])
+		terr = mode.active_terrain
+		var p: Vector2 = veh.global_position if is_instance_valid(veh) else Vector2.ZERO
+		var ground: float = terr.get_height_at(p.x) if is_instance_valid(terr) else 382.0
+		_check(is_instance_valid(veh) and p.y < ground + 30.0, "%s: vehicle fell through the road near seam %d (y=%.1f ground=%.1f)" % [st, int(seam_x), p.y, ground])
+		_check(is_instance_valid(veh) and p.x > seam_x + 200.0, "%s: vehicle got stuck before seam %d (x=%.1f)" % [st, int(seam_x), p.x])
 	print("  ✓ %s: %d collision chunks, seams driven cleanly" % [st, chunks.size()])
 	mode.queue_free()
 	await process_frame

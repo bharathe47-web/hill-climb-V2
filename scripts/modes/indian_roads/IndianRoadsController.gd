@@ -62,6 +62,10 @@ var _start_vehicle_x: float = 0.0
 var _next_waypoint_index: int = 0
 var _cleared_waypoint_ids: Dictionary = {}
 var _rewarded_landmark_dists_m: Array[float] = []
+const FAIL_RESTART_DELAY_S: float = 0.85
+var _run_seq: int = 0
+var _is_restarting_run: bool = false
+var _out_of_fuel_stop_timer: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -90,6 +94,9 @@ var _pause_bridge: _IndianPauseBridge = null
 
 func open_state_selection() -> void:
 	get_tree().paused = false
+	_run_seq += 1
+	_is_restarting_run = false
+	_out_of_fuel_stop_timer = 0.0
 	current_state = ModeState.SELECTION
 	_clear_driving_world()
 
@@ -113,6 +120,9 @@ func _on_route_chosen_from_menu(route: RouteData) -> void:
 
 func start_route(route: RouteData) -> void:
 	get_tree().paused = false
+	_run_seq += 1
+	_is_restarting_run = false
+	_out_of_fuel_stop_timer = 0.0
 	active_route = route if route != null else RouteRegistry.get_tamil_nadu_route()
 	current_state = ModeState.PLAYING
 	session_distance_m = 0.0
@@ -244,9 +254,19 @@ func _process(delta: float) -> void:
 
 	session_time_s += delta
 
-	if is_instance_valid(active_vehicle):
+	if is_instance_valid(active_vehicle) and not _is_restarting_run:
 		var dx: float = active_vehicle.global_position.x - _start_vehicle_x
 		session_distance_m = clampf(dx * 0.01, 0.0, active_route.total_distance_m)
+
+		if active_vehicle.is_active and active_vehicle.current_fuel <= 0.0:
+			if active_vehicle.linear_velocity.length() < 18.0:
+				_out_of_fuel_stop_timer += delta
+				if _out_of_fuel_stop_timer >= 1.0:
+					_trigger_restart_from_start("OUT OF PETROL!", "Starting route again from 0 m...")
+			else:
+				_out_of_fuel_stop_timer = 0.0
+		else:
+			_out_of_fuel_stop_timer = 0.0
 
 		# Landmark Discovery Zone: detect approach within ±450px of major landmarks
 		var in_discovery_zone := false
@@ -431,29 +451,37 @@ func _show_victory_screen(next_unlocked: String = "") -> void:
 	)
 
 func _on_vehicle_crashed() -> void:
-	# Keep gameplay friendly: reset vehicle rotation, place safely on road, and restore driving
+	if is_instance_valid(follow_camera) and follow_camera.has_method("add_trauma"):
+		follow_camera.add_trauma(0.7)
+	_trigger_restart_from_start("CRASHED!", "Starting route again from 0 m...")
+
+func _trigger_restart_from_start(title: String, subtitle: String) -> void:
+	# When the player crashes or runs out of fuel, restart the route from 0 m rather than recovering in place.
+	if current_state != ModeState.PLAYING or _is_restarting_run:
+		return
+	_is_restarting_run = true
+	_out_of_fuel_stop_timer = 0.0
+	var expected_seq: int = _run_seq
+
+	if session_coins > 0 or session_distance_m >= 1.0:
+		SaveManager.record_run(session_distance_m, session_coins)
+
 	if is_instance_valid(active_vehicle):
-		var target_x: float = active_vehicle.global_position.x
-		var safe_y: float = (active_terrain.get_height_at(target_x) - 45.0) if is_instance_valid(active_terrain) else 335.0
-		var target_pos := Vector2(target_x, safe_y)
-		if active_vehicle.has_method("recover_vehicle"):
-			active_vehicle.recover_vehicle(target_pos)
-		elif active_vehicle.has_method("reset_vehicle"):
-			var saved_fuel: float = float(active_vehicle.current_fuel)
-			var saved_nitro: float = float(active_vehicle.current_nitro)
-			active_vehicle.reset_vehicle(target_pos)
-			active_vehicle.current_fuel = saved_fuel
-			active_vehicle.current_nitro = saved_nitro
-			active_vehicle.fuel_changed.emit(saved_fuel, active_vehicle.max_fuel)
-			active_vehicle.nitro_changed.emit(saved_nitro, active_vehicle.max_nitro)
-		else:
-			active_vehicle.global_position = target_pos
-			active_vehicle.rotation = 0.0
-			active_vehicle.linear_velocity = Vector2.ZERO
-			active_vehicle.angular_velocity = 0.0
-			active_vehicle.set_active(true)
-		if is_instance_valid(hud):
-			hud.show_announcement_toast("RECOVERED!", "Vehicle uprighted — continue driving!")
+		if active_vehicle.get("is_nitro_active") != null:
+			active_vehicle.is_nitro_active = false
+		if active_vehicle.has_method("set_active"):
+			active_vehicle.set_active(false)
+
+	if is_instance_valid(hud):
+		hud.show_announcement_toast(title, subtitle)
+
+	get_tree().create_timer(FAIL_RESTART_DELAY_S, false).timeout.connect(func():
+		if not is_inside_tree() or _run_seq != expected_seq:
+			return
+		if current_state != ModeState.PLAYING or active_route == null:
+			return
+		start_route(active_route)
+	)
 
 func _on_pause_requested() -> void:
 	if current_state != ModeState.PLAYING:
