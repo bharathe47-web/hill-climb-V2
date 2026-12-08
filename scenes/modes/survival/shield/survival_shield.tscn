@@ -1,0 +1,77 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modes/survival/shield/SurvivalShield.gd" id="1_script"]
+
+[node name="SurvivalShield" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="GroundEnergyRoot" type="Node2D" parent="."]
+visible = false
+z_as_relative = false
+
+[node name="GroundAuraGlow" type="Sprite2D" parent="GroundEnergyRoot"]
+
+[node name="GroundEnergyRing" type="Sprite2D" parent="GroundEnergyRoot"]
+
+[node name="GroundAuraAnimated" type="AnimatedSprite2D" parent="GroundEnergyRoot"]
+
+[node name="DomeRoot" type="Node2D" parent="."]
+visible = false
+z_index = 10
+z_as_relative = false
+
+[node name="OuterNeonGlow" type="Sprite2D" parent="DomeRoot"]
+z_index = 10
+z_as_relative = false
+
+[node name="OuterRimHalo" type="Sprite2D" parent="DomeRoot"]
+z_index = 10
+z_as_relative = false
+
+[node name="CrystalDome" type="Sprite2D" parent="DomeRoot"]
+z_index = 11
+z_as_relative = false
+
+[node name="BubbleGlass" type="Sprite2D" parent="DomeRoot"]
+z_index = 12
+z_as_relative = false
+
+[node name="RimPulseRing" type="Sprite2D" parent="DomeRoot"]
+z_index = 12
+z_as_relative = false
+
+[node name="ParticlesRoot" type="Node2D" parent="."]
+visible = false
+z_index = 13
+z_as_relative = false
+
+[node name="CrystalShardsParticles" type="CPUParticles2D" parent="ParticlesRoot"]
+emitting = false
+
+[node name="PinkCrystalShardsParticles" type="CPUParticles2D" parent="ParticlesRoot"]
+emitting = false
+
+[node name="StarSparklesParticles" type="CPUParticles2D" parent="ParticlesRoot"]
+emitting = false
+
+[node name="GlowDotsParticles" type="CPUParticles2D" parent="ParticlesRoot"]
+emitting = false
+
+[node name="ActivationBurstFX" type="AnimatedSprite2D" parent="."]
+visible = false
+z_index = 14
+z_as_relative = false
+
+[node name="ActivationFlash" type="Sprite2D" parent="."]
+visible = false
+z_index = 14
+z_as_relative = false
+
+[node name="ShieldActivateAudio" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
+
+[node name="ShieldImpactAudio" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
+
+[node name="ShieldDeactivateAudio" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"

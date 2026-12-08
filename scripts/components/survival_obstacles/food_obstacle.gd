@@ -49,6 +49,7 @@ var has_touched_ground: bool = false
 
 var _current_velocity: Vector2 = Vector2.ZERO
 var _has_hit: bool = false
+var _deflected: bool = false
 var _elapsed: float = 0.0
 var _initial_scale: Vector2 = Vector2.ONE
 var _bounces_left: int = 0
@@ -352,7 +353,7 @@ func _on_area_entered(area: Area2D) -> void:
 	_check_vehicle_collision(area)
 
 func _check_vehicle_collision(node: Node) -> void:
-	if _has_hit:
+	if _has_hit or _deflected:
 		return
 	if not can_damage_vehicle or has_touched_ground:
 		return
@@ -377,6 +378,13 @@ func _check_vehicle_collision(node: Node) -> void:
 		is_vehicle = true
 		
 	if is_vehicle:
+		# Shield deflection: bounce off the bubble, never damage or disappear.
+		var shield := get_tree().get_first_node_in_group("survival_shield")
+		if is_instance_valid(shield) and shield.has_method("is_protecting") and shield.is_protecting():
+			_deflect_from_vehicle(node)
+			if shield.has_method("absorb_impact"):
+				shield.absorb_impact(global_position)
+			return
 		_has_hit = true
 		obstacle_hit.emit(obstacle_id, global_position)
 		can_damage_vehicle = false
@@ -384,6 +392,19 @@ func _check_vehicle_collision(node: Node) -> void:
 		if is_instance_valid(ground_shadow):
 			ground_shadow.fade_and_free(0.15)
 		queue_free()
+
+## Pushes this obstacle away from the vehicle so it bounces/rolls onto the road.
+func _deflect_from_vehicle(node: Node) -> void:
+	_deflected = true
+	can_damage_vehicle = false
+	var dir := 1.0
+	if node is Node2D:
+		dir = signf(global_position.x - (node as Node2D).global_position.x)
+		if is_zero_approx(dir):
+			dir = 1.0
+	_current_velocity = Vector2(dir * randf_range(190.0, 320.0), -randf_range(300.0, 440.0))
+	_bounces_left = maxi(_bounces_left, 1)
+	_spawn_bounce_dust(Vector2(global_position.x, global_position.y + get_bottom_offset() * 0.5))
 
 ## Ground impact effects: Reusable cartoon landing dust animation and secondary layers
 func _spawn_ground_impact_visual(pos: Vector2) -> void:

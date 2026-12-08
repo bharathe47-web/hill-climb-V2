@@ -497,6 +497,8 @@ func _on_pause_requested() -> void:
 	if not is_instance_valid(pause_menu):
 		pause_menu = PauseMenuScene.instantiate()
 		ui_layer.add_child(pause_menu)
+		if pause_menu.has_method("apply_wooden_skin"):
+			pause_menu.apply_wooden_skin()
 		if pause_menu.has_method("bind_game_manager"):
 			_pause_bridge = _IndianPauseBridge.new(self)
 			pause_menu.add_child(_pause_bridge)
