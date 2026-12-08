@@ -59,7 +59,7 @@ func _on_run_finished(final_distance: float, coins: int = 0, reason: String = ""
 		"caught_by_lava":
 			title_label.text = "CAUGHT BY LAVA!"
 			title_label.modulate = Color(1.0, 0.36, 0.10)
-			reason_label.text = "Swallowed by the rising Hell lava wave"
+			reason_label.text = "Swallowed by the rising lava!"
 		_:
 			title_label.text = "RUN FINISHED"
 			title_label.modulate = Color(0.35, 0.75, 1.0)

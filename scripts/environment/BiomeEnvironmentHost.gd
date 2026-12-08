@@ -1097,6 +1097,12 @@ func _on_heaven_exit_break_entered(lip_world_pos: Vector2, _cycle_idx: int, drop
 		_sfx_player.stream = STREAM_LANDING_THUD
 		_sfx_player.volume_db = -3.0
 		_sfx_player.play()
+	if is_instance_valid(_heaven_golden_flash):
+		var tw_flash := create_tween()
+		tw_flash.set_ignore_time_scale(true)
+		tw_flash.tween_interval(0.055)
+		tw_flash.tween_property(_heaven_golden_flash, "color:a", 0.38, 0.04).set_trans(Tween.TRANS_EXPO)
+		tw_flash.tween_property(_heaven_golden_flash, "color:a", 0.0, 0.16).set_trans(Tween.TRANS_QUAD)
 	_start_ascent_wind()
 	biome_transition_started.emit(current_biome, WorldCycleSchedule.BiomeType.NORMAL_LAND, WorldCycleSchedule.WorldState.TRANSITION_HEAVEN_TO_NORMAL)
 
@@ -1759,8 +1765,16 @@ func _on_hell_exit_lava_started(_hazard: Node, _cycle_idx: int) -> void:
 
 func _on_hell_exit_lava_stopped(_hazard: Node, _cycle_idx: int) -> void:
 	_stop_lava_chase_warning()
-	if is_instance_valid(follow_camera) and follow_camera.has_method("end_lava_chase_rumble"):
-		follow_camera.end_lava_chase_rumble()
+	if is_instance_valid(follow_camera):
+		if follow_camera.has_method("trigger_lava_portal_stop_slam"):
+			follow_camera.trigger_lava_portal_stop_slam()
+		elif follow_camera.has_method("end_lava_chase_rumble"):
+			follow_camera.end_lava_chase_rumble()
+	if is_instance_valid(_sfx_player) and STREAM_LANDING_THUD and is_inside_tree():
+		_sfx_player.stream = STREAM_LANDING_THUD
+		_sfx_player.volume_db = -2.0
+		_sfx_player.play()
+	play_stinger(STREAM_HELL_RUMBLE, -7.0)
 
 func _on_lethal_lava_entered_cue(_hazard: Node, _veh: Node, _cycle_idx: int) -> void:
 	_stop_lava_chase_warning()

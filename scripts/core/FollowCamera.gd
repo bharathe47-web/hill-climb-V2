@@ -83,6 +83,7 @@ func trigger_heaven_road_break_shake() -> void:
 
 var _lava_chase_active: bool = false
 var _lava_chase_time: float = 0.0
+var _last_portal_slam_msec: int = -1000
 
 ## Sustained surging rumble while the Hell exit lava wave rises and chases the vehicle.
 func trigger_lava_chase_rumble() -> void:
@@ -94,6 +95,15 @@ func trigger_lava_chase_rumble() -> void:
 func end_lava_chase_rumble() -> void:
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+
+## Crisp one-shot thud when the Hell exit lava wave slams to a halt at the Return Portal mouth.
+func trigger_lava_portal_stop_slam() -> void:
+	end_lava_chase_rumble()
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_portal_slam_msec < 180:
+		return
+	_last_portal_slam_msec = now_ms
+	add_trauma(0.36)
 
 ## Tactile impact trauma on landing in catch basin or terrace (suppressed during controlled Hell fall/melt beat)
 func trigger_landing_thud() -> void:

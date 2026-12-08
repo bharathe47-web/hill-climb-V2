@@ -82,6 +82,21 @@ func _test_exit_break_two_cycles_and_reverse_guard() -> void:
 
 		_assert(brk != null and is_equal_approx(brk.global_position.x, exit_x),
 			"%s Cycle %d: HeavenExitBreak spawned at exact heaven_exit_x (%.0f)" % [vid, cyc, exit_x])
+		if brk:
+			var first_frag := brk.fragments_root.get_node_or_null("MarbleFragment_0") as Node2D
+			var first_poly := first_frag.get_child(0) as Polygon2D if first_frag and first_frag.get_child_count() > 0 else null
+			var uv_min_x := 99999.0
+			var uv_max_x := -99999.0
+			if first_poly:
+				for u in first_poly.uv:
+					uv_min_x = minf(uv_min_x, u.x)
+					uv_max_x = maxf(uv_max_x, u.x)
+			_assert(brk.FRAGMENT_COUNT == 5 and first_poly != null and first_poly.polygon.size() >= 6,
+				"%s Cycle %d: Debris uses 5 wide irregular jagged marble shards (verts=%d)" % [vid, cyc, first_poly.polygon.size() if first_poly else 0])
+			_assert((uv_max_x - uv_min_x) >= 120.0,
+				"%s Cycle %d: Marble shard UV window spans full pattern (%.1fpx)" % [vid, cyc, uv_max_x - uv_min_x])
+			_assert(brk.get_node_or_null("ImpactFlash") != null,
+				"%s Cycle %d: HeavenExitBreak has additive ImpactFlash strike node" % [vid, cyc])
 		_assert(guard != null and absf(guard.global_position.x - (exit_x + gen.HEAVEN_EXIT_BREAK_GAP)) < 2.0,
 			"%s Cycle %d: HeavenExitGuardian spawned at landing edge (%.0f)" % [vid, cyc, exit_x + gen.HEAVEN_EXIT_BREAK_GAP])
 		if brk == null or guard == null:
@@ -153,6 +168,7 @@ func _test_exit_break_two_cycles_and_reverse_guard() -> void:
 		])
 
 		_assert(not crashed, "%s Cycle %d: zero false crash during Heaven exit break & drop" % [vid, cyc])
+		_assert(absf(Engine.time_scale - 1.0) < 0.01, "%s Cycle %d: Engine.time_scale restored to 1.0 after strike hit-stop (%.2f)" % [vid, cyc, Engine.time_scale])
 		_assert(saw_approach and approach_unlocked, "%s Cycle %d: angel appeared ahead with input unlocked on approach" % [vid, cyc])
 		_assert(saw_strike and strike_locked, "%s Cycle %d: strike triggered cleanly & locked player input for fall" % [vid, cyc])
 		_assert(peak_break_trauma >= 0.42, "%s Cycle %d: camera fired distinct road-break shake (trauma=%.2f)" % [vid, cyc, peak_break_trauma])

@@ -10,10 +10,10 @@ signal wave_stopped_at_portal(hazard: HellExitLavaWave, cycle_idx: int)
 
 const TEX_MAGMA_GLOW: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.png")
 
-@export var advance_speed_px: float = 260.0
-@export var post_escape_surge_speed_px: float = 680.0
+@export var advance_speed_px: float = 185.0
+@export var post_escape_surge_speed_px: float = 720.0
 @export var portal_world_x: float = 100000.0
-@export var initial_swell_speed_px: float = 150.0
+@export var initial_swell_speed_px: float = 135.0
 @export var rise_duration_sec: float = 0.55
 @export var wave_crest_height: float = 210.0
 @export var stop_leading_x: float = 99925.0
@@ -25,9 +25,11 @@ var terrain_generator_ref: Node = null
 var _rise_elapsed: float = 0.0
 var _pulse_time: float = 0.0
 var _wave_crest_wall: Polygon2D = null
+var _wave_crust_ridge: Polygon2D = null
 var _wave_crest_sprite: Sprite2D = null
 var _wave_glow_sprite: Sprite2D = null
 var _surge_cinders: CPUParticles2D = null
+var _portal_stop_burst: CPUParticles2D = null
 
 func _ready() -> void:
 	super._ready()
@@ -41,7 +43,7 @@ func configure_chase_wave(
 	depth_px: float,
 	cycle_idx: int,
 	target_stop_leading_x: float,
-	speed_px: float = 260.0,
+	speed_px: float = 185.0,
 	terrain_gen: Node = null,
 	portal_x: float = 100000.0
 ) -> void:
@@ -94,36 +96,77 @@ func _setup_wave_front_visuals() -> void:
 		_collision_shape.shape = rect
 		_collision_shape.position = Vector2(0.0, (river_depth - wave_crest_height) * 0.5)
 
-	# Surging molten wall silhouette behind the leading front.
+	# Hide inherited flat rectangular strips so the full-depth jagged WaveCrestWall renders cleanly with zero internal seams.
+	if is_instance_valid(_basin_fill):
+		_basin_fill.visible = false
+	if is_instance_valid(_deep_lava_sprite):
+		_deep_lava_sprite.visible = false
+	if is_instance_valid(_foreground_lava_sprite):
+		_foreground_lava_sprite.visible = false
+
+	# Surging jagged molten wall silhouette spanning from high wave peaks down below the road surface.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77701 + cycle_index * 31
+	var wall_pts := PackedVector2Array()
+	var crest_pts := PackedVector2Array()
+	var crest_steps: int = 24
+	for s in range(crest_steps):
+		var t: float = float(s) / float(crest_steps - 1)
+		var px: float = lerpf(-half_w, half_w - 28.0, t)
+		var envelope: float = lerpf(0.58, 1.0, pow(t, 0.7))
+		var jag: float = rng.randf_range(-28.0, 32.0) + sin(t * 24.0) * 14.0
+		var py: float = -wave_crest_height * envelope + jag
+		wall_pts.append(Vector2(px, py))
+		crest_pts.append(Vector2(px, py - 8.0))
+	# Jagged curling leading wave face extending all the way down into the abyss
+	wall_pts.append(Vector2(half_w + 16.0, -wave_crest_height * 0.76))
+	wall_pts.append(Vector2(half_w - 10.0, -wave_crest_height * 0.50))
+	wall_pts.append(Vector2(half_w + 22.0, -wave_crest_height * 0.24))
+	wall_pts.append(Vector2(half_w - 12.0, 4.0))
+	wall_pts.append(Vector2(half_w + 10.0, 95.0))
+	wall_pts.append(Vector2(half_w - 20.0, 210.0))
+	wall_pts.append(Vector2(half_w - 60.0, river_depth))
+	wall_pts.append(Vector2(-half_w, river_depth))
+
+	var wall_uv := PackedVector2Array()
+	for pt in wall_pts:
+		wall_uv.append(Vector2(pt.x + half_w, pt.y + wave_crest_height))
+
 	_wave_crest_wall = get_node_or_null("WaveCrestWall") as Polygon2D
 	if not _wave_crest_wall:
 		_wave_crest_wall = Polygon2D.new()
 		_wave_crest_wall.name = "WaveCrestWall"
 		add_child(_wave_crest_wall)
-	_wave_crest_wall.z_index = 23
-	_wave_crest_wall.color = Color(0.86, 0.22, 0.04, 0.94)
-	_wave_crest_wall.polygon = PackedVector2Array([
-		Vector2(-half_w, -wave_crest_height * 0.65),
-		Vector2(half_w - 75.0, -wave_crest_height * 0.85),
-		Vector2(half_w - 18.0, -wave_crest_height),
-		Vector2(half_w, -wave_crest_height * 0.35),
-		Vector2(half_w, 30.0),
-		Vector2(-half_w, 30.0),
-	])
+	_wave_crest_wall.z_index = 24
+	_wave_crest_wall.texture = TEX_FOREGROUND_LAVA
+	_wave_crest_wall.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_wave_crest_wall.material = _lava_material
+	_wave_crest_wall.color = Color(1.0, 0.92, 0.85, 0.98)
+	_wave_crest_wall.polygon = wall_pts
+	_wave_crest_wall.uv = wall_uv
 
-	# Glowing shader wave crest along the elevated top edge.
+	# Bright incandescent magma crust highlights along the jagged top peaks & curling front lip
+	crest_pts.append(Vector2(half_w + 16.0, -wave_crest_height * 0.76))
+	crest_pts.append(Vector2(half_w - 10.0, -wave_crest_height * 0.50))
+	crest_pts.append(Vector2(half_w + 22.0, -wave_crest_height * 0.24))
+	for rev_idx in range(crest_pts.size() - 1, -1, -1):
+		var c_pt := crest_pts[rev_idx]
+		crest_pts.append(Vector2(c_pt.x - 10.0, c_pt.y + 30.0 + rng.randf_range(0.0, 14.0)))
+	_wave_crust_ridge = get_node_or_null("WaveCrustRidge") as Polygon2D
+	if not _wave_crust_ridge:
+		_wave_crust_ridge = Polygon2D.new()
+		_wave_crust_ridge.name = "WaveCrustRidge"
+		add_child(_wave_crust_ridge)
+	_wave_crust_ridge.z_index = 25
+	_wave_crust_ridge.color = Color(1.0, 0.64, 0.16, 0.88)
+	_wave_crust_ridge.polygon = crest_pts
+
 	_wave_crest_sprite = get_node_or_null("WaveCrestSurface") as Sprite2D
 	if not _wave_crest_sprite:
 		_wave_crest_sprite = Sprite2D.new()
 		_wave_crest_sprite.name = "WaveCrestSurface"
 		add_child(_wave_crest_sprite)
-	_wave_crest_sprite.texture = TEX_FOREGROUND_LAVA
-	_wave_crest_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	_wave_crest_sprite.region_enabled = true
-	_wave_crest_sprite.region_rect = Rect2(0.0, 0.0, river_width * 1.1, 148.0)
-	_wave_crest_sprite.position = Vector2(0.0, -wave_crest_height * 0.68)
-	_wave_crest_sprite.z_index = 25
-	_wave_crest_sprite.material = _lava_material
+	_wave_crest_sprite.visible = false
 
 	# Incandescent leading-edge magma halo so the approaching threat pops immediately.
 	_wave_glow_sprite = get_node_or_null("WaveLeadingGlow") as Sprite2D
@@ -168,6 +211,32 @@ func _setup_wave_front_visuals() -> void:
 	_surge_cinders.scale_amount_min = 0.03
 	_surge_cinders.scale_amount_max = 0.075
 	_surge_cinders.color = Color(1.0, 0.62, 0.16, 0.92)
+
+	# One-time explosive steam/magma impact burst when halting at the Return Portal mouth
+	_portal_stop_burst = get_node_or_null("PortalStopBurst") as CPUParticles2D
+	if not _portal_stop_burst:
+		_portal_stop_burst = CPUParticles2D.new()
+		_portal_stop_burst.name = "PortalStopBurst"
+		add_child(_portal_stop_burst)
+	_portal_stop_burst.z_index = 28
+	_portal_stop_burst.material = add_mat
+	_portal_stop_burst.texture = TEX_EMBER_ORB
+	_portal_stop_burst.position = Vector2(half_w - 16.0, -wave_crest_height * 0.45)
+	_portal_stop_burst.one_shot = true
+	_portal_stop_burst.explosiveness = 0.92
+	_portal_stop_burst.emitting = false
+	_portal_stop_burst.amount = 44
+	_portal_stop_burst.lifetime = 0.78
+	_portal_stop_burst.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_portal_stop_burst.emission_rect_extents = Vector2(28.0, wave_crest_height * 0.45)
+	_portal_stop_burst.direction = Vector2(-0.25, -1.0).normalized()
+	_portal_stop_burst.spread = 58.0
+	_portal_stop_burst.initial_velocity_min = 180.0
+	_portal_stop_burst.initial_velocity_max = 460.0
+	_portal_stop_burst.gravity = Vector2(0.0, 520.0)
+	_portal_stop_burst.scale_amount_min = 0.08
+	_portal_stop_burst.scale_amount_max = 0.22
+	_portal_stop_burst.color = Color(1.0, 0.72, 0.24, 0.96)
 
 func _sync_vertical_to_terrain() -> void:
 	if is_queued_for_deletion():
@@ -214,6 +283,7 @@ func _physics_process(delta: float) -> void:
 			if _lava_material:
 				_lava_material.set_shader_parameter("thermal_pulse_speed", 3.6)
 				_lava_material.set_shader_parameter("thermal_pulse_amount", 0.30)
+			_play_portal_stop_impact()
 			wave_stopped_at_portal.emit(self, cycle_index)
 
 	# Visual boiling bob on wave crest sprites while alive.
@@ -255,3 +325,24 @@ func _trigger_catch(veh: Node) -> void:
 	is_advancing = false
 	play_splash_burst(veh.global_position if veh is Node2D else global_position)
 	vehicle_entered_lava.emit(self, veh)
+
+func _play_portal_stop_impact() -> void:
+	if is_instance_valid(_portal_stop_burst):
+		_portal_stop_burst.restart()
+		_portal_stop_burst.emitting = true
+	if is_instance_valid(_splash_particles):
+		_splash_particles.global_position = Vector2(get_leading_edge_x() - 18.0, global_position.y - wave_crest_height * 0.35)
+		_splash_particles.restart()
+		_splash_particles.emitting = true
+	if is_instance_valid(_wave_glow_sprite):
+		var tw_g := create_tween()
+		tw_g.set_parallel(true)
+		tw_g.tween_property(_wave_glow_sprite, "scale", Vector2(2.3, 3.0), 0.08).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw_g.tween_property(_wave_glow_sprite, "modulate", Color(1.0, 0.85, 0.45, 1.0), 0.08)
+		tw_g.chain().set_parallel(true)
+		tw_g.tween_property(_wave_glow_sprite, "scale", Vector2(1.4, 2.2), 0.34).set_trans(Tween.TRANS_SINE)
+		tw_g.tween_property(_wave_glow_sprite, "modulate", Color(1.0, 0.48, 0.12, 0.65), 0.34)
+	if is_instance_valid(_wave_crest_wall):
+		var tw_w := create_tween()
+		tw_w.tween_property(_wave_crest_wall, "scale", Vector2(1.02, 1.12), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw_w.tween_property(_wave_crest_wall, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BOUNCE)

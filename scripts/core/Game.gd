@@ -292,8 +292,11 @@ func _on_hell_exit_lava_started(_hazard: Node, _cycle_idx: int) -> void:
 		follow_camera.trigger_lava_chase_rumble()
 
 func _on_hell_exit_lava_stopped(_hazard: Node, _cycle_idx: int) -> void:
-	if is_instance_valid(follow_camera) and follow_camera.has_method("end_lava_chase_rumble"):
-		follow_camera.end_lava_chase_rumble()
+	if is_instance_valid(follow_camera):
+		if follow_camera.has_method("trigger_lava_portal_stop_slam"):
+			follow_camera.trigger_lava_portal_stop_slam()
+		elif follow_camera.has_method("end_lava_chase_rumble"):
+			follow_camera.end_lava_chase_rumble()
 
 func _on_lethal_lava_entered(_hazard: Node, _veh: Node, _cycle_idx: int) -> void:
 	if is_instance_valid(follow_camera):
