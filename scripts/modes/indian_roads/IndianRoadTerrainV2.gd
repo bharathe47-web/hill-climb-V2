@@ -22,6 +22,7 @@ const KanyakumariGlassBridgeScript = preload("res://scripts/modes/indian_roads/K
 const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
 const GoaObstacleDirectorScript = preload("res://scripts/modes/indian_roads/GoaObstacleDirector.gd")
 const IndianRoadObstacleDirectorScript = preload("res://scripts/modes/indian_roads/IndianRoadObstacleDirector.gd")
+const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
 const CoinScene = preload("res://scenes/pickups/Coin.tscn")
 const FuelPickupScene = preload("res://scenes/pickups/FuelPickup.tscn")
 
@@ -39,12 +40,61 @@ const KER_BRIDGE_DECK_END_X := 73700.0
 @export var edge_line_color: Color = Color(0.95, 0.95, 0.98, 0.85) # Reflective white edge line
 
 var landmark_x_positions: Array[float] = []
+var _height_cache: PackedFloat32Array = PackedFloat32Array()
+var _height_cache_min_x: float = -1200.0
+var _height_cache_step: float = 20.0
+var _lip_flag_cache: PackedByteArray = PackedByteArray()
+var _terrain_potholes: Array[Dictionary] = []
+var _pothole_cluster_warnings: Array[Dictionary] = []
+var _reserved_pothole_spans: Array[Vector2] = []
+var _protected_spans_px: Array[Vector2] = []
+var _rhythm_sections: Array[Dictionary] = []
+var _calm_pads: Array[Dictionary] = []
+var _debug_overlay: Node2D = null
+var _debug_overlay_visible: bool = false
+var _route_seed_phase: float = 0.0
 
 func _ready() -> void:
 	road_surface_color = Color(0.18, 0.20, 0.23, 1.0)
 	shoulder_color = Color(0.65, 0.45, 0.30, 1.0)
 	stripe_color = Color(0.98, 0.85, 0.15, 1.0)
 	bottom_depth = 650.0
+
+func _clear_existing() -> void:
+	super._clear_existing()
+	_height_cache = PackedFloat32Array()
+	_lip_flag_cache = PackedByteArray()
+	_terrain_potholes.clear()
+	_pothole_cluster_warnings.clear()
+	_reserved_pothole_spans.clear()
+	_protected_spans_px.clear()
+	_rhythm_sections.clear()
+	_calm_pads.clear()
+	_route_seed_phase = 0.0
+	if is_instance_valid(_debug_overlay):
+		_debug_overlay.queue_free()
+		_debug_overlay = null
+	for k: String in [
+		"terrain_potholes", "terrain_pothole_warnings", "protected_spans_px",
+		"rhythm_sections", "rhythm_feature_spans", "calm_pads_px",
+		"_tn_scenery_slots", "_goa_scenery_slots", "_kerala_scenery_slots",
+		"_rj_scenery_slots", "_gujarat_scenery_slots", "_tg_scenery_slots",
+	]:
+		if has_meta(k):
+			remove_meta(k)
+
+func get_height_at(x: float) -> float:
+	if not _height_cache.is_empty():
+		var fidx := (x - _height_cache_min_x) / _height_cache_step
+		var max_i := _height_cache.size() - 1
+		if fidx <= 0.0:
+			return _height_cache[0]
+		if fidx >= float(max_i):
+			return _height_cache[max_i]
+		var i0 := int(floorf(fidx))
+		var t := fidx - float(i0)
+		return lerpf(_height_cache[i0], _height_cache[mini(i0 + 1, max_i)], t)
+	return _calculate_road_height(x)
 
 func _apply_state_theme(state_id: String) -> void:
 	match state_id:
@@ -106,42 +156,6 @@ func _plan_road_features() -> void:
 	var is_telangana := (state_id == "telangana")
 	var is_indian_state := state_id in ["tamil_nadu", "goa", "kerala", "rajasthan", "gujarat", "telangana"]
 
-	if is_indian_state:
-		landmark_x_positions.clear()
-		for lm_d in RoadsideLandmarkRegistry.get_landmarks_for_state(state_id):
-			landmark_x_positions.append(float(lm_d.get("distance_m", 0.0)) * 100.0)
-
-		var wp_xs: Array[float] = []
-		if active_route != null:
-			for wp in active_route.waypoints:
-				wp_xs.append(wp.distance_m * 100.0)
-
-		var obs_seed: int = IndianRoadObstacleDirectorScript.consume_run_seed()
-		var obs_layout: Array[Dictionary] = IndianRoadObstacleDirectorScript.generate_layout(
-			state_id, total_length_px, landmark_x_positions, wp_xs, obs_seed
-		)
-		set_meta("indian_obstacle_seed", obs_seed)
-		set_meta("indian_obstacle_layout", obs_layout)
-		if is_goa:
-			set_meta("goa_obstacle_seed", obs_seed)
-			set_meta("goa_obstacle_layout", obs_layout)
-
-		for obs in obs_layout:
-			var ox: float = float(obs["x"])
-			var otype: int = int(obs["type"])
-			if otype == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_SMALL:
-				speed_breaker_x_positions.append(ox)
-				speed_breaker_heights[int(round(ox))] = IndianRoadObstacleDirectorScript.SPEED_BREAKER_SMALL_HEIGHT
-			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_MEDIUM:
-				speed_breaker_x_positions.append(ox)
-				speed_breaker_heights[int(round(ox))] = IndianRoadObstacleDirectorScript.SPEED_BREAKER_MEDIUM_HEIGHT
-			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.POTHOLE_SMALL:
-				pothole_x_positions.append(ox)
-				pothole_depths[int(round(ox))] = IndianRoadObstacleDirectorScript.POTHOLE_SMALL_DEPTH
-			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.POTHOLE_MEDIUM:
-				pothole_x_positions.append(ox)
-				pothole_depths[int(round(ox))] = IndianRoadObstacleDirectorScript.POTHOLE_MEDIUM_DEPTH
-
 	# Road work / construction zones: ONLY place in safe open highway stretches far away from all landmarks/checkpoints
 	if is_tamil_nadu:
 		# Tamil Nadu safe open stretches: 360m (between Kovilpatti & Virudhunagar) and 820m (between Trichy & Perambalur)
@@ -163,20 +177,303 @@ func _plan_road_features() -> void:
 		if total_length_px > 130000.0:
 			hazard_zone_x_positions.append(115000.0)
 
+	if is_indian_state:
+		landmark_x_positions.clear()
+		for lm_d in RoadsideLandmarkRegistry.get_landmarks_for_state(state_id):
+			landmark_x_positions.append(float(lm_d.get("distance_m", 0.0)) * 100.0)
+
+		var wp_xs: Array[float] = []
+		if active_route != null:
+			for wp in active_route.waypoints:
+				wp_xs.append(wp.distance_m * 100.0)
+
+		var obs_seed: int = IndianRoadObstacleDirectorScript.consume_run_seed()
+		var has_profile := IndianRoadProfileDataScript.has_profile(state_id)
+		var feature_spans: Array[Vector2] = []
+		var obs_reserved: Array[Vector2] = []
+
+		if has_profile:
+			var profile := IndianRoadProfileDataScript.get_state_profile(state_id)
+			_protected_spans_px = _build_protected_spans(state_id, wp_xs)
+			var total_m := total_length_px * 0.01
+			var plan := IndianRoadProfileDataScript.generate_rhythm_plan(profile, total_m, _protected_spans_px, obs_seed)
+			_rhythm_sections = plan["sections"]
+			_terrain_potholes = plan["potholes"]
+			feature_spans = plan["feature_spans"]
+			var buf_px: float = float(profile.get("feature_obstacle_buffer_m", 5.5)) * 100.0
+			for fsp in feature_spans:
+				obs_reserved.append(Vector2(fsp.x - buf_px, fsp.y + buf_px))
+			for h_raw in _terrain_potholes:
+				var h: Dictionary = h_raw
+				obs_reserved.append(Vector2(float(h["x_start"]) - buf_px, float(h["x_end"]) + buf_px))
+			if state_id == "tamil_nadu" and active_route != null:
+				for wp_tn in active_route.waypoints:
+					if wp_tn.waypoint_type == WaypointData.WaypointType.CHECKPOINT:
+						var is_toll_tn: bool = wp_tn.get_meta("is_toll_plaza", false) if wp_tn.has_meta("is_toll_plaza") else ("toll" in wp_tn.title.to_lower() or "toll" in wp_tn.subtitle.to_lower())
+						var cp_x_tn := 108000.0 if is_toll_tn else maxf(wp_tn.distance_m * 100.0 - 2800.0, 500.0)
+						obs_reserved.append(Vector2(cp_x_tn - 1600.0, cp_x_tn + 1600.0))
+			set_meta("protected_spans_px", _protected_spans_px)
+			set_meta("rhythm_sections", _rhythm_sections)
+			set_meta("rhythm_feature_spans", feature_spans)
+			set_meta("terrain_potholes", _terrain_potholes)
+
+		var obs_layout: Array[Dictionary] = IndianRoadObstacleDirectorScript.generate_layout(
+			state_id,
+			total_length_px,
+			landmark_x_positions,
+			wp_xs,
+			obs_seed,
+			obs_reserved,
+			not has_profile
+		)
+		set_meta("indian_obstacle_seed", obs_seed)
+		set_meta("indian_obstacle_layout", obs_layout)
+		if is_goa:
+			set_meta("goa_obstacle_seed", obs_seed)
+			set_meta("goa_obstacle_layout", obs_layout)
+
+		if has_profile:
+			_plan_profile_warnings_and_pads(state_id, wp_xs, feature_spans, obs_layout)
+			set_meta("terrain_pothole_warnings", _pothole_cluster_warnings)
+			set_meta("calm_pads_px", _calm_pads)
+
+		for obs in obs_layout:
+			var ox: float = float(obs["x"])
+			var otype: int = int(obs["type"])
+			if otype == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_SMALL:
+				speed_breaker_x_positions.append(ox)
+				speed_breaker_heights[int(round(ox))] = IndianRoadObstacleDirectorScript.SPEED_BREAKER_SMALL_HEIGHT
+			elif otype == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_MEDIUM:
+				speed_breaker_x_positions.append(ox)
+				speed_breaker_heights[int(round(ox))] = IndianRoadObstacleDirectorScript.SPEED_BREAKER_MEDIUM_HEIGHT
+			elif not has_profile and otype == IndianRoadObstacleDirectorScript.ObstacleType.POTHOLE_SMALL:
+				pothole_x_positions.append(ox)
+				pothole_depths[int(round(ox))] = IndianRoadObstacleDirectorScript.POTHOLE_SMALL_DEPTH
+			elif not has_profile and otype == IndianRoadObstacleDirectorScript.ObstacleType.POTHOLE_MEDIUM:
+				pothole_x_positions.append(ox)
+				pothole_depths[int(round(ox))] = IndianRoadObstacleDirectorScript.POTHOLE_MEDIUM_DEPTH
+
+func _merge_spans(raw: Array[Vector2]) -> Array[Vector2]:
+	if raw.is_empty():
+		return []
+	var sorted: Array[Vector2] = raw.duplicate()
+	sorted.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var out: Array[Vector2] = [sorted[0]]
+	for i in range(1, sorted.size()):
+		var cur: Vector2 = sorted[i]
+		var prev: Vector2 = out[out.size() - 1]
+		if cur.x <= prev.y:
+			out[out.size() - 1] = Vector2(prev.x, maxf(prev.y, cur.y))
+		else:
+			out.append(cur)
+	return out
+
+func _build_protected_spans(state_id: String, wp_xs: Array[float]) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	spans.append(Vector2(-1200.0, 2000.0)) # Start flat protection (0-20m)
+	spans.append(Vector2(total_length_px - 8000.0, total_length_px + 1200.0)) # Final 80m REST & Finish arch
+	for bsp in IndianRoadObstacleDirectorScript.get_bridge_spans(state_id):
+		var v: Vector2 = bsp
+		spans.append(Vector2(v.x - 400.0, v.y + 400.0))
+	if state_id == "tamil_nadu":
+		spans.append(Vector2(1600.0, 9400.0)) # Kanyakumari Glass Bridge (25m-85m) + 9m ease-in/out
+	for lx in landmark_x_positions:
+		spans.append(Vector2(float(lx) - 1000.0, float(lx) + 1000.0)) # Keep features clear of landmark pads
+	for wx in wp_xs:
+		spans.append(Vector2(float(wx) - 1000.0, float(wx) + 1000.0))
+	if state_id == "tamil_nadu" and active_route != null:
+		for wp in active_route.waypoints:
+			if wp.waypoint_type == WaypointData.WaypointType.CHECKPOINT:
+				var is_toll: bool = wp.get_meta("is_toll_plaza", false) if wp.has_meta("is_toll_plaza") else ("toll" in wp.title.to_lower() or "toll" in wp.subtitle.to_lower())
+				var cp_x := 108000.0 if is_toll else maxf(wp.distance_m * 100.0 - 2800.0, 500.0)
+				spans.append(Vector2(cp_x - 1000.0, cp_x + 1000.0))
+	for hx in hazard_zone_x_positions:
+		spans.append(Vector2(float(hx) - 900.0, float(hx) + 900.0))
+	return _merge_spans(spans)
+
+func _plan_profile_warnings_and_pads(
+	state_id: String,
+	wp_xs: Array[float],
+	feature_spans: Array[Vector2],
+	obs_layout: Array[Dictionary]
+) -> void:
+	_pothole_cluster_warnings.clear()
+	_calm_pads.clear()
+
+	# 1. Advance pothole warning signs (25-40 m ahead of each pothole/washout section cluster)
+	var profile := IndianRoadProfileDataScript.get_state_profile(state_id)
+	var lead_rng: Vector2 = profile.get("pothole_warning_lead_m", Vector2(25.0, 40.0))
+	var lead_min := int(lead_rng.x * 100.0)
+	var lead_max := int(lead_rng.y * 100.0)
+	var bridge_spans := IndianRoadObstacleDirectorScript.get_bridge_spans(state_id)
+
+	var seen_sections: Dictionary = {}
+	for h_raw in _terrain_potholes:
+		var h: Dictionary = h_raw
+		var sec_idx := int(h.get("section_index", -1))
+		if seen_sections.has(sec_idx):
+			continue
+		seen_sections[sec_idx] = true
+		var hole_start := float(h.get("x_start", float(h["x"]) - 200.0))
+		var best_warn := -1.0
+		var best_score := 1e9
+		for lead_off in range(lead_min, lead_max + 1, 100):
+			var wx := hole_start - float(lead_off)
+			if wx < 1000.0 or wx > total_length_px - 2400.0:
+				continue
+			var blocked := false
+			for bsp in bridge_spans:
+				var bv: Vector2 = bsp
+				if wx >= bv.x and wx <= bv.y:
+					blocked = true
+					break
+			if blocked:
+				continue
+			for lx in landmark_x_positions:
+				if absf(wx - float(lx)) < 480.0:
+					blocked = true
+					break
+			if blocked:
+				continue
+			for wpx in wp_xs:
+				if absf(wx - float(wpx)) < 520.0:
+					blocked = true
+					break
+			if blocked:
+				continue
+			for fsp in feature_spans:
+				if wx >= fsp.x - 180.0 and wx <= fsp.y + 180.0:
+					blocked = true
+					break
+			if blocked:
+				continue
+			for obs in obs_layout:
+				if absf(wx - float(obs["x"])) < 360.0:
+					blocked = true
+					break
+			if blocked:
+				continue
+			var ideal := absf(float(lead_off) - 3200.0)
+			if ideal < best_score:
+				best_score = ideal
+				best_warn = wx
+		if best_warn > 0.0:
+			var cnt_in_sec := 0
+			for h2_raw in _terrain_potholes:
+				if int((h2_raw as Dictionary).get("section_index", -1)) == sec_idx:
+					cnt_in_sec += 1
+			_pothole_cluster_warnings.append({
+				"x": snappedf(best_warn, 1.0),
+				"warn_x": snappedf(best_warn, 1.0),
+				"lead_pothole_x": float(h["x"]),
+				"count": cnt_in_sec,
+				"zone_id": String(h.get("zone_id", "")),
+			})
+
+	# 2. Calm pads: landmarks (12-16 m), checkpoints (14 m), warning signs (3.2 m), wide props (3.8-5.0 m)
+	for lm_d in RoadsideLandmarkRegistry.get_landmarks_for_state(state_id):
+		if bool(lm_d.get("is_offshore", false)):
+			continue
+		var lx := float(lm_d.get("distance_m", 0.0)) * 100.0
+		_calm_pads.append({"x": lx, "flat_half": 320.0, "ease": 300.0}) # 12.4m total calm pad
+
+	if active_route != null:
+		for wp in active_route.waypoints:
+			if wp.waypoint_type == WaypointData.WaypointType.CHECKPOINT:
+				var is_toll: bool = wp.get_meta("is_toll_plaza", false) if wp.has_meta("is_toll_plaza") else ("toll" in wp.title.to_lower() or "toll" in wp.subtitle.to_lower())
+				var cp_x := 108000.0 if (state_id == "tamil_nadu" and is_toll) else (maxf(wp.distance_m * 100.0 - 2800.0, 500.0) if state_id == "tamil_nadu" else wp.distance_m * 100.0)
+				_calm_pads.append({"x": cp_x, "flat_half": 380.0, "ease": 320.0}) # 14.0m checkpoint/toll pad
+
+	for w in _pothole_cluster_warnings:
+		_calm_pads.append({"x": float(w["x"]), "flat_half": 120.0, "ease": 260.0})
+
+	for obs in obs_layout:
+		var otype_pad := int(obs.get("type", 0))
+		if otype_pad == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_SMALL or otype_pad == IndianRoadObstacleDirectorScript.ObstacleType.SPEED_BREAKER_MEDIUM or otype_pad == IndianRoadObstacleDirectorScript.ObstacleType.ROADWORK_BARRICADE:
+			_calm_pads.append({"x": float(obs["x"]), "flat_half": 140.0, "ease": 240.0})
+		if bool(obs.get("has_warning", false)):
+			var wx_obs := float(obs.get("warning_x", float(obs["x"]) - 4600.0))
+			_calm_pads.append({"x": wx_obs, "flat_half": 120.0, "ease": 260.0})
+
+	for hz_x in hazard_zone_x_positions:
+		_calm_pads.append({"x": float(hz_x), "flat_half": 240.0, "ease": 160.0})
+
+	var prop_pads: Array[Dictionary] = []
+	match state_id:
+		"tamil_nadu":
+			prop_pads = TamilNaduTerrainHelper.plan_scenery_slots(self, landmark_x_positions, _rhythm_sections, _pothole_cluster_warnings, obs_layout)
+		"goa":
+			prop_pads = GoaTerrainHelper.plan_scenery_slots(self, landmark_x_positions, _rhythm_sections, _pothole_cluster_warnings, obs_layout)
+		"kerala":
+			prop_pads = KeralaTerrainHelper.plan_scenery_slots(self, landmark_x_positions, _rhythm_sections, _pothole_cluster_warnings, obs_layout)
+		"rajasthan":
+			prop_pads = RajasthanTerrainHelper.plan_scenery_slots(self, landmark_x_positions, _rhythm_sections, _pothole_cluster_warnings, obs_layout)
+		"gujarat":
+			prop_pads = GujaratTerrainHelper.plan_scenery_slots(self, landmark_x_positions, _rhythm_sections, _pothole_cluster_warnings, obs_layout)
+		"telangana":
+			prop_pads = TelanganaTerrainHelper.plan_scenery_slots(self, landmark_x_positions, _rhythm_sections, _pothole_cluster_warnings, obs_layout)
+	_calm_pads.append_array(prop_pads)
+
+func _eval_calm_pad_damp(x: float) -> float:
+	var damp := 1.0
+	for p_raw in _calm_pads:
+		var p: Dictionary = p_raw
+		var d := absf(x - float(p["x"]))
+		var fh := float(p["flat_half"])
+		if d <= fh:
+			return 0.0
+		var ez := float(p["ease"])
+		if d < fh + ez:
+			var t := (d - fh) / maxf(1.0, ez)
+			var w := 0.5 * (1.0 - cos(PI * t))
+			damp = minf(damp, w)
+	return damp
+
 func _generate_highway_profile() -> void:
 	var state_id := active_route.state_id if active_route != null else ""
-	if state_id != "goa" and state_id != "kerala" and state_id != "rajasthan" and state_id != "telangana" and state_id != "tamil_nadu":
+	var has_profile := IndianRoadProfileDataScript.has_profile(state_id)
+	if not has_profile and state_id != "goa" and state_id != "kerala" and state_id != "rajasthan" and state_id != "telangana" and state_id != "tamil_nadu":
 		super._generate_highway_profile()
 		return
-	# Finer 40px sampling gives ultra-smooth wheel suspension response and bridge transitions
-	var step := 40.0
+
+	var step := 20.0 if has_profile else 40.0
 	var min_x := -1200.0
 	var max_x := total_length_px + 1200.0
 	var count := int((max_x - min_x) / step) + 4
+
+	if has_profile:
+		_height_cache_min_x = min_x
+		_height_cache_step = step
+		_height_cache.resize(count)
+		_lip_flag_cache.resize(count)
+		for i in range(count):
+			var px := min_x + float(i) * step
+			if px <= 0.0:
+				_height_cache[i] = base_y
+				_lip_flag_cache[i] = 0
+			else:
+				var eval_d := _eval_profiled_height_and_flag(state_id, px)
+				_height_cache[i] = float(eval_d["y"])
+				_lip_flag_cache[i] = 1 if bool(eval_d["is_lip"]) else 0
+		var profile := IndianRoadProfileDataScript.get_state_profile(state_id)
+		var max_norm_dy := tan(deg_to_rad(float(profile.get("max_slope_deg", 32.0)) - 0.3)) * step
+		var max_lip_dy := tan(deg_to_rad(float(profile.get("max_launch_slope_deg", 40.0)) - 0.3)) * step
+		for i in range(1, count):
+			var cap_dy := max_lip_dy if (_lip_flag_cache[i] == 1 or _lip_flag_cache[i - 1] == 1) else max_norm_dy
+			var d := _height_cache[i] - _height_cache[i - 1]
+			if absf(d) > cap_dy:
+				_height_cache[i] = _height_cache[i - 1] + signf(d) * cap_dy
+		for i in range(count - 2, -1, -1):
+			var cap_dy := max_lip_dy if (_lip_flag_cache[i] == 1 or _lip_flag_cache[i + 1] == 1) else max_norm_dy
+			var d := _height_cache[i] - _height_cache[i + 1]
+			if absf(d) > cap_dy:
+				_height_cache[i] = _height_cache[i + 1] + signf(d) * cap_dy
+
 	road_points.resize(count)
 	for i in range(count):
 		var x := min_x + float(i) * step
-		road_points[i] = Vector2(x, _calculate_road_height(x))
+		var y := _height_cache[i] if has_profile else _calculate_road_height(x)
+		road_points[i] = Vector2(x, y)
 	road_normals.resize(count)
 	for i in range(count):
 		var p_prev := road_points[maxi(0, i - 1)]
@@ -187,15 +484,20 @@ func _generate_highway_profile() -> void:
 func _calculate_road_height(x: float) -> float:
 	if active_route == null:
 		return super._calculate_road_height(x)
-	if active_route.state_id == "kerala":
+	var state_id := active_route.state_id
+	if IndianRoadProfileDataScript.has_profile(state_id):
+		if not _height_cache.is_empty():
+			return get_height_at(x)
+		return float(_eval_profiled_height_and_flag(state_id, x)["y"])
+	if state_id == "kerala":
 		return _calculate_kerala_road_height(x)
-	if active_route.state_id == "rajasthan":
+	if state_id == "rajasthan":
 		return _calculate_rajasthan_road_height(x)
-	if active_route.state_id == "telangana":
+	if state_id == "telangana":
 		return _calculate_telangana_road_height(x)
-	if active_route.state_id == "tamil_nadu":
+	if state_id == "tamil_nadu":
 		return _calculate_tamil_nadu_road_height(x)
-	if active_route.state_id != "goa":
+	if state_id != "goa":
 		return super._calculate_road_height(x)
 
 	if x <= 0.0:
@@ -395,62 +697,119 @@ func _calculate_telangana_road_height(x: float) -> float:
 
 	return _apply_road_surface_obstacles(x, h)
 
-func _calculate_tamil_nadu_road_height(x: float) -> float:
+func _eval_profiled_height_and_flag(state_id: String, x: float) -> Dictionary:
 	if x <= 0.0:
-		return base_y
+		return {"y": base_y, "is_lip": false}
 
-	# Smoothly blended regional elevation across Kanyakumari -> Tirunelveli -> Madurai -> Trichy -> Thanjavur -> Chennai
-	var dist_m := x * 0.01
-	var sec_amp := lerpf(0.50, 0.85, smoothstep(140.0, 185.0, dist_m))
-	sec_amp = lerpf(sec_amp, 0.72, smoothstep(405.0, 445.0, dist_m))
-	sec_amp = lerpf(sec_amp, 0.65, smoothstep(610.0, 650.0, dist_m))
-	sec_amp = lerpf(sec_amp, 0.48, smoothstep(770.0, 815.0, dist_m))
-	sec_amp = lerpf(sec_amp, 0.40, smoothstep(1000.0, 1045.0, dist_m))
+	var sec_res := IndianRoadProfileDataScript.eval_sections_at(_rhythm_sections, x)
+	var dy := float(sec_res["dy"])
+	var is_lip := bool(sec_res["is_lip"])
+	var in_feature := bool(sec_res["in_feature"])
 
-	var wave1 := sin(x * 0.0011) * (30.0 * sec_amp)
-	var wave2 := sin(x * 0.00048) * (20.0 * sec_amp)
-	var wave3 := cos(x * 0.0019) * (9.0 * sec_amp)
+	var start_blend := smoothstep(1800.0, 2700.0, x)
+	var finish_blend := 1.0 - smoothstep(total_length_px - 3600.0, total_length_px - 2200.0, x)
 
-	var start_blend := clampf(x / 2000.0, 0.0, 1.0)
-	start_blend = start_blend * start_blend * (3.0 - 2.0 * start_blend)
-
-	var flatten := 1.0
-	for wp in active_route.waypoints:
-		var dist_to_wp := absf(x - wp.distance_m * 100.0)
-		if dist_to_wp < 600.0:
-			var lf := clampf(dist_to_wp / 600.0, 0.0, 1.0)
-			lf = lf * lf * (3.0 - 2.0 * lf)
-			flatten = minf(flatten, lf)
-
-	for lx in landmark_x_positions:
-		var dist_to_lm := absf(x - lx)
-		if dist_to_lm < 520.0:
-			var lf := clampf(dist_to_lm / 520.0, 0.0, 1.0)
-			lf = lf * lf * (3.0 - 2.0 * lf)
-			flatten = minf(flatten, lf)
-
-	# Kanyakumari Glass Bridge (25m to 85m) with continuous ramp-in/ramp-out (zero vertical jumps)
 	var bridge_elev := 0.0
 	var bridge_flatten := 1.0
-	if x >= 2500.0 and x <= 8500.0:
-		if x < 3500.0:
-			bridge_elev = -75.0 * smoothstep(2500.0, 3500.0, x)
-		elif x <= 7500.0:
-			var u := (x - 3500.0) / 4000.0
-			bridge_elev = -75.0 - sin(u * PI) * 18.0
-		else:
-			bridge_elev = -75.0 * (1.0 - smoothstep(7500.0, 8500.0, x))
-		bridge_flatten = 0.0
-	elif x >= 1900.0 and x < 2500.0:
-		bridge_flatten = clampf((2500.0 - x) / 600.0, 0.0, 1.0)
-	elif x > 8500.0 and x <= 9100.0:
-		bridge_flatten = clampf((x - 8500.0) / 600.0, 0.0, 1.0)
+	if state_id == "tamil_nadu":
+		if x >= 2500.0 and x <= 8500.0:
+			if x < 3500.0:
+				bridge_elev = -75.0 * smoothstep(2500.0, 3500.0, x)
+			elif x <= 7500.0:
+				var u := (x - 3500.0) / 4000.0
+				bridge_elev = -75.0 - sin(u * PI) * 18.0
+			else:
+				bridge_elev = -75.0 * (1.0 - smoothstep(7500.0, 8500.0, x))
+			bridge_flatten = 0.0
+		elif x >= 1600.0 and x < 2500.0:
+			bridge_flatten = smoothstep(2500.0, 1600.0, x)
+		elif x > 8500.0 and x <= 9400.0:
+			bridge_flatten = smoothstep(8500.0, 9400.0, x)
+	elif state_id == "goa":
+		if x >= GOA_BRIDGE_START_X and x <= GOA_BRIDGE_END_X:
+			if x < GOA_BRIDGE_DECK_START_X:
+				bridge_elev = -28.0 * smoothstep(GOA_BRIDGE_START_X, GOA_BRIDGE_DECK_START_X, x)
+			elif x <= GOA_BRIDGE_DECK_END_X:
+				var u_goa := (x - GOA_BRIDGE_DECK_START_X) / (GOA_BRIDGE_DECK_END_X - GOA_BRIDGE_DECK_START_X)
+				bridge_elev = -28.0 - sin(u_goa * PI) * 14.0
+			else:
+				bridge_elev = -28.0 * (1.0 - smoothstep(GOA_BRIDGE_DECK_END_X, GOA_BRIDGE_END_X, x))
+			bridge_flatten = 0.0
+		elif x >= GOA_BRIDGE_START_X - 900.0 and x < GOA_BRIDGE_START_X:
+			bridge_flatten = smoothstep(GOA_BRIDGE_START_X, GOA_BRIDGE_START_X - 900.0, x)
+		elif x > GOA_BRIDGE_END_X and x <= GOA_BRIDGE_END_X + 900.0:
+			bridge_flatten = smoothstep(GOA_BRIDGE_END_X, GOA_BRIDGE_END_X + 900.0, x)
+	elif state_id == "kerala":
+		if x >= KER_BRIDGE_START_X and x <= KER_BRIDGE_END_X:
+			if x < KER_BRIDGE_DECK_START_X:
+				bridge_elev = -34.0 * smoothstep(KER_BRIDGE_START_X, KER_BRIDGE_DECK_START_X, x)
+			elif x <= KER_BRIDGE_DECK_END_X:
+				var u_ker := (x - KER_BRIDGE_DECK_START_X) / (KER_BRIDGE_DECK_END_X - KER_BRIDGE_DECK_START_X)
+				bridge_elev = -34.0 - sin(u_ker * PI) * 16.0
+			else:
+				bridge_elev = -34.0 * (1.0 - smoothstep(KER_BRIDGE_DECK_END_X, KER_BRIDGE_END_X, x))
+			bridge_flatten = 0.0
+		elif x >= KER_BRIDGE_START_X - 900.0 and x < KER_BRIDGE_START_X:
+			bridge_flatten = smoothstep(KER_BRIDGE_START_X, KER_BRIDGE_START_X - 900.0, x)
+		elif x > KER_BRIDGE_END_X and x <= KER_BRIDGE_END_X + 900.0:
+			bridge_flatten = smoothstep(KER_BRIDGE_END_X, KER_BRIDGE_END_X + 900.0, x)
+	elif state_id == "telangana":
+		# Preserve subtle steady climb approaching Golconda Citadel
+		bridge_elev = -36.0 * smoothstep(685.0, 970.0, x * 0.01)
 
-	var h := base_y + (wave1 + wave2 + wave3) * flatten * start_blend * bridge_flatten + bridge_elev
+	var pad_damp := 1.0 if in_feature else _eval_calm_pad_damp(x)
+	var h := base_y + bridge_elev + dy * pad_damp * start_blend * finish_blend * bridge_flatten
+	return {"y": _apply_road_surface_obstacles(x, h), "is_lip": is_lip}
 
-	return _apply_road_surface_obstacles(x, h)
+func _calculate_tamil_nadu_road_height(x: float) -> float:
+	if not _height_cache.is_empty():
+		return get_height_at(x)
+	return float(_eval_profiled_height_and_flag("tamil_nadu", x)["y"])
 
-## PERF: number of road points per collision chunk (40px step -> ~4000px per chunk).
+func debug_print_sections() -> void:
+	print("\n=== INDIAN ROADS RHYTHM SECTIONS (%s) ===" % (active_route.state_id if active_route != null else "unknown"))
+	for s_raw in _rhythm_sections:
+		var s: Dictionary = s_raw
+		print("  [%02d] %.1f-%.1f m | zone=%-23s | feat=%-15s %s | roll_lam=%.1fm amp=%.0fpx" % [
+			int(s["index"]),
+			float(s["min_m"]),
+			float(s["max_m"]),
+			String(s["zone_id"]),
+			String(s["feature_name"]),
+			str(s["feature_m"]),
+			float(s.get("roller_lambda_m", 0.0)),
+			float(s.get("roller_amp_px", 0.0)),
+		])
+
+func toggle_debug_height_overlay() -> void:
+	_debug_overlay_visible = not _debug_overlay_visible
+	if _debug_overlay_visible:
+		if not is_instance_valid(_debug_overlay):
+			_debug_overlay = Node2D.new()
+			_debug_overlay.name = "DebugHeightOverlay"
+			_debug_overlay.z_index = 40
+			_debug_overlay.draw.connect(_draw_debug_height_overlay)
+			add_child(_debug_overlay)
+		_debug_overlay.visible = true
+		_debug_overlay.queue_redraw()
+	elif is_instance_valid(_debug_overlay):
+		_debug_overlay.visible = false
+
+func _draw_debug_height_overlay() -> void:
+	if not is_instance_valid(_debug_overlay) or road_points.size() < 2:
+		return
+	_debug_overlay.draw_polyline(road_points, Color(0.1, 0.95, 1.0, 0.9), 3.0, true)
+	for h_raw in _terrain_potholes:
+		var h: Dictionary = h_raw
+		var hx := float(h["x"])
+		_debug_overlay.draw_circle(Vector2(hx, get_height_at(hx)), 8.0, Color(1.0, 0.35, 0.1, 0.95))
+	for p_raw in _calm_pads:
+		var p: Dictionary = p_raw
+		var px := float(p["x"])
+		var py := get_height_at(px)
+		_debug_overlay.draw_line(Vector2(px - float(p["flat_half"]), py - 12.0), Vector2(px + float(p["flat_half"]), py - 12.0), Color(0.2, 1.0, 0.35, 0.85), 3.0)
+
+## PERF: number of road points per collision chunk (~4000px per chunk).
 const COLLISION_CHUNK_POINTS := 100
 
 func _build_collision() -> void:
@@ -473,10 +832,12 @@ func _build_collision() -> void:
 	var n := road_points.size()
 	if n < 2:
 		return
+	var step_px := maxf(10.0, road_points[1].x - road_points[0].x)
+	var chunk_pts := maxi(50, int(roundf(4000.0 / step_px)))
 	var i0 := 0
 	var chunk_idx := 0
 	while i0 < n - 1:
-		var i1 := mini(i0 + COLLISION_CHUNK_POINTS, n - 1)
+		var i1 := mini(i0 + chunk_pts, n - 1)
 		var poly := road_points.slice(i0, i1 + 1)
 		poly.append(Vector2(road_points[i1].x, bottom))
 		poly.append(Vector2(road_points[i0].x, bottom))
@@ -503,7 +864,7 @@ func _spawn_waypoints() -> void:
 
 	for wp in active_route.waypoints:
 		var wp_x := wp.distance_m * 100.0
-		var wp_y := _calculate_road_height(wp_x)
+		var wp_y := get_height_at(wp_x)
 		var spawn_pos := Vector2(wp_x, wp_y)
 
 		match wp.waypoint_type:
@@ -526,7 +887,7 @@ func _spawn_waypoints() -> void:
 						# Paranur Highway Toll Plaza at 1080m (before Mahabalipuram Shore Temple at 1135m)
 						cp_x = 108000.0
 
-				var cp_y := _calculate_road_height(cp_x)
+				var cp_y := get_height_at(cp_x)
 				cp.global_position = Vector2(cp_x, cp_y)
 				cp.checkpoint_cleared.connect(func(id, w): checkpoint_cleared.emit(id, w))
 				waypoints_container.add_child(cp)
@@ -665,7 +1026,7 @@ func _spawn_roadside_props() -> void:
 		if lm_x <= 400.0 or (not is_dest_lm and lm_x >= total_length_px - 400.0) or lm_x > total_length_px:
 			continue
 
-		var lm_y := _calculate_road_height(lm_x)
+		var lm_y := get_height_at(lm_x)
 		var lm: Node2D = RoadsideLandmarkScene.instantiate()
 		if lm:
 			lm.landmark_id = lm_data.get("id", "")
@@ -787,9 +1148,9 @@ func _spawn_roadside_props() -> void:
 				for cone_off: float in [-1800.0, -900.0, 900.0, 1800.0]:
 					var cx: float = hz_x + cone_off
 					if is_clear.call(cx, 300.0):
-						_add_roadside_sprite(tex_cone, 32.0, cx, _calculate_road_height(cx), -1)
+						_add_roadside_sprite(tex_cone, 32.0, cx, get_height_at(cx), -1)
 			if tex_barricade:
-				_add_roadside_sprite(tex_barricade, 55.0, hz_x, _calculate_road_height(hz_x), -1)
+				_add_roadside_sprite(tex_barricade, 55.0, hz_x, get_height_at(hz_x), -1)
 
 	# 4. Load State-Specific Asset Palettes for Supporting Scenery
 	var buildings: Array[Texture2D] = _load_textures_in_folder("res://assets/indian_locations/%s/buildings/" % state_id)
@@ -817,7 +1178,7 @@ func _spawn_roadside_props() -> void:
 	# Landmark proximity clears heavy clumping so monuments stand out grandly
 	while current_x < total_length_px - 800.0:
 		var norm_pos: float = current_x / total_length_px
-		var y := _calculate_road_height(current_x)
+		var y := get_height_at(current_x)
 
 		# Ensure clear visual breathing room around all famous landmarks and checkpoint arches
 		var is_near_landmark := false
@@ -912,7 +1273,7 @@ func _spawn_roadside_props() -> void:
 			# Small shrub accent
 			if rng.randf() < 0.40 and not active_vegetation.is_empty():
 				var shrub_tex: Texture2D = active_vegetation[rng.randi() % active_vegetation.size()]
-				_add_roadside_sprite(shrub_tex, 85.0, current_x + 95.0, _calculate_road_height(current_x + 95.0), -2)
+				_add_roadside_sprite(shrub_tex, 85.0, current_x + 95.0, get_height_at(current_x + 95.0), -2)
 
 			current_x += rng.randf_range(800.0, 1150.0)
 
@@ -934,7 +1295,7 @@ func _spawn_roadside_props() -> void:
 				var comp_tex: Texture2D = active_vegetation[comp_idx]
 				var comp_x: float = current_x + rng.randf_range(95.0, 150.0)
 				var comp_h: float = tree_height * rng.randf_range(0.78, 0.96)
-				_add_roadside_sprite(comp_tex, comp_h, comp_x, _calculate_road_height(comp_x), -2)
+				_add_roadside_sprite(comp_tex, comp_h, comp_x, get_height_at(comp_x), -2)
 				current_x += rng.randf_range(1100.0, 1550.0) # Reveal scenic distant horizon
 			else:
 				current_x += rng.randf_range(800.0, 1250.0)
@@ -960,7 +1321,7 @@ func _spawn_roadside_props() -> void:
 			current_x += rng.randf_range(650.0, 1000.0)
 
 		# Add guardrail on steep slope variations (Z-index -1)
-		if absf(_calculate_road_height(current_x + 60.0) - y) > 2.5 and tex_guardrail:
+		if absf(get_height_at(current_x + 60.0) - y) > 2.5 and tex_guardrail:
 			_add_roadside_sprite(tex_guardrail, 36.0, current_x, y, -1)
 
 	# 5. Populate structured coins and fuel canister pickups
@@ -1005,7 +1366,7 @@ func _populate_pickups_and_coins(total_len: float, state_id: String, rng: Random
 		# Check if time to spawn fuel
 		if pickup_x >= next_fuel_x:
 			var fuel_inst: Area2D = FuelPickupScene.instantiate()
-			var fy := _calculate_road_height(pickup_x) - 24.0
+			var fy := get_height_at(pickup_x) - 24.0
 			fuel_inst.position = Vector2(pickup_x, fy)
 			if fuel_inst.has_signal("collected"):
 				fuel_inst.collected.connect(func(amt): fuel_collected.emit(amt))
@@ -1021,7 +1382,7 @@ func _populate_pickups_and_coins(total_len: float, state_id: String, rng: Random
 
 		for ci in range(coin_count):
 			var cx := pickup_x + ci * spacing
-			var cy := _calculate_road_height(cx) - 26.0
+			var cy := get_height_at(cx) - 26.0
 			if pattern_type == 1:
 				# Gentle parabolic arch
 				var norm: float = float(ci) / float(coin_count - 1)
@@ -1219,7 +1580,7 @@ func _draw() -> void:
 
 	# 6. Asphalt potholes (recessed depression with cracked edge)
 	for pt_x in pothole_x_positions:
-		var py := _calculate_road_height(pt_x)
+		var py := get_height_at(pt_x)
 		draw_circle(Vector2(pt_x, py + 8.0), 14.0, road_surface_color.darkened(0.55))
 		draw_arc(Vector2(pt_x, py + 8.0), 14.0, 0.0, TAU, 12, road_surface_color.lightened(0.25), 1.5)
 
@@ -1227,7 +1588,7 @@ func _draw() -> void:
 	for sb_x in speed_breaker_x_positions:
 		for offset: float in [-18.0, -9.0, 0.0, 9.0, 18.0]:
 			var px: float = sb_x + offset
-			var py := _calculate_road_height(px)
+			var py := get_height_at(px)
 			draw_line(Vector2(px, py), Vector2(px, py + 20.0), Color(1.0, 0.88, 0.2, 0.95), 3.0)
 
 	# 8. Yellow dashed highway center line

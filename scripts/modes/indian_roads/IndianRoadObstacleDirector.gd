@@ -71,12 +71,17 @@ static func _is_safe_x(
 	landmark_xs: Array,
 	waypoint_xs: Array,
 	placed_xs: Array,
-	min_gap_px: float
+	min_gap_px: float,
+	reserved_spans: Array = []
 ) -> bool:
 	if x < 10500.0 or x > total_length_px - 9000.0:
 		return false
 	if _in_bridge_span(x, bridge_spans):
 		return false
+	for sp in reserved_spans:
+		var v: Vector2 = sp
+		if x >= v.x and x <= v.y:
+			return false
 	for lm_x in landmark_xs:
 		if absf(x - float(lm_x)) < 1200.0:
 			return false
@@ -353,7 +358,9 @@ static func generate_layout(
 	total_length_px: float,
 	landmark_xs: Array,
 	waypoint_xs: Array,
-	run_seed: int
+	run_seed: int,
+	reserved_spans: Array = [],
+	allow_decal_potholes: bool = true
 ) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(run_seed) + hash(state_id)
@@ -385,12 +392,23 @@ static func generate_layout(
 			step_min = 4500.0
 			step_max = 6800.0
 
-		if _is_safe_x(cursor_x, total_length_px, bridge_spans, landmark_xs, waypoint_xs, placed_xs, min_gap):
+		if not _is_safe_x(cursor_x, total_length_px, bridge_spans, landmark_xs, waypoint_xs, placed_xs, min_gap, reserved_spans):
+			if not reserved_spans.is_empty():
+				cursor_x += 650.0
+				continue
+			cursor_x += rng.randf_range(step_min, step_max)
+			continue
+
+		if true:
 			var table: Array = _get_state_weights(state_id, tier, cursor_x * 0.01)
 			var obs_type: int = _pick_weighted(rng, table)
+			if not allow_decal_potholes and (obs_type == ObstacleType.POTHOLE_SMALL or obs_type == ObstacleType.POTHOLE_MEDIUM):
+				obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.MEDIUM_ROCK
 			# Avoid repeating identical non-speed-breaker obstacle twice in a row
 			if obs_type == last_type and rng.randf() < 0.7:
 				obs_type = _pick_weighted(rng, table)
+				if not allow_decal_potholes and (obs_type == ObstacleType.POTHOLE_SMALL or obs_type == ObstacleType.POTHOLE_MEDIUM):
+					obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.MEDIUM_ROCK
 			if sb_count == 0 and progress >= 0.42:
 				obs_type = ObstacleType.SPEED_BREAKER_MEDIUM if tier >= 1 else ObstacleType.SPEED_BREAKER_SMALL
 			if obs_type == ObstacleType.SPEED_BREAKER_SMALL or obs_type == ObstacleType.SPEED_BREAKER_MEDIUM:
@@ -508,7 +526,7 @@ static func spawn_obstacles(terrain: Node2D, state_id: String, layout: Array) ->
 
 		var parent_node: Node2D = _resolve_parent_container(terrain, state_id, obs_x)
 		var ground_y: float = terrain.get_terrain_y_at(obs_x) if has_terrain_y else (terrain.get_height_at(obs_x) if has_rj_height_y else 0.0)
-		var slope_ang: float = clampf(terrain.get_slope_angle_at(obs_x) if has_slope else (((terrain.get_height_at(obs_x + 20.0) - terrain.get_height_at(obs_x - 20.0)) / 40.0) if has_rj_height_y else 0.0), -0.35, 0.35)
+		var slope_ang: float = clampf(terrain.get_slope_angle_at(obs_x) if has_slope else (((terrain.get_height_at(obs_x + 20.0) - terrain.get_height_at(obs_x - 20.0)) / 40.0) if has_rj_height_y else 0.0), -0.62, 0.62)
 
 		match obs_type:
 			ObstacleType.SPEED_BREAKER_SMALL, ObstacleType.SPEED_BREAKER_MEDIUM:
