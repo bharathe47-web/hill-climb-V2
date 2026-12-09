@@ -26,6 +26,9 @@ extends Camera2D
 @export var hell_melt_horizontal_offset: float = 48.0
 @export var hell_melt_vertical_offset: float = -12.0
 
+@export_group("Lava Chase Framing")
+@export var lava_chase_horizontal_offset: float = -150.0
+
 var trauma: float = 0.0
 var _trauma_time: float = 0.0
 var target_vertical_offset: float = -50.0
@@ -83,18 +86,21 @@ func trigger_heaven_road_break_shake() -> void:
 
 var _lava_chase_active: bool = false
 var _lava_chase_time: float = 0.0
+var _lava_chase_offset_blend: float = 0.0
 var _last_portal_slam_msec: int = -1000
 
 ## Sustained surging rumble while the Hell exit lava wave rises and chases the vehicle.
 func trigger_lava_chase_rumble() -> void:
 	_lava_chase_active = true
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 	add_trauma(0.32)
 
 ## Ends the sustained Hell exit lava chase rumble once safely across the portal, caught, or reset.
 func end_lava_chase_rumble() -> void:
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 
 ## Crisp one-shot thud when the Hell exit lava wave slams to a halt at the Return Portal mouth.
 func trigger_lava_portal_stop_slam() -> void:
@@ -169,6 +175,7 @@ func end_hell_melt_focus() -> void:
 	_hell_melt_shimmer_time = 0.0
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 	follow_offset.x = _base_follow_offset_x
 
 ## Clears urgent collapse & melt camera framing inside the 2.0s black-screen reveal
@@ -263,6 +270,7 @@ func reset_camera() -> void:
 	_hell_melt_shimmer_time = 0.0
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 	follow_offset.x = _base_follow_offset_x
 	rotation = 0.0
 	zoom = Vector2(base_zoom, base_zoom)
@@ -282,8 +290,10 @@ func _physics_process(delta: float) -> void:
 	_heaven_ascent_blend = lerpf(_heaven_ascent_blend, 1.0 if _heaven_ascent_active else 0.0, clampf(delta * ascent_rate, 0.0, 1.0))
 	_hell_collapse_blend = lerpf(_hell_collapse_blend, 1.0 if _hell_collapse_active else 0.0, clampf(delta * 4.2, 0.0, 1.0))
 	_hell_melt_blend = lerpf(_hell_melt_blend, 1.0 if _hell_melt_active else 0.0, clampf(delta * 3.8, 0.0, 1.0))
+	_lava_chase_offset_blend = lerpf(_lava_chase_offset_blend, 1.0 if _lava_chase_active else 0.0, clampf(delta * 3.8, 0.0, 1.0))
 
 	follow_offset.x = lerpf(_base_follow_offset_x, hell_melt_horizontal_offset, _hell_melt_blend)
+	follow_offset.x = lerpf(follow_offset.x, lava_chase_horizontal_offset, _lava_chase_offset_blend)
 	var desired_vertical_offset: float = lerpf(target_vertical_offset + scenic_vertical_offset, heaven_ascent_vertical_offset, _heaven_ascent_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, 28.0, _hell_collapse_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, hell_melt_vertical_offset, _hell_melt_blend)
