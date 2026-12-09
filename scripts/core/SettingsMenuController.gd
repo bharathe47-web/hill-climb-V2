@@ -13,9 +13,11 @@ signal close_requested
 @onready var close_button: Button = %CloseButton
 @onready var music_value_label: Label = get_node_or_null("%MusicValueLabel")
 @onready var sfx_value_label: Label = get_node_or_null("%SFXValueLabel")
+@onready var haptics_toggle: CheckButton = get_node_or_null("%HapticsCheckButton")
 
 func _ready() -> void:
 	_init_sliders()
+	_init_haptics_toggle()
 	if is_instance_valid(close_button):
 		close_button.pressed.connect(_on_close_pressed)
 
@@ -50,6 +52,22 @@ func _on_sfx_value_changed(val: float) -> void:
 	apply_sound_volume(val)
 	SaveManager.set_sound_volume(val)
 	_update_sfx_label(val)
+
+func _init_haptics_toggle() -> void:
+	var enabled := SaveManager.get_haptics_enabled()
+	if is_instance_valid(haptics_toggle):
+		haptics_toggle.button_pressed = enabled
+		_update_haptics_label(enabled)
+		if not haptics_toggle.toggled.is_connected(_on_haptics_toggled):
+			haptics_toggle.toggled.connect(_on_haptics_toggled)
+
+func _on_haptics_toggled(toggled_on: bool) -> void:
+	SaveManager.set_haptics_enabled(toggled_on)
+	_update_haptics_label(toggled_on)
+
+func _update_haptics_label(enabled: bool) -> void:
+	if is_instance_valid(haptics_toggle):
+		haptics_toggle.text = "ON" if enabled else "OFF"
 
 func _update_music_label(val: float) -> void:
 	if is_instance_valid(music_value_label):

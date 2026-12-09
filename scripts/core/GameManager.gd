@@ -5,6 +5,7 @@ extends Node
 ## Designed to keep vehicle physics and UI decoupled via clean signals.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 
 enum RunState {
 	READY,
@@ -101,6 +102,7 @@ func toggle_pause() -> void:
 func finish_run(reason: String = "") -> void:
 	if current_state == RunState.FINISHED:
 		return
+	HapticsManager.heavy()
 	
 	current_state = RunState.FINISHED
 	finish_reason = reason
@@ -155,6 +157,8 @@ func add_fuel(amount: float) -> void:
 
 func add_coins(amount: int) -> void:
 	coins_collected += amount
+	if amount > 0:
+		HapticsManager.light()
 	coins_updated.emit(coins_collected)
 
 ## Programmatically verifies and sets up required input actions if not present in InputMap
