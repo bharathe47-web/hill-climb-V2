@@ -493,8 +493,8 @@ func _generate_surface_points() -> void:
 # Preloaded ground and subsurface textures
 const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_soil_strata_rich.png")
 const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
-const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png")
-const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png")
+const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png")
+const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_subsoil_v2.png")
 
 # Preloaded Destroyed City terrain textures
 const TEX_SURVIVAL_GROUND: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_ground_seamless.png")
@@ -525,13 +525,13 @@ const TEX_HEAVEN_FLOWERS: Array = [
 	preload("res://assets/environments/heaven/decorations/flowers/flower_07.png"),
 	preload("res://assets/environments/heaven/decorations/flowers/flower_08.png")
 ]
-const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed.png")
-const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn.png")
-const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_cutout.png")
-var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch.png")
+const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.png")
+const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.png")
+const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.png")
+var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.png")
 var FRAMES_HELL_TORCH: SpriteFrames = load("res://assets/environments/hell/architecture/torches/torch_burn.tres")
 const TEX_HEAVEN_BALUSTRADE: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_balustrade.png")
-const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.png")
+const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
 const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
 const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.png")
 const TEX_HEAVEN_RAMP_SIGN: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_sign.png")
@@ -551,7 +551,7 @@ const TEX_HELL_ROCKS: Array = [
 	preload("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
 ]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
-const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/molten_lava_racing_track.png")
+const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.png")
 const TEX_PROPS: Array = [
 	preload("res://assets/environment/countryside/fences/wooden_fence_01.png"),
 	preload("res://assets/environment/countryside/fences/wooden_fence_broken.png"),
@@ -633,33 +633,30 @@ func _apply_geometry() -> void:
 	var is_hell := (biome_type == 2) or prof_name.begins_with("Hell")
 
 	if is_heaven:
-		# Pure polished ivory marble road with fine champagne gold edging
+		# Pure polished veined ivory marble road with refined champagne gold edging
 		is_floating_platform = true
 		platform_thickness = 120.0
 		active_ground_col = Color(1.0, 1.0, 1.0, 1.0)
 		active_subsoil_col = Color(1.0, 1.0, 1.0, 1.0)
-		active_grass_col = Color(0.95, 0.85, 0.45, 0.90) # Fine celestial champagne gold rim
-		active_grass_hl = Color(1.0, 0.96, 0.70, 0.95)
+		active_grass_col = Color(0.88, 0.72, 0.30, 0.94) # Refined celestial champagne gold rim
+		active_grass_hl = Color(1.0, 0.96, 0.74, 0.92)
 		active_grass_width = 2.4
 		active_grass_hl_width = 1.2
 		active_ground_tex_scale = Vector2(1.0, 1.0)
-		if terrain_profile and "ground_texture" in terrain_profile and terrain_profile.ground_texture:
-			active_ground_tex = terrain_profile.ground_texture
-		else:
-			active_ground_tex = TEX_HEAVEN_DECK
+		active_ground_tex = TEX_HEAVEN_DECK
 		if terrain_profile and "subsoil_texture" in terrain_profile and terrain_profile.subsoil_texture:
 			active_subsoil_tex = terrain_profile.subsoil_texture
 		else:
 			active_subsoil_tex = preload("res://assets/environments/heaven/architecture/heaven_cloud_underside.png")
 	elif is_hell:
-		# Dark volcanic stone bricks over glowing volcanic masonry with radiant molten rim
+		# Dark fractured volcanic basalt road with organic magma fissures and subtle scorched edge bevel
 		active_ground_col = Color(1.0, 1.0, 1.0, 1.0)
-		active_subsoil_col = Color(0.88, 0.82, 0.80, 1.0)
-		active_grass_col = Color(1.0, 0.52, 0.10, 1.0) # Radiant molten crust rim
+		active_subsoil_col = Color(0.92, 0.88, 0.86, 1.0)
+		active_grass_col = Color(1.0, 0.52, 0.10, 1.0)
 		active_grass_hl = Color(1.0, 0.75, 0.25, 0.95)
 		active_grass_width = 3.0
 		active_grass_hl_width = 1.5
-		active_ground_tex_scale = Vector2(0.5, 0.75)
+		active_ground_tex_scale = Vector2(0.45, 0.75)
 		if terrain_profile and "ground_texture" in terrain_profile and terrain_profile.ground_texture:
 			active_ground_tex = terrain_profile.ground_texture
 		if terrain_profile and "subsoil_texture" in terrain_profile and terrain_profile.subsoil_texture:
@@ -914,7 +911,7 @@ func _apply_geometry() -> void:
 		subsoil_polygon.texture = active_subsoil_tex
 		subsoil_polygon.texture_scale = Vector2(1.0, 1.0)
 		subsoil_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		subsoil_polygon.z_index = -4 if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN else 0
+		subsoil_polygon.z_index = -4 if (is_hell or segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN) else 0
 		subsoil_polygon.visible = not is_heaven # In Heaven, viaduct arches reveal the cloud ocean behind
 
 		if (is_hell or (has_seam_blend and not is_floating_platform)) and generated_surface_points.size() >= 2:
@@ -955,7 +952,7 @@ func _apply_geometry() -> void:
 						var target_norm := _sample_normal_subsoil_color(vy - top_p.y, wx, r)
 						col = row_col.lerp(target_norm, mix_t)
 					subsoil_pts.append(Vector2(vx, vy))
-					subsoil_uv.append(Vector2(wx, wy) if is_hell else Vector2(wx * 0.85, wy * 0.85))
+					subsoil_uv.append(Vector2(wx * 0.72, wy * 0.72) if is_hell else Vector2(wx * 0.85, wy * 0.85))
 					subsoil_colors.append(col)
 			subsoil_polygon.polygon = subsoil_pts
 			subsoil_polygon.polygons = _build_strip_quad_tris(n_rows, n_sub)
@@ -1058,7 +1055,7 @@ func _apply_geometry() -> void:
 					var wx: float = position.x + pt.x
 					var wy: float = position.y + vy
 					ov_sub_pts.append(Vector2(pt.x, vy))
-					ov_sub_uv.append(Vector2(wx * 0.85, wy * 0.85) if is_hell else Vector2(wx, wy))
+					ov_sub_uv.append(Vector2(wx * 0.85, wy * 0.85) if is_hell else Vector2(wx * 0.72, wy * 0.72))
 					ov_sub_cols.append(Color(row_shade.r, row_shade.g, row_shade.b, ov_a))
 			_seam_blend_subsoil.texture = TEX_SOIL_SUBSURFACE if is_hell else TEX_HELL_SUBSOIL_DEFAULT
 			_seam_blend_subsoil.color = Color.WHITE
@@ -1084,22 +1081,57 @@ func _apply_geometry() -> void:
 			var arch_count: int = maxi(1, int(round(total_len / nominal_w)))
 			var arch_span_w: float = total_len / float(arch_count)
 
-			# 1. Continuous Connecting Fascia Band following exact curved road underside
+			# 1. Continuous Connecting Fascia & Contoured Marble Spandrel Apron
+			if is_heaven:
+				# Solid contoured marble spandrel apron sitting cleanly behind arch crown so
+				# convex crests never expose sky gaps and concave dips never encroach into the arch cutout.
+				var n_sp: int = generated_surface_points.size()
+				var spandrel_pts := PackedVector2Array()
+				var spandrel_cols := PackedColorArray()
+				for pt in generated_surface_points:
+					spandrel_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth - 6.0))
+					spandrel_cols.append(Color(0.94, 0.91, 0.85, 1.0))
+				for pt in generated_surface_points:
+					spandrel_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth + 16.0))
+					spandrel_cols.append(Color(0.91, 0.88, 0.81, 1.0))
+				var spandrel_poly := Polygon2D.new()
+				spandrel_poly.name = "SpandrelApron"
+				spandrel_poly.polygon = spandrel_pts
+				spandrel_poly.polygons = _build_strip_quad_tris(2, n_sp)
+				spandrel_poly.vertex_colors = spandrel_cols
+				spandrel_poly.z_index = -4
+				facade.add_child(spandrel_poly)
+
 			var fascia_line := Line2D.new()
 			fascia_line.name = "ConnectingFascia"
 			var fascia_pts := PackedVector2Array()
 			for pt in generated_surface_points:
-				fascia_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth - 4.0))
+				fascia_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth - 2.0))
 			fascia_line.points = fascia_pts
-			fascia_line.width = 16.0
-			fascia_line.default_color = Color(0.96, 0.94, 0.90, 1.0) if is_heaven else Color(0.22, 0.14, 0.14, 1.0) # Ivory marble or dark basalt
+			fascia_line.width = 10.0 if is_heaven else 8.0
+			fascia_line.default_color = Color(0.95, 0.92, 0.86, 1.0) if is_heaven else Color(0.08, 0.045, 0.055, 0.90)
 			fascia_line.joint_mode = Line2D.LINE_JOINT_ROUND
 			fascia_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 			fascia_line.end_cap_mode = Line2D.LINE_CAP_ROUND
-			fascia_line.z_index = -3
+			fascia_line.z_index = -2 if is_heaven else -3
 			facade.add_child(fascia_line)
 
-			# 2. Seamless Viaduct Arch Modules attached directly to bridge underside
+			if is_heaven:
+				var fascia_gold := Line2D.new()
+				fascia_gold.name = "FasciaGoldMolding"
+				var gold_pts := PackedVector2Array()
+				for pt in generated_surface_points:
+					gold_pts.append(Vector2(pt.x, pt.y + visual_surface_band_depth + 4.0))
+				fascia_gold.points = gold_pts
+				fascia_gold.width = 2.6
+				fascia_gold.default_color = Color(0.84, 0.66, 0.24, 0.92)
+				fascia_gold.joint_mode = Line2D.LINE_JOINT_ROUND
+				fascia_gold.begin_cap_mode = Line2D.LINE_CAP_ROUND
+				fascia_gold.end_cap_mode = Line2D.LINE_CAP_ROUND
+				fascia_gold.z_index = -2
+				facade.add_child(fascia_gold)
+
+			# 2. Seamless Viaduct Arch Modules & Vertical Pier Columns
 			for ai in range(arch_count):
 				var x0 := first_pt.x + float(ai) * arch_span_w
 				var x1 := first_pt.x + float(ai + 1) * arch_span_w
@@ -1110,59 +1142,121 @@ func _apply_geometry() -> void:
 				var chord_len := sqrt(dx * dx + dy * dy)
 				var chord_angle := atan2(dy, dx)
 				var mid_under := Vector2((x0 + x1) * 0.5, (y0 + y1) * 0.5)
-				# True upward normal in 2D screen coordinates (-Y is UP)
 				var norm_up := Vector2(sin(chord_angle), -cos(chord_angle))
 
-				# Open Viaduct Cutout Arch attached directly to the underside of the roadway
+				# Open Viaduct Cutout Arch seated behind contoured deck soffit/spandrel
 				var arch_spr := Sprite2D.new()
 				arch_spr.name = "ViaductArch_%d" % ai
 				arch_spr.texture = TEX_HEAVEN_BRIDGE_ARCH if is_heaven else TEX_HELL_BRIDGE_ARCH
 				arch_spr.offset = Vector2(0.0, 140.0) # Anchor top-center at local (0, 0)
-				arch_spr.position = mid_under + norm_up * 8.0 # Tuck 8px into fascia for guaranteed seamless connection
-				arch_spr.rotation = chord_angle # Follow local bridge underside tangent
-				arch_spr.scale = Vector2(chord_len / 640.0, 1.0) # Exact span fit: zero gaps, zero overlaps
-				arch_spr.z_index = -2 # Below road deck and vehicle
+				if is_heaven:
+					# Tuck crown slightly deeper into spandrel apron so curved decks never open sky gaps
+					var mid_surf_y := get_surface_y_at((x0 + x1) * 0.5) + visual_surface_band_depth
+					var crown_dip := maxf(0.0, mid_under.y - mid_surf_y)
+					arch_spr.position = Vector2(mid_under.x, minf(mid_under.y, mid_surf_y)) + norm_up * (6.0 + crown_dip * 0.25)
+					arch_spr.rotation = clampf(chord_angle, -0.35, 0.35)
+					arch_spr.scale = Vector2((chord_len + 8.0) / 640.0, 1.04)
+					arch_spr.z_index = -3
+				else:
+					var mid_surf_y := get_surface_y_at((x0 + x1) * 0.5) + visual_surface_band_depth
+					var crown_dip := maxf(0.0, mid_under.y - mid_surf_y)
+					arch_spr.position = Vector2(mid_under.x, minf(mid_under.y, mid_surf_y)) + norm_up * (6.0 + crown_dip * 0.25)
+					arch_spr.rotation = clampf(chord_angle, -0.32, 0.32)
+					arch_spr.scale = Vector2((chord_len + 8.0) / 640.0, 1.0)
+					arch_spr.modulate = Color(0.92, 0.86, 0.86, 0.88)
+					arch_spr.z_index = -2
 				facade.add_child(arch_spr)
 
-				# 3. Decorative Stone Pier Cap at each support position
+				if is_heaven:
+					# Continuous plumb vertical marble viaduct pier cleanly wrapping arch legs on all slopes
+					var pier_half_w: float = clampf((chord_len + 8.0) * (38.0 / 640.0), 30.0, 42.0)
+					var pier_top_y := y0 + 2.0
+					var pier_mid_y := pier_top_y + 275.0
+					var pier_bot_y := pier_top_y + 620.0
+					var pier_poly := Polygon2D.new()
+					pier_poly.name = "ViaductPier_%d" % ai
+					pier_poly.polygon = PackedVector2Array([
+						Vector2(x0 - pier_half_w, pier_top_y),
+						Vector2(x0 + pier_half_w, pier_top_y),
+						Vector2(x0 + pier_half_w, pier_mid_y),
+						Vector2(x0 + pier_half_w - 2.0, pier_bot_y),
+						Vector2(x0 - pier_half_w + 2.0, pier_bot_y),
+						Vector2(x0 - pier_half_w, pier_mid_y),
+					])
+					pier_poly.vertex_colors = PackedColorArray([
+						Color(0.94, 0.91, 0.85, 1.0),
+						Color(0.88, 0.84, 0.77, 1.0),
+						Color(0.89, 0.86, 0.80, 0.96),
+						Color(0.88, 0.86, 0.82, 0.0),
+						Color(0.88, 0.86, 0.82, 0.0),
+						Color(0.93, 0.90, 0.84, 0.96),
+					])
+					pier_poly.z_index = -2
+					facade.add_child(pier_poly)
+
+				# 3. Decorative Stone & Gold Pier Cap at each support position
 				var pier_cap := Line2D.new()
 				pier_cap.name = "PierCap_%d" % ai
-				var cap_dir := Vector2(cos(chord_angle), sin(chord_angle))
+				var cap_dir := Vector2(1.0, 0.0) if is_heaven else Vector2(cos(chord_angle), sin(chord_angle))
+				var cap_half := clampf((chord_len + 8.0) * (44.0 / 640.0) + 4.0, 36.0, 50.0) if is_heaven else 24.0
 				pier_cap.points = PackedVector2Array([
-					Vector2(x0, y0) - cap_dir * 28.0,
-					Vector2(x0, y0) + cap_dir * 28.0
+					Vector2(x0, y0) - cap_dir * cap_half,
+					Vector2(x0, y0) + cap_dir * cap_half
 				])
-				pier_cap.width = 12.0
-				pier_cap.default_color = Color(0.92, 0.76, 0.28, 0.95) if is_heaven else Color(0.95, 0.40, 0.10, 0.95) # Gold or molten orange rim
+				pier_cap.width = 9.0 if is_heaven else 7.0
+				pier_cap.default_color = Color(0.86, 0.68, 0.26, 0.96) if is_heaven else Color(0.24, 0.14, 0.13, 0.94)
 				pier_cap.joint_mode = Line2D.LINE_JOINT_ROUND
 				pier_cap.begin_cap_mode = Line2D.LINE_CAP_BOX
 				pier_cap.end_cap_mode = Line2D.LINE_CAP_BOX
 				pier_cap.z_index = -1
 				facade.add_child(pier_cap)
 
-				# In Hell, place burning bridge torches along pier posts
+				# In Hell, place burning bridge torches standing visibly along pier shoulder
 				if is_hell and FRAMES_HELL_TORCH:
 					var torch_anim := AnimatedSprite2D.new()
 					torch_anim.name = "BridgeTorch_%d" % ai
 					torch_anim.sprite_frames = FRAMES_HELL_TORCH
 					torch_anim.animation = &"burn"
 					torch_anim.autoplay = "burn"
-					torch_anim.position = Vector2(x0, y0 - 36.0)
-					torch_anim.scale = Vector2(0.32, 0.32)
+					torch_anim.position = Vector2(x0, y0 - visual_surface_band_depth - 19.0)
+					torch_anim.scale = Vector2(0.24, 0.24)
+					torch_anim.modulate = Color(0.96, 0.80, 0.65, 0.90)
 					torch_anim.z_index = -1
 					facade.add_child(torch_anim)
 
-			# Last pier cap at segment exit boundary (omit on Hell->Normal blend seam)
+			# Last pier + cap at segment exit boundary (omit on Hell->Normal blend seam)
 			if not (is_hell and has_seam_blend):
 				var last_y := get_surface_y_at(last_pt.x) + visual_surface_band_depth
+				var exit_half_w: float = clampf((arch_span_w + 8.0) * (44.0 / 640.0), 32.0, 46.0) if is_heaven else 28.0
+				if is_heaven:
+					var exit_pier := Polygon2D.new()
+					exit_pier.name = "ViaductPier_Exit"
+					exit_pier.polygon = PackedVector2Array([
+						Vector2(last_pt.x - exit_half_w, last_y + 2.0),
+						Vector2(last_pt.x + exit_half_w, last_y + 2.0),
+						Vector2(last_pt.x + exit_half_w, last_y + 277.0),
+						Vector2(last_pt.x + exit_half_w - 2.0, last_y + 622.0),
+						Vector2(last_pt.x - exit_half_w + 2.0, last_y + 622.0),
+						Vector2(last_pt.x - exit_half_w, last_y + 277.0),
+					])
+					exit_pier.vertex_colors = PackedColorArray([
+						Color(0.94, 0.91, 0.85, 1.0),
+						Color(0.88, 0.84, 0.77, 1.0),
+						Color(0.89, 0.86, 0.80, 0.96),
+						Color(0.88, 0.86, 0.82, 0.0),
+						Color(0.88, 0.86, 0.82, 0.0),
+						Color(0.93, 0.90, 0.84, 0.96),
+					])
+					exit_pier.z_index = -2
+					facade.add_child(exit_pier)
 				var exit_cap := Line2D.new()
 				exit_cap.name = "PierCap_Exit"
 				exit_cap.points = PackedVector2Array([
-					Vector2(last_pt.x - 28.0, last_y),
-					Vector2(last_pt.x + 28.0, last_y)
+					Vector2(last_pt.x - (exit_half_w + 4.0 if is_heaven else 24.0), last_y),
+					Vector2(last_pt.x + (exit_half_w + 4.0 if is_heaven else 24.0), last_y)
 				])
-				exit_cap.width = 12.0
-				exit_cap.default_color = Color(0.92, 0.76, 0.28, 0.95) if is_heaven else Color(0.95, 0.40, 0.10, 0.95)
+				exit_cap.width = 9.0 if is_heaven else 7.0
+				exit_cap.default_color = Color(0.86, 0.68, 0.26, 0.96) if is_heaven else Color(0.24, 0.14, 0.13, 0.94)
 				exit_cap.joint_mode = Line2D.LINE_JOINT_ROUND
 				exit_cap.begin_cap_mode = Line2D.LINE_CAP_BOX
 				exit_cap.end_cap_mode = Line2D.LINE_CAP_BOX
@@ -1195,13 +1289,13 @@ func _apply_geometry() -> void:
 		grass_line.visible = true
 		grass_line.points = generated_surface_points
 		if is_hell:
-			grass_line.width = 14.0
-			grass_line.default_color = Color(1.0, 1.0, 1.0, 1.0)
+			grass_line.width = 6.5
+			grass_line.default_color = Color(1.0, 0.96, 0.92, 0.95)
 			grass_line.texture = TEX_HELL_MOLTEN_RIM
 			grass_line.texture_mode = Line2D.LINE_TEXTURE_TILE
 			grass_line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		else:
-			grass_line.width = 11.0 if is_heaven else 2.0
+			grass_line.width = 4.2 if is_heaven else 2.0
 			grass_line.default_color = active_grass_col
 			grass_line.texture = null
 			grass_line.texture_mode = Line2D.LINE_TEXTURE_NONE
@@ -1217,10 +1311,10 @@ func _apply_geometry() -> void:
 			var hl_pts := PackedVector2Array()
 			hl_pts.resize(generated_surface_points.size())
 			for idx in range(generated_surface_points.size()):
-				hl_pts[idx] = generated_surface_points[idx] + Vector2(0.0, -2.5)
+				hl_pts[idx] = generated_surface_points[idx] + Vector2(0.0, -0.8)
 			grass_highlight_line.visible = true
 			grass_highlight_line.points = hl_pts
-			grass_highlight_line.width = active_grass_hl_width * 3.0 # 1.2 * 3.0 = 3.6px highlight inside 11.0px gold base
+			grass_highlight_line.width = 1.6
 			grass_highlight_line.default_color = active_grass_hl
 			grass_highlight_line.joint_mode = Line2D.LINE_JOINT_ROUND
 			grass_highlight_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
@@ -1327,12 +1421,12 @@ const HELL_EXIT_SEAM_DEPTH_PX: float = 59.0
 const HELL_SUBSOIL_ROW_DEPTHS: Array[float] = [0.0, 90.0, 220.0, 420.0, 750.0, 3500.0]
 const HELL_SUBSOIL_ROW_MAX_FRACS: Array[float] = [0.0, 0.12, 0.28, 0.50, 0.78, 1.0]
 const HELL_SUBSOIL_GRADIENT_COLORS: Array[Color] = [
-	Color(0.84, 0.60, 0.50, 1.0), # Warm ember-lit dark masonry under the crust
-	Color(0.49, 0.33, 0.31, 1.0), # Cooled charred volcanic brick
-	Color(0.22, 0.14, 0.15, 1.0), # Deep dark volcanic basalt strata
-	Color(0.08, 0.055, 0.06, 1.0), # Cavern shadow
-	Color(0.03, 0.02, 0.025, 1.0), # Near-black abyssal rock
-	Color(0.015, 0.01, 0.015, 1.0), # Deep abyssal floor
+	Color(0.88, 0.76, 0.72, 1.0), # Fractured dark volcanic basalt under road crust
+	Color(0.62, 0.49, 0.46, 1.0), # Cooled basalt strata
+	Color(0.32, 0.24, 0.24, 1.0), # Deep volcanic bedrock strata
+	Color(0.14, 0.10, 0.11, 1.0), # Cavern shadow
+	Color(0.05, 0.035, 0.04, 1.0), # Near-black abyssal rock
+	Color(0.02, 0.015, 0.02, 1.0), # Deep abyssal floor
 ]
 const HELL_SUBSOIL_STRATA_VAR: Array[float] = [0.05, 0.08, 0.09, 0.07, 0.04, 0.0]
 
@@ -1502,14 +1596,14 @@ func _build_decorations() -> void:
 				spr.z_index = -1
 				spr.add_to_group(vis_group)
 				var pick := rng.randf()
-				if pick < 0.38:
+				if pick < 0.36:
 					spr.texture = TEX_HEAVEN_PLANTER
-					var sc := rng.randf_range(0.24, 0.28)
+					var sc := rng.randf_range(0.21, 0.25)
 					spr.scale = Vector2(sc, sc)
 					spr.offset = Vector2(0, -spr.texture.get_height() * 0.5 + 4)
 				elif pick < 0.66:
 					spr.texture = TEX_HEAVEN_GARDEN_BED
-					var sc := rng.randf_range(0.28, 0.34)
+					var sc := rng.randf_range(0.22, 0.27)
 					spr.scale = Vector2(sc, sc)
 					spr.offset = Vector2(0, -spr.texture.get_height() * 0.5 + 4)
 				else:
@@ -1525,15 +1619,25 @@ func _build_decorations() -> void:
 			# Dark-fantasy volcanic dressing: authentic skull/bone remains only (NO dotted obstacle blocks)
 			var hell_choice := rng.randf()
 			if hell_choice < 0.65:
-				var rock_tex: Texture2D = TEX_HELL_ROCKS[rng.randi() % TEX_HELL_ROCKS.size()]
+				var pick_idx: int = rng.randi() % TEX_HELL_ROCKS.size()
+				var rock_tex: Texture2D = TEX_HELL_ROCKS[pick_idx]
 				var spr := Sprite2D.new()
 				spr.add_to_group(vis_group)
 				spr.texture = rock_tex
-				spr.modulate = Color(0.96, 0.91, 0.86, 1.0)
+				spr.region_enabled = true
+				spr.modulate = Color(0.92, 0.86, 0.82, 1.0)
 				spr.z_index = -1 # Background decorative placement, not on top of driving road
-				var sc := rng.randf_range(0.18, 0.25)
-				spr.scale = Vector2(sc, sc)
-				spr.offset = Vector2(0, -rock_tex.get_height() * 0.5 + 3)
+				if pick_idx == 0:
+					spr.region_rect = Rect2(float((rng.randi() % 4) * 32), 0.0, 32.0, 32.0)
+					var sc := rng.randf_range(0.60, 0.76)
+					spr.scale = Vector2(sc, sc)
+					spr.offset = Vector2(0, -22)
+				else:
+					spr.region_rect = Rect2(float((rng.randi() % 2) * 64), 0.0, 64.0, 96.0)
+					var sc := rng.randf_range(0.28, 0.35)
+					spr.scale = Vector2(sc, sc)
+					spr.offset = Vector2(0, -44)
+				spr.modulate = Color(0.86, 0.78, 0.72, 0.94)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.25, -0.22, 0.22)
 				decorations_root.add_child(spr)

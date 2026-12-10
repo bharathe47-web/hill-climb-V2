@@ -75,7 +75,7 @@ static func create_heaven_profile() -> Resource:
 	prof.set_script(load("res://scripts/terrain/BiomeTerrainProfile.gd"))
 	prof.set("profile_name", "Heaven")
 	prof.set("biome_type", 1) # HEAVEN
-	prof.set("ground_texture", load("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.png"))
+	prof.set("ground_texture", load("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png"))
 	prof.set("subsoil_texture", load("res://assets/environments/heaven/architecture/heaven_cloud_underside.png"))
 	prof.set("ground_color", Color(1.0, 1.0, 1.0, 1.0))
 	prof.set("subsoil_color", Color(1.0, 1.0, 1.0, 1.0))
@@ -110,10 +110,10 @@ static func create_hell_profile() -> Resource:
 	prof.set_script(load("res://scripts/terrain/BiomeTerrainProfile.gd"))
 	prof.set("profile_name", "Hell")
 	prof.set("biome_type", 2) # HELL
-	prof.set("ground_texture", load("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png"))
-	prof.set("subsoil_texture", load("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png"))
-	prof.set("ground_color", Color(0.95, 0.90, 0.90, 1.0))
-	prof.set("subsoil_color", Color(0.22, 0.11, 0.09, 1.0))
+	prof.set("ground_texture", load("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png"))
+	prof.set("subsoil_texture", load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_subsoil_v2.png"))
+	prof.set("ground_color", Color(1.0, 1.0, 1.0, 1.0))
+	prof.set("subsoil_color", Color(0.92, 0.88, 0.86, 1.0))
 	prof.set("surface_friction", 0.95)
 	prof.set("decorations_enabled", true)
 

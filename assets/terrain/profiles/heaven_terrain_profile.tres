@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="BiomeTerrainProfile" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/environments/heaven/architecture/heaven_marble_floor.png" id="1_nmphq"]
+[ext_resource type="Texture2D" path="res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png" id="1_nmphq"]
 [ext_resource type="Script" path="res://scripts/terrain/BiomeTerrainProfile.gd" id="2_6a0jx"]
 [ext_resource type="Texture2D" path="res://assets/environments/heaven/architecture/heaven_cloud_underside.png" id="3_cloud"]
 

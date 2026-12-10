@@ -9,6 +9,7 @@ extends LavaRiverHazard
 signal wave_stopped_at_portal(hazard: HellExitLavaWave, cycle_idx: int)
 
 const TEX_MAGMA_GLOW: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.png")
+const TEX_WAVE_MAGMA_BODY: Texture2D = preload("res://assets/environments/hell/vfx/lava/hell_exit_lava_body_v2.png")
 
 @export var advance_speed_px: float = 185.0
 @export var post_escape_surge_speed_px: float = 720.0
@@ -104,7 +105,7 @@ func _setup_wave_front_visuals() -> void:
 	if is_instance_valid(_foreground_lava_sprite):
 		_foreground_lava_sprite.visible = false
 
-	# Surging jagged molten wall silhouette spanning from high wave peaks down below the road surface.
+	# Surging organic molten wave silhouette spanning from rolling magma swells down below the road surface.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77701 + cycle_index * 31
 	var wall_pts := PackedVector2Array()
@@ -112,25 +113,25 @@ func _setup_wave_front_visuals() -> void:
 	var crest_steps: int = 24
 	for s in range(crest_steps):
 		var t: float = float(s) / float(crest_steps - 1)
-		var px: float = lerpf(-half_w, half_w - 28.0, t)
-		var envelope: float = lerpf(0.58, 1.0, pow(t, 0.7))
-		var jag: float = rng.randf_range(-28.0, 32.0) + sin(t * 24.0) * 14.0
+		var px: float = lerpf(-half_w, half_w - 26.0, t)
+		var envelope: float = lerpf(0.62, 1.0, pow(t, 0.7))
+		var jag: float = sin(t * 15.0) * 16.0 + cos(t * 27.0) * 8.0 + rng.randf_range(-9.0, 10.0)
 		var py: float = -wave_crest_height * envelope + jag
 		wall_pts.append(Vector2(px, py))
-		crest_pts.append(Vector2(px, py - 8.0))
-	# Jagged curling leading wave face extending all the way down into the abyss
-	wall_pts.append(Vector2(half_w + 16.0, -wave_crest_height * 0.76))
-	wall_pts.append(Vector2(half_w - 10.0, -wave_crest_height * 0.50))
-	wall_pts.append(Vector2(half_w + 22.0, -wave_crest_height * 0.24))
-	wall_pts.append(Vector2(half_w - 12.0, 4.0))
-	wall_pts.append(Vector2(half_w + 10.0, 95.0))
-	wall_pts.append(Vector2(half_w - 20.0, 210.0))
-	wall_pts.append(Vector2(half_w - 60.0, river_depth))
+		crest_pts.append(Vector2(px, py - 6.0))
+	# Rolling curling leading magma lip extending down cleanly (no jagged sawtooth spikes)
+	wall_pts.append(Vector2(half_w + 18.0, -wave_crest_height * 0.74))
+	wall_pts.append(Vector2(half_w + 8.0, -wave_crest_height * 0.46))
+	wall_pts.append(Vector2(half_w + 16.0, -wave_crest_height * 0.18))
+	wall_pts.append(Vector2(half_w + 4.0, 16.0))
+	wall_pts.append(Vector2(half_w + 10.0, 115.0))
+	wall_pts.append(Vector2(half_w - 14.0, 230.0))
+	wall_pts.append(Vector2(half_w - 52.0, river_depth))
 	wall_pts.append(Vector2(-half_w, river_depth))
 
 	var wall_uv := PackedVector2Array()
 	for pt in wall_pts:
-		wall_uv.append(Vector2(pt.x + half_w, pt.y + wave_crest_height))
+		wall_uv.append(Vector2((pt.x + half_w) * 0.85, (pt.y + wave_crest_height) * 0.85))
 
 	_wave_crest_wall = get_node_or_null("WaveCrestWall") as Polygon2D
 	if not _wave_crest_wall:
@@ -138,27 +139,27 @@ func _setup_wave_front_visuals() -> void:
 		_wave_crest_wall.name = "WaveCrestWall"
 		add_child(_wave_crest_wall)
 	_wave_crest_wall.z_index = 24
-	_wave_crest_wall.texture = TEX_FOREGROUND_LAVA
+	_wave_crest_wall.texture = TEX_WAVE_MAGMA_BODY
 	_wave_crest_wall.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_wave_crest_wall.material = _lava_material
-	_wave_crest_wall.color = Color(1.0, 0.92, 0.85, 0.98)
+	_wave_crest_wall.color = Color(0.98, 0.90, 0.84, 0.98)
 	_wave_crest_wall.polygon = wall_pts
 	_wave_crest_wall.uv = wall_uv
 
-	# Bright incandescent magma crust highlights along the jagged top peaks & curling front lip
-	crest_pts.append(Vector2(half_w + 16.0, -wave_crest_height * 0.76))
-	crest_pts.append(Vector2(half_w - 10.0, -wave_crest_height * 0.50))
-	crest_pts.append(Vector2(half_w + 22.0, -wave_crest_height * 0.24))
+	# Restrained incandescent magma crust lip along top crest & curling leading front
+	crest_pts.append(Vector2(half_w + 18.0, -wave_crest_height * 0.74))
+	crest_pts.append(Vector2(half_w + 8.0, -wave_crest_height * 0.46))
+	crest_pts.append(Vector2(half_w + 16.0, -wave_crest_height * 0.18))
 	for rev_idx in range(crest_pts.size() - 1, -1, -1):
 		var c_pt := crest_pts[rev_idx]
-		crest_pts.append(Vector2(c_pt.x - 10.0, c_pt.y + 30.0 + rng.randf_range(0.0, 14.0)))
+		crest_pts.append(Vector2(c_pt.x - 5.0, c_pt.y + 9.0 + rng.randf_range(0.0, 5.0)))
 	_wave_crust_ridge = get_node_or_null("WaveCrustRidge") as Polygon2D
 	if not _wave_crust_ridge:
 		_wave_crust_ridge = Polygon2D.new()
 		_wave_crust_ridge.name = "WaveCrustRidge"
 		add_child(_wave_crust_ridge)
 	_wave_crust_ridge.z_index = 25
-	_wave_crust_ridge.color = Color(1.0, 0.64, 0.16, 0.88)
+	_wave_crust_ridge.color = Color(1.0, 0.72, 0.24, 0.74)
 	_wave_crust_ridge.polygon = crest_pts
 
 	_wave_crest_sprite = get_node_or_null("WaveCrestSurface") as Sprite2D
@@ -168,7 +169,7 @@ func _setup_wave_front_visuals() -> void:
 		add_child(_wave_crest_sprite)
 	_wave_crest_sprite.visible = false
 
-	# Incandescent leading-edge magma halo so the approaching threat pops immediately.
+	# Restrained leading-edge warm halo (controlled soft glow, no large concentric orbs).
 	_wave_glow_sprite = get_node_or_null("WaveLeadingGlow") as Sprite2D
 	if not _wave_glow_sprite:
 		_wave_glow_sprite = Sprite2D.new()
@@ -176,17 +177,21 @@ func _setup_wave_front_visuals() -> void:
 		add_child(_wave_glow_sprite)
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_wave_glow_sprite.texture = TEX_MAGMA_GLOW
+	_wave_glow_sprite.texture = TEX_SPARK
 	_wave_glow_sprite.material = add_mat
-	_wave_glow_sprite.position = Vector2(half_w - 28.0, -wave_crest_height * 0.45)
-	_wave_glow_sprite.scale = Vector2(1.4, 2.2)
-	_wave_glow_sprite.modulate = Color(1.0, 0.48, 0.12, 0.72)
+	_wave_glow_sprite.position = Vector2(half_w - 22.0, -wave_crest_height * 0.42)
+	_wave_glow_sprite.scale = Vector2(0.60, 0.85)
+	_wave_glow_sprite.modulate = Color(1.0, 0.40, 0.08, 0.10)
 	_wave_glow_sprite.z_index = 26
 
 	if is_instance_valid(_ember_particles):
+		_ember_particles.texture = TEX_SPARK
 		_ember_particles.position = Vector2(half_w * 0.25, -wave_crest_height * 0.65)
 		_ember_particles.emission_rect_extents = Vector2(half_w * 0.75, 24.0)
-		_ember_particles.amount = 38
+		_ember_particles.amount = 24
+		_ember_particles.scale_amount_min = 0.025
+		_ember_particles.scale_amount_max = 0.065
+		_ember_particles.color = Color(1.0, 0.58, 0.16, 0.85)
 
 	# Rising fountain of molten sparks on the leading wave front.
 	_surge_cinders = get_node_or_null("WaveSurgeCinders") as CPUParticles2D
