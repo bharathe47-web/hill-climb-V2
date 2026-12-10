@@ -53,7 +53,7 @@ func _play_entrance_animation() -> void:
 		return
 	if _entrance_tween and _entrance_tween.is_valid():
 		_entrance_tween.kill()
-	panel.pivot_offset = panel.size * 0.5
+	panel.pivot_offset = Vector2(maxf(panel.size.x, panel.custom_minimum_size.x), maxf(panel.size.y, panel.custom_minimum_size.y)) * 0.5
 	panel.scale = Vector2(0.82, 0.82)
 	panel.modulate.a = 0.0
 	_entrance_tween = create_tween().set_parallel(true)
@@ -97,8 +97,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # =========================================================================
 # WOODEN PAUSE MENU SKIN (opt-in)
-# Called only by Endless (Game.gd) and Survival (SurvivalController.gd). PauseMenu.tscn itself is
-# unchanged, so other users (Indian Roads, tests) keep the original look.
+# Called by Endless (Game.gd), Survival (SurvivalController.gd), and Indian Roads
+# (IndianRoadsController.gd). PauseMenu.tscn itself is unchanged, so standalone tests keep
+# the original layout/resources.
 # The real Resume/Retry/Main Menu Buttons are kept (same nodes, signals and focus); they are only
 # restyled with the wooden plank art and placed exactly over the panel art's button slots.
 # =========================================================================

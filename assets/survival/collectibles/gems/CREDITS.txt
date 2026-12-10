@@ -1,0 +1,49 @@
+Survival Mode — Gem & Shield Assets
+====================================
+
+All assets were collected from OpenGameArt.org on 2026-12-03.
+See ASSETS.md for the full per-file source/license table.
+
+
+REQUIRED ATTRIBUTION (CC BY 3.0)
+--------------------------------
+The following assets require credit and an indication that changes were made:
+
+* "Various gem stone animations" by Lokiare
+  https://opengameart.org/content/various-gem-stone-animations
+  License: CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+  Used for: gem_spin_animation.png (cropped)
+  Changes: cropped to the top five animation rows (210x150).
+
+* "Shield effect" by Bonsaiheldin
+  https://opengameart.org/content/shield-effect
+  License: CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+  Used for: shield_bubble.png, shield_glow.png, shield_timer_icon.png
+  Changes: resized/stretched into a wide car-shaped bubble, blurred into a
+  separate glow layer, and scaled down for the HUD icon.
+
+
+COURTESY CREDITS (CC0 1.0 — public domain, no credit required)
+--------------------------------------------------------------
+* "CC0 Gem Icons" by AntumDeluge
+  https://opengameart.org/content/cc0-gem-icons
+* "Multiple Colors of Sparkle Animations" by VWolfdog
+  https://opengameart.org/content/multiple-colors-of-sparkle-animations
+* "Item Popup Starburst" by Tiny Speck (submitted by Esthar)
+  https://opengameart.org/content/item-popup-starburst
+* "Particle Pack (80+ sprites)" by Kenney
+  https://opengameart.org/content/particle-pack-80-sprites
+* "Pixel UI pack (750 assets)" by Kenney
+  https://opengameart.org/content/pixel-ui-pack-750-assets
+* "Smoke Vapor Particles" by Fupi
+  https://opengameart.org/content/smoke-vapor-particles
+* "Gem collect SFX" by Bobjt
+  https://opengameart.org/content/gem-collect-sfx
+* "Power-Up Sound Effects" by Spring Spring
+  https://opengameart.org/content/power-up-sound-effects
+* "10 Impact/Shield Blocks" by StarNinjas
+  https://opengameart.org/content/10-impactshield-blocks
+* "Machine shutting down" by Cough-E
+  https://opengameart.org/content/machine-shutting-down
+* "Short alarm" by yd
+  https://opengameart.org/content/short-alarm

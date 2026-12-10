@@ -9,9 +9,12 @@ extends Node
 
 signal coins_changed(total: int)
 signal fuel_collected(amount: float)
+## Emitted once per gemstone picked up. SurvivalController feeds it to the Shield.
+signal gem_collected(gem: SurvivalGem)
 
 const COIN_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_coin.tscn")
 const FUEL_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_fuel_can.tscn")
+const GEM_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_gem.tscn")
 
 @export_group("Coins")
 ## Distance gap between coin groups (px). Coins are the frequent collectible.
@@ -38,6 +41,13 @@ const FUEL_SCENE: PackedScene = preload("res://scenes/modes/survival/collectible
 @export_range(0.0, 1.0) var low_fuel_fraction: float = 0.3
 @export var low_fuel_gap: float = 1500.0
 
+@export_group("Gems")
+## Distance gap between single gemstones (px). Five gemstones unlock one shield charge.
+@export var gem_gap_min: float = 780.0
+@export var gem_gap_max: float = 1250.0
+@export var gem_surface_clearance: float = 62.0
+@export var max_active_gems: int = 6
+
 @export_group("Placement")
 ## Spawn this far ahead of the vehicle (px) - just beyond the visible area.
 @export var spawn_ahead_distance: float = 1000.0
@@ -57,8 +67,10 @@ var container: Node2D = null
 
 var _next_coin_x: float = 0.0
 var _next_fuel_x: float = 0.0
+var _next_gem_x: float = 0.0
 var _last_coin_end_x: float = -INF
 var _active: Array[SurvivalCollectible] = []
+var _active_gems: Array[SurvivalGem] = []
 
 func setup(p_vehicle: Node, p_terrain: Node, p_obstacles: Node, p_world: Node, p_container: Node2D) -> void:
 	vehicle = p_vehicle
@@ -75,6 +87,7 @@ func reset() -> void:
 	var start_x: float = (vehicle as Node2D).global_position.x if is_instance_valid(vehicle) else 0.0
 	_next_coin_x = start_x + 700.0
 	_next_fuel_x = start_x + 2400.0
+	_next_gem_x = start_x + 1050.0
 	_last_coin_end_x = -INF
 
 ## Deducts collected run coins (e.g., buying optional Survival nitro) and notifies listeners.
@@ -90,6 +103,10 @@ func clear_all() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	_active.clear()
+	for g in _active_gems:
+		if is_instance_valid(g):
+			g.queue_free()
+	_active_gems.clear()
 
 func tick(_delta: float) -> void:
 	if not is_instance_valid(vehicle) or not is_instance_valid(container):
@@ -106,6 +123,10 @@ func tick(_delta: float) -> void:
 		if _count_kind(SurvivalCollectible.Kind.FUEL) < max_active_fuel:
 			_spawn_fuel(_next_fuel_x)
 		_next_fuel_x += _fuel_gap(vehicle)
+	if _next_gem_x <= horizon:
+		if _active_gems.size() < max_active_gems:
+			_spawn_gem(_next_gem_x)
+		_next_gem_x += randf_range(gem_gap_min, gem_gap_max)
 
 func _fuel_gap(veh: Node) -> float:
 	var gap := randf_range(fuel_gap_min, fuel_gap_max)
@@ -164,6 +185,45 @@ func _spawn_fuel(start_x: float) -> void:
 	var y := _surface_y(x) - fuel_surface_clearance
 	_make_pickup(FUEL_SCENE, Vector2(x, y), fuel_amount)
 
+func _is_near_other_pickup(x: float, min_dist: float = 75.0) -> bool:
+	for p in _active:
+		if is_instance_valid(p) and absf(p.position.x - x) < min_dist:
+			return true
+	for g in _active_gems:
+		if is_instance_valid(g) and absf(g.position.x - x) < min_dist:
+			return true
+	return false
+
+func _spawn_gem(start_x: float) -> void:
+	var x := start_x
+	if is_instance_valid(terrain) and "finish_world_x" in terrain:
+		var fw_x: float = float(terrain.finish_world_x)
+		if fw_x >= 0.0 and x >= fw_x - 350.0:
+			return
+	for attempt in 4:
+		if not _is_blocked(x) and not _is_near_other_pickup(x, 75.0):
+			break
+		x += obstacle_clearance_x
+		if attempt == 3:
+			return
+	if is_instance_valid(terrain) and "finish_world_x" in terrain:
+		var fw_x2: float = float(terrain.finish_world_x)
+		if fw_x2 >= 0.0 and x >= fw_x2 - 350.0:
+			return
+	var top_surf_y := minf(_surface_y(x), minf(_surface_y(x - 24.0), _surface_y(x + 24.0)))
+	var y := top_surf_y - gem_surface_clearance
+	var gem := GEM_SCENE.instantiate() as SurvivalGem
+	if not is_instance_valid(gem):
+		return
+	gem.position = Vector2(x, y)
+	gem.collected.connect(_on_gem_collected)
+	container.add_child(gem)
+	_active_gems.append(gem)
+
+func _on_gem_collected(gem: SurvivalGem) -> void:
+	_active_gems.erase(gem)
+	gem_collected.emit(gem)
+
 func _make_pickup(scene: PackedScene, pos: Vector2, value: float) -> void:
 	var p := scene.instantiate() as SurvivalCollectible
 	p.value = value
@@ -198,4 +258,14 @@ func _cleanup(vx: float) -> void:
 		elif p.global_position.x < vx - despawn_behind_distance:
 			_active.remove_at(i)
 			p.queue_free()
+		i -= 1
+
+	i = _active_gems.size() - 1
+	while i >= 0:
+		var g := _active_gems[i]
+		if not is_instance_valid(g):
+			_active_gems.remove_at(i)
+		elif g.global_position.x < vx - despawn_behind_distance:
+			_active_gems.remove_at(i)
+			g.queue_free()
 		i -= 1

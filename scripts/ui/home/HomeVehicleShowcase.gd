@@ -22,6 +22,13 @@ const SMOKE_TEXTURE: Texture2D = preload("res://assets/vehicles/effects/exhaust_
 ## Slow suspension bob (in vehicle-local units, before scaling).
 @export var suspension_amplitude: float = 0.16
 @export var suspension_frequency: float = 1.6
+## Toggle exhaust smoke particles (disabled in the Garage showroom, active on MainMenu).
+@export var show_exhaust_smoke: bool = true:
+	set(value):
+		show_exhaust_smoke = value
+		if not show_exhaust_smoke and is_instance_valid(_exhaust):
+			_exhaust.emitting = false
+			_exhaust.visible = false
 
 var vehicle_id: String = ""
 
@@ -76,8 +83,9 @@ func show_vehicle(id: String) -> bool:
 			_body_nodes.append(child)
 			_body_base_y.append(child.position.y)
 
-	_create_exhaust((exhaust_pos - Vector2(wheel_center_x, 0.0)) * vehicle_scale
-			+ Vector2(0.0, -wheel_bottom * vehicle_scale))
+	if show_exhaust_smoke:
+		_create_exhaust((exhaust_pos - Vector2(wheel_center_x, 0.0)) * vehicle_scale
+				+ Vector2(0.0, -wheel_bottom * vehicle_scale))
 	return true
 
 func _clear() -> void:

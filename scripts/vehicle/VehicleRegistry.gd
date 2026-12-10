@@ -16,7 +16,6 @@ const ORDERED_IDS: Array[String] = [
 	"ice_cream_van",
 	"swat_van",
 	"armored_humvee",
-	"spiked_buggy",
 	"bigfoot_monster",
 	"hillclimb_monster",
 	"racing_superbike",
@@ -188,21 +187,6 @@ const VEHICLES: Dictionary = {
 		"mass": 11.5,
 		"stat_ratings": {
 			"power": 5,
-			"grip": 5,
-			"suspension": 4,
-			"fuel": 4
-		}
-	},
-	"spiked_buggy": {
-		"id": "spiked_buggy",
-		"display_name": "Spiked Beast Buggy",
-		"description": "Iron-rimmed wasteland war buggy with spiked wheels that bite into steep dirt and rock.",
-		"scene_path": "res://scenes/vehicle/SpikedBuggy.tscn",
-		"preview_path": "res://assets/vehicles/garage/car_19/car_19.png",
-		"unlock_cost": 600,
-		"mass": 8.0,
-		"stat_ratings": {
-			"power": 4,
 			"grip": 5,
 			"suspension": 4,
 			"fuel": 4

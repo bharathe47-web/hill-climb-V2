@@ -116,12 +116,6 @@ const VEHICLES: Dictionary = {
 		"center": Vector2(405, 70),
 		"height": 120.0
 	},
-	"spiked_buggy": {
-		"type": "car",
-		"layer": LAYER_BEHIND,
-		"center": Vector2(300, 25),
-		"height": 120.0
-	},
 	"orc_racer": {
 		"type": "car",
 		"layer": LAYER_BEHIND,

@@ -9,7 +9,7 @@ extends SceneTree
 
 const NEW_IDS: Array[String] = [
 	"red_hatchback", "mini_compact", "convertible_roadster", "ambulance", "ice_cream_van",
-	"swat_van", "armored_humvee", "spiked_buggy", "bigfoot_monster", "hillclimb_monster",
+	"swat_van", "armored_humvee", "bigfoot_monster", "hillclimb_monster",
 	"racing_superbike", "streetfighter_bike", "dirt_bike", "chopper_beast", "touring_cruiser",
 	"commuter_moto"
 ]
@@ -40,7 +40,7 @@ func _make_ground() -> StaticBody2D:
 
 func _run() -> void:
 	var Registry = load("res://scripts/vehicle/VehicleRegistry.gd")
-	check(Registry.get_vehicle_ids().size() == 20, "Registry lists 20 vehicles (4 original + 16 new)")
+	check(Registry.get_vehicle_ids().size() == 19, "Registry lists 19 vehicles (4 original + 15 remaining)")
 
 	for id in NEW_IDS:
 		print("\n[", id, "]")
@@ -84,7 +84,7 @@ func _run() -> void:
 		root.add_child(garage)
 		for i in 5:
 			await process_frame
-		check(garage.get("vehicles_list") != null and garage.vehicles_list.size() == 20, "GarageMenu lists all 20 vehicles")
+		check(garage.get("vehicles_list") != null and garage.vehicles_list.size() == 19, "GarageMenu lists all 19 vehicles")
 		garage.queue_free()
 
 	print("\nNew vehicles: %s (%d failure(s))" % ["PASS" if failures == 0 else "FAIL", failures])

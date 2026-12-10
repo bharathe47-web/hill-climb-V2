@@ -78,6 +78,15 @@ static func load_save() -> Dictionary:
 			unlocked_list.append(r_id)
 			migrated = true
 	merged["unlocked_routes"] = unlocked_list
+
+	# Safe Migration: If selected_vehicle_id points to a removed vehicle (e.g. spiked_buggy),
+	# fall back to orc_racer (or default first vehicle) and persist without touching coin balance.
+	var saved_vehicle_id: String = str(merged.get("selected_vehicle_id", "blue_flame_truck"))
+	var resolved_vehicle_id: String = _resolve_valid_vehicle_id(saved_vehicle_id)
+	if resolved_vehicle_id != saved_vehicle_id:
+		merged["selected_vehicle_id"] = resolved_vehicle_id
+		migrated = true
+
 	if migrated:
 		save_game(merged)
 		
@@ -110,13 +119,24 @@ static func get_runs_played() -> int:
 	var data := load_save()
 	return int(data.get("runs_played", 0))
 
+static func _resolve_valid_vehicle_id(raw_id: String) -> String:
+	var valid_ids := VehicleRegistry.get_vehicle_ids()
+	if raw_id in valid_ids:
+		return raw_id
+	if "orc_racer" in valid_ids:
+		return "orc_racer"
+	return valid_ids[0] if not valid_ids.is_empty() else "blue_flame_truck"
+
 static func get_selected_vehicle_id() -> String:
 	var data := load_save()
 	var val: String = str(data.get("selected_vehicle_id", "blue_flame_truck"))
 	var valid_ids := VehicleRegistry.get_vehicle_ids()
 	if val in valid_ids:
 		return val
-	return valid_ids[0] if not valid_ids.is_empty() else "blue_flame_truck"
+	var fallback_id := _resolve_valid_vehicle_id(val)
+	data["selected_vehicle_id"] = fallback_id
+	save_game(data)
+	return fallback_id
 
 static func set_selected_vehicle_id(vehicle_id: String) -> bool:
 	var valid_ids := VehicleRegistry.get_vehicle_ids()

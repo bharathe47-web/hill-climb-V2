@@ -14,6 +14,7 @@ const COIN_DIR := "res://assets/survival/collectibles/coins/"
 const FUEL_DIR := "res://assets/survival/collectibles/fuel/"
 const COIN_SOUND: AudioStream = preload("res://assets/audio/sfx/pickups/coin_collection_sound.wav")
 const FUEL_SOUND: AudioStream = preload("res://assets/audio/sfx/pickups/fuel_collection_sound.wav")
+const FUEL_POPUP_FONT: FontFile = preload("res://assets/fonts/Boxy-Bold.ttf")
 
 ## Frames are shared between all instances (built once per kind).
 static var _frames_cache: Dictionary = {}
@@ -113,7 +114,28 @@ func _play_collect_feedback() -> void:
 	_sprite.modulate = Color.WHITE
 	_sprite.play(&"pop")
 	_sprite.animation_finished.connect(_sprite.hide, CONNECT_ONE_SHOT)
+	if kind == Kind.FUEL:
+		_spawn_fuel_popup_label()
 	get_tree().create_timer(0.8).timeout.connect(queue_free)
+
+func _spawn_fuel_popup_label() -> void:
+	var lbl := Label.new()
+	lbl.text = "+%d FUEL" % int(round(value))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.position = Vector2(-56.0, -34.0)
+	lbl.size = Vector2(112.0, 28.0)
+	lbl.z_index = 20
+	lbl.add_theme_font_override("font", FUEL_POPUP_FONT)
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", Color(0.25, 0.98, 0.42, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.14, 0.06, 1.0))
+	lbl.add_theme_constant_override("outline_size", 4)
+	add_child(lbl)
+	var tw := lbl.create_tween()
+	tw.set_parallel(true)
+	tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "position:y", -78.0, 0.6)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.6)
 
 static func _get_frames(k: int) -> SpriteFrames:
 	if _frames_cache.has(k):

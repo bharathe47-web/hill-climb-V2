@@ -13,6 +13,7 @@ const ObstacleWarningClass = preload("res://scripts/components/survival_obstacle
 const SurvivalDifficultyConfig = preload("res://scripts/modes/survival/SurvivalDifficultyConfig.gd")
 const CollectibleSpawnerClass = preload("res://scripts/modes/survival/collectibles/SurvivalCollectibleSpawner.gd")
 const PotholeHazardClass = preload("res://scripts/components/survival_obstacles/pothole_hazard.gd")
+const ShieldScene: PackedScene = preload("res://scenes/modes/survival/shield/survival_shield.tscn")
 const FinishLineScene: PackedScene = preload("res://scenes/modes/survival/finish/SurvivalFinishLine.tscn")
 const LevelCompletePanelClass = preload("res://scripts/ui/survival/SurvivalLevelCompletePanel.gd")
 const VictoryConfettiClass = preload("res://scripts/ui/survival/SurvivalVictoryConfetti.gd")
@@ -61,6 +62,8 @@ signal warning_requested(target_position: Vector2, duration: float)
 signal survival_nitro_state_changed(can_buy: bool, cost: int, has_nitro: bool, charges: int)
 signal survival_nitro_offer_opened(cost: int)
 signal survival_nitro_purchased
+signal survival_gems_changed(current: int, required: int)
+signal survival_shield_state_changed(ready: bool, active: bool, remaining: float)
 signal level_completed(difficulty: int, destination_m: float, distance_m: float, time_s: float)
 
 @export var selected_difficulty: int = 0
@@ -81,6 +84,14 @@ signal level_completed(difficulty: int, destination_m: float, distance_m: float,
 @export var enable_collectibles: bool = true
 ## Survival fuel burn while accelerating, as a fraction of the vehicle's own fuel_burn_rate (0 = fuel never drains).
 @export_range(0.0, 2.0) var fuel_burn_scale: float = 0.6
+## Gradual fuel burn while coasting/driving without holding accelerate.
+@export_range(0.0, 2.0) var idle_driving_fuel_burn_scale: float = 0.25
+## Fuel units restored per collected red fuel can (clamped to vehicle max_fuel).
+@export var fuel_refill_amount: float = 35.0
+## Grace duration (s) once fuel hits zero and the car stops before ending the run.
+@export var out_of_fuel_stop_grace: float = 1.0
+## Maximum coasting duration (s) once fuel hits zero before ending the run.
+@export var out_of_fuel_max_coast_duration: float = 4.0
 @export var use_default_food_obstacles: bool = false
 
 ## Slots for food obstacle scenes (Idli, Dosa, Vada, Samosa, Murukku, Pani Puri, Jalebi, Coconut)
@@ -149,11 +160,16 @@ var _run_generation: int = 0
 var vehicle: Node = null
 var collectible_spawner: SurvivalCollectibleSpawner = null
 var reward_provider: SurvivalRewardProvider = null
+var shield: SurvivalShield = null
 var has_survival_nitro: bool = false
 var survival_nitro_charges: int = 0
 var _is_nitro_offer_open: bool = false
 var _next_nitro_prompt_coins: int = 200
 var _run_coins_banked: int = 0
+const NITRO_PURCHASE_COOLDOWN_SEC: float = 0.35
+var _is_purchasing_nitro: bool = false
+var _nitro_purchase_cooldown: float = 0.0
+var _nitro_unlock_toast_shown: bool = false
 
 # --- Destination / finish line (distance-based Survival) ---
 ## Destination for the selected difficulty (SurvivalDifficultyConfig.get_destination_distance).
@@ -169,6 +185,8 @@ var victory_confetti: SurvivalVictoryConfetti = null
 var has_played_victory_effect: bool = false
 var _finish_brake_timer: float = 0.0
 var _finish_ahead_toast_shown: bool = false
+var _out_of_fuel_stop_timer: float = 0.0
+var _out_of_fuel_coast_timer: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -186,6 +204,7 @@ func _ready() -> void:
 
 	_apply_difficulty_config()
 	_setup_vehicle()
+	_setup_shield()
 	_setup_camera()
 	_setup_finish_line()
 	_setup_ui()
@@ -332,6 +351,55 @@ func get_terrain_surface_y(x: float) -> float:
 		return terrain_generator.get_surface_y_at_world_x(x)
 	return 410.0
 
+## Computes the local horizontal span and lowest wheel/chassis clearance of a vehicle (read-only).
+func _compute_vehicle_footprint(veh: Node2D) -> Dictionary:
+	var min_x: float = -48.0
+	var max_x: float = 48.0
+	var max_bottom: float = 40.0
+	if is_instance_valid(veh):
+		var found_wheel := false
+		for w_name in ["RearWheel", "FrontWheel"]:
+			var w := veh.get_node_or_null(w_name) as Node2D
+			if not is_instance_valid(w):
+				continue
+			var r: float = 16.0
+			var cs := w.get_node_or_null("CollisionShape2D") as CollisionShape2D
+			if is_instance_valid(cs) and cs.shape is CircleShape2D:
+				r = (cs.shape as CircleShape2D).radius * maxf(absf(cs.scale.x), absf(cs.scale.y))
+			var wx: float = w.position.x
+			var wy: float = w.position.y
+			if not found_wheel:
+				min_x = wx - r - 6.0
+				max_x = wx + r + 6.0
+				max_bottom = wy + r
+				found_wheel = true
+			else:
+				min_x = minf(min_x, wx - r - 6.0)
+				max_x = maxf(max_x, wx + r + 6.0)
+				max_bottom = maxf(max_bottom, wy + r)
+		var chassis_cs := veh.get_node_or_null("ChassisCollision") as CollisionShape2D
+		if is_instance_valid(chassis_cs) and chassis_cs.shape is RectangleShape2D:
+			var rect_sz := (chassis_cs.shape as RectangleShape2D).size * Vector2(absf(chassis_cs.scale.x), absf(chassis_cs.scale.y))
+			min_x = minf(min_x, chassis_cs.position.x - rect_sz.x * 0.5)
+			max_x = maxf(max_x, chassis_cs.position.x + rect_sz.x * 0.5)
+			max_bottom = maxf(max_bottom, chassis_cs.position.y + rect_sz.y * 0.5)
+	return {"min_x": min_x, "max_x": max_x, "max_bottom": max_bottom}
+
+## Computes a safe upright spawn/recovery position strictly above the highest terrain point
+## across the vehicle's full wheelbase so wheels never spawn buried inside slopes or valleys.
+func _compute_safe_vehicle_spawn_pos(x: float, veh: Node2D = vehicle) -> Vector2:
+	var fp := _compute_vehicle_footprint(veh)
+	var min_x: float = float(fp["min_x"])
+	var max_x: float = float(fp["max_x"])
+	var max_bottom: float = float(fp["max_bottom"])
+	var min_surface_y: float = get_terrain_surface_y(x)
+	const SAMPLES := 8
+	for i in range(SAMPLES + 1):
+		var sample_x: float = x + lerpf(min_x, max_x, float(i) / float(SAMPLES))
+		min_surface_y = minf(min_surface_y, get_terrain_surface_y(sample_x))
+	const CLEARANCE_MARGIN := 6.0
+	return Vector2(x, min_surface_y - max_bottom - CLEARANCE_MARGIN)
+
 func _setup_vehicle() -> void:
 	if not is_instance_valid(vehicle_slot):
 		return
@@ -348,8 +416,7 @@ func _setup_vehicle() -> void:
 	if is_instance_valid(veh):
 		veh.name = "Vehicle"
 		_configure_vehicle_for_survival(veh, false)
-		var spawn_surface_y := get_terrain_surface_y(0.0)
-		veh.global_position = Vector2(0.0, spawn_surface_y - 38.0)
+		veh.global_position = _compute_safe_vehicle_spawn_pos(0.0, veh)
 		vehicle_slot.add_child(veh)
 		vehicle = veh
 		_configure_vehicle_for_survival(veh, false)
@@ -363,6 +430,25 @@ func _setup_vehicle() -> void:
 		if veh.has_signal("nitro_changed") and not veh.nitro_changed.is_connected(_on_vehicle_nitro_changed):
 			veh.nitro_changed.connect(_on_vehicle_nitro_changed)
 
+## Creates the gemstone/shield node as a child of the vehicle so the bubble follows
+## its position and rotation. Binds its state to the shared Survival HUD.
+func _setup_shield() -> void:
+	if not is_instance_valid(vehicle):
+		return
+	if not is_instance_valid(shield):
+		shield = ShieldScene.instantiate() as SurvivalShield
+		shield.name = "SurvivalShield"
+		vehicle.add_child(shield)
+		shield.position = Vector2(2.0, 3.0)
+		if not shield.gems_changed.is_connected(_on_shield_gems_changed):
+			shield.gems_changed.connect(_on_shield_gems_changed)
+		if not shield.charge_ready_changed.is_connected(_on_shield_charge_ready_changed):
+			shield.charge_ready_changed.connect(_on_shield_charge_ready_changed)
+		if not shield.state_changed.is_connected(_on_shield_state_changed):
+			shield.state_changed.connect(_on_shield_state_changed)
+	shield.reset_run(false)
+	_sync_shield_ui()
+
 ## Creates the coin / fuel-can spawner and binds its coin count to the HUD.
 func _setup_collectibles() -> void:
 	if not enable_collectibles:
@@ -372,10 +458,13 @@ func _setup_collectibles() -> void:
 	add_child(holder)
 	collectible_spawner = CollectibleSpawnerClass.new()
 	collectible_spawner.name = "CollectibleSpawner"
+	collectible_spawner.fuel_amount = fuel_refill_amount
 	add_child(collectible_spawner)
 	collectible_spawner.setup(vehicle, terrain_generator, obstacle_container, self, holder)
 	if not collectible_spawner.coins_changed.is_connected(_on_survival_coins_changed):
 		collectible_spawner.coins_changed.connect(_on_survival_coins_changed)
+	if not collectible_spawner.gem_collected.is_connected(_on_gem_collected):
+		collectible_spawner.gem_collected.connect(_on_gem_collected)
 	if is_instance_valid(hud) and hud.has_method("set_survival_coins"):
 		collectible_spawner.coins_changed.connect(hud.set_survival_coins)
 
@@ -413,6 +502,8 @@ func start_run() -> void:
 	current_state = RunState.READY
 	lock_vehicle()
 	_rollover_timer = 0.0
+	_out_of_fuel_stop_timer = 0.0
+	_out_of_fuel_coast_timer = 0.0
 
 	# 2. Release held driving and rotation inputs
 	Input.action_release("accelerate")
@@ -441,9 +532,8 @@ func start_run() -> void:
 	if is_instance_valid(terrain_generator):
 		terrain_generator.reset_generator(terrain_generator.initial_spawn_point)
 
-	# 7. Calculate new ground surface position
-	var spawn_surface_y := get_terrain_surface_y(0.0)
-	var spawn_pos := Vector2(0.0, spawn_surface_y - 38.0)
+	# 7. Calculate new ground surface position safely above the terrain contour
+	var spawn_pos := _compute_safe_vehicle_spawn_pos(0.0, vehicle)
 
 	# 8, 9, 10. Call existing VehicleController.reset_vehicle(spawn_pos)
 	if is_instance_valid(vehicle):
@@ -480,6 +570,11 @@ func start_run() -> void:
 	_is_nitro_offer_open = false
 	_next_nitro_prompt_coins = nitro_coin_cost
 	_run_coins_banked = 0
+	_is_purchasing_nitro = false
+	_nitro_purchase_cooldown = 0.0
+	_nitro_unlock_toast_shown = false
+	if is_instance_valid(shield):
+		shield.reset_run(false)
 	is_invulnerable = false
 	_invulnerability_timer = 0.0
 	survival_time = 0.0
@@ -509,6 +604,8 @@ func start_run() -> void:
 
 	if is_instance_valid(collectible_spawner):
 		collectible_spawner.reset()
+
+	_sync_shield_ui()
 
 	# 14. Unlock gameplay only after reset is complete
 	unlock_vehicle()
@@ -609,6 +706,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(collectible_spawner):
 		collectible_spawner.tick(delta)
 	_burn_fuel(delta)
+	_check_fuel_depletion(delta)
 
 	# Update invulnerability cooldown
 	if is_invulnerable:
@@ -642,14 +740,43 @@ func _process(delta: float) -> void:
 				_schedule_next_burning_asteroid()
 				_trigger_burning_asteroid_spawn()
 
-## Minimal Survival fuel use: fuel burns only while the player is accelerating, so the
-## collectible fuel cans have a purpose. Running dry only cuts drive power (existing vehicle
-## behaviour); it never ends the run.
+## Automatic Survival fuel consumption while driving (accelerating or moving/coasting).
+## Stops when paused, locked, or run has ended. Fuel never drops below zero.
 func _burn_fuel(delta: float) -> void:
-	if not enable_collectibles or fuel_burn_scale <= 0.0 or not is_instance_valid(vehicle):
+	if not enable_collectibles or not is_instance_valid(vehicle):
 		return
-	if vehicle.has_method("consume_fuel") and Input.is_action_pressed("accelerate"):
-		vehicle.consume_fuel(float(vehicle.fuel_burn_rate) * fuel_burn_scale * delta)
+	if not bool(vehicle.get("is_active")) or bool(vehicle.get("is_input_locked")):
+		return
+	if not vehicle.has_method("consume_fuel"):
+		return
+	var scale_to_burn: float = 0.0
+	if Input.is_action_pressed("accelerate"):
+		scale_to_burn = fuel_burn_scale
+	elif Input.is_action_pressed("brake_reverse") or (vehicle is RigidBody2D and absf((vehicle as RigidBody2D).linear_velocity.x) > 25.0):
+		scale_to_burn = idle_driving_fuel_burn_scale
+	if scale_to_burn > 0.0:
+		vehicle.consume_fuel(float(vehicle.fuel_burn_rate) * scale_to_burn * delta)
+
+## Triggers the existing Survival game-over flow once when fuel reaches zero and the car comes to a halt.
+func _check_fuel_depletion(delta: float) -> void:
+	if current_state != RunState.PLAYING or is_level_completed or not is_instance_valid(vehicle):
+		_out_of_fuel_stop_timer = 0.0
+		_out_of_fuel_coast_timer = 0.0
+		return
+	if not bool(vehicle.get("consumes_fuel")) or not ("current_fuel" in vehicle):
+		return
+	if float(vehicle.current_fuel) <= 0.0:
+		_out_of_fuel_coast_timer += delta
+		var speed: float = (vehicle as RigidBody2D).linear_velocity.length() if vehicle is RigidBody2D else 0.0
+		if speed < 18.0:
+			_out_of_fuel_stop_timer += delta
+		else:
+			_out_of_fuel_stop_timer = 0.0
+		if _out_of_fuel_stop_timer >= out_of_fuel_stop_grace or _out_of_fuel_coast_timer >= out_of_fuel_max_coast_duration:
+			finish_run("OUT OF FUEL!")
+	else:
+		_out_of_fuel_stop_timer = 0.0
+		_out_of_fuel_coast_timer = 0.0
 
 ## Checks whether the vehicle is sustained upside-down beyond the configured grace period.
 func _check_vehicle_rollover(delta: float) -> void:
@@ -685,12 +812,12 @@ func _lose_life_and_recover(reason: String) -> void:
 	if current_state == RunState.PLAYING:
 		_recover_vehicle_upright()
 
-## Places the vehicle upright on the road at its current x and re-enables driving.
+## Places the vehicle upright cleanly above the road at its current x and re-enables driving.
 func _recover_vehicle_upright() -> void:
 	if not is_instance_valid(vehicle):
 		return
 	var x: float = vehicle.global_position.x
-	var pos := Vector2(x, get_terrain_surface_y(x) - 38.0)
+	var pos := _compute_safe_vehicle_spawn_pos(x, vehicle)
 	if vehicle.has_method("recover_vehicle"):
 		vehicle.recover_vehicle(pos)
 	elif vehicle.has_method("reset_vehicle"):
@@ -919,7 +1046,7 @@ func create_pothole_at(pos: Vector2, angle: float = 0.0) -> Node2D:
 		pot.vehicle_entered_pothole.connect(func(_veh, _pos): play_sfx(SFX_POTHOLE, -2.0))
 	return pot
 
-func _on_obstacle_reported_hit(obstacle_id: String, _hit_pos: Vector2, obs_ref: Node = null, _extra: Node = null) -> void:
+func _on_obstacle_reported_hit(obstacle_id: String, hit_pos: Vector2, obs_ref: Node = null, _extra: Node = null) -> void:
 	var actual_obs: Node = obs_ref if is_instance_valid(obs_ref) else _extra
 	if is_instance_valid(actual_obs):
 		var can_dmg: Variant = actual_obs.get("can_damage_vehicle")
@@ -928,6 +1055,9 @@ func _on_obstacle_reported_hit(obstacle_id: String, _hit_pos: Vector2, obs_ref: 
 		var touched_g: Variant = actual_obs.get("has_touched_ground")
 		if touched_g != null and bool(touched_g):
 			return
+	if is_instance_valid(shield) and shield.is_protecting():
+		shield.absorb_impact(hit_pos)
+		return
 	register_obstacle_hit(obstacle_id, actual_obs)
 
 ## Authoritative method to register an obstacle hit.
@@ -944,6 +1074,10 @@ func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null
 		var touched_g: Variant = obstacle_node.get("has_touched_ground")
 		if touched_g != null and bool(touched_g):
 			return false
+		# The bubble absorbs obstacle hits instead of losing a life.
+		if is_instance_valid(shield) and shield.is_protecting():
+			shield.absorb_impact((obstacle_node as Node2D).global_position if obstacle_node is Node2D else (vehicle as Node2D).global_position)
+			return false
 
 	# Play collision impact SFX for confirmed hit
 	_play_obstacle_impact_sfx(_obstacle_id, obstacle_node)
@@ -955,6 +1089,10 @@ func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null
 	current_lives = maxi(0, current_lives - 1)
 	_update_heart_display()
 	lives_changed.emit(current_lives, max_lives)
+
+	# A life loss always wipes the shield timer and gem progress for the next attempt.
+	if is_instance_valid(shield):
+		shield.reset_run(true)
 
 	if current_lives <= 0:
 		_handle_lives_depleted()
@@ -1015,8 +1153,8 @@ func _on_vehicle_crashed() -> void:
 	_lose_life_and_recover("crash")
 
 func finish_run(reason: String = "GAME OVER") -> void:
-	# Reaching the finish line and running out of lives are exclusive end states.
-	if is_level_completed:
+	# Reaching the finish line and finishing a run are exclusive end states triggered once.
+	if current_state == RunState.FINISHED or is_level_completed:
 		return
 	_run_generation += 1
 	_is_nitro_offer_open = false
@@ -1024,6 +1162,9 @@ func finish_run(reason: String = "GAME OVER") -> void:
 		hud.hide_survival_nitro_offer()
 	_bank_survival_coins_to_wallet()
 	current_state = RunState.FINISHED
+	if is_instance_valid(shield):
+		shield.reset_run(false)
+	_sync_shield_ui()
 	Input.action_release("nitro")
 	lock_vehicle()
 	_sync_survival_nitro_ui()
@@ -1072,6 +1213,9 @@ func _on_retry_pressed() -> void:
 func _on_menu_pressed() -> void:
 	if is_instance_valid(victory_confetti):
 		victory_confetti.reset()
+	if is_instance_valid(shield):
+		shield.reset_run(false)
+		_sync_shield_ui()
 	_is_nitro_offer_open = false
 	if is_instance_valid(hud) and hud.has_method("hide_survival_nitro_offer"):
 		hud.hide_survival_nitro_offer()
@@ -1159,6 +1303,37 @@ func decline_survival_nitro_offer() -> void:
 	if is_instance_valid(hud) and hud.has_method("show_toast"):
 		hud.show_toast("COINS SAVED!", "Stored in Wallet (%d total)" % SaveManager.get_total_coins(), Color(1.0, 0.85, 0.2))
 
+## Handles Nitro button taps in Survival Mode:
+## - If Nitro is already active, lets the player fire it immediately.
+## - If not active and coins < 200, blocks activation and displays a top notification.
+## - If not active and coins >= 200, deducts 200 coins once (with rapid-tap debounce) and returns true
+##   so the caller can use the existing Nitro activation path.
+func handle_survival_nitro_button_down() -> bool:
+	if current_state != RunState.PLAYING or not is_instance_valid(vehicle):
+		return false
+	if has_survival_nitro:
+		return true
+
+	if _is_purchasing_nitro or _nitro_purchase_cooldown > 0.0:
+		return false
+
+	var cur_coins: int = collectible_spawner.coins_collected if is_instance_valid(collectible_spawner) else 0
+	if cur_coins < nitro_coin_cost or not can_buy_survival_nitro(1):
+		if is_instance_valid(hud) and hud.has_method("show_toast"):
+			hud.show_toast(
+				"Collect %d coins to unlock Nitro!" % nitro_coin_cost,
+				"%d / %d Coins" % [cur_coins, nitro_coin_cost],
+				Color(1.0, 0.72, 0.25)
+			)
+		return false
+
+	_is_purchasing_nitro = true
+	var bought: bool = buy_survival_nitro(1)
+	if bought:
+		_nitro_purchase_cooldown = NITRO_PURCHASE_COOLDOWN_SEC
+	_is_purchasing_nitro = false
+	return bought
+
 ## Purchases `charges` nitro tank(s) (`nitro_coin_cost` each) and stacks them (1x, 2x, 3x...).
 func buy_survival_nitro(charges: int = 1) -> bool:
 	if not can_buy_survival_nitro(charges):
@@ -1184,8 +1359,9 @@ func buy_survival_nitro(charges: int = 1) -> bool:
 	else:
 		_sync_survival_nitro_ui()
 	if is_instance_valid(hud) and hud.has_method("show_toast"):
-		var badge := "%dX NITRO READY!" % survival_nitro_charges if survival_nitro_charges > 1 else "NITRO READY!"
-		hud.show_toast(badge, "Hold Nitro / Shift / Space to boost", Color(0.25, 0.9, 1.0))
+		var remaining: int = collectible_spawner.coins_collected if is_instance_valid(collectible_spawner) else 0
+		var badge := "%dX NITRO ACTIVATED!" % survival_nitro_charges if survival_nitro_charges > 1 else "NITRO ACTIVATED!"
+		hud.show_toast(badge, "-%d Coins (%d left)" % [total_cost, remaining], Color(0.25, 0.9, 1.0))
 	return true
 
 func _bank_survival_coins_to_wallet() -> void:
@@ -1198,8 +1374,72 @@ func _bank_survival_coins_to_wallet() -> void:
 
 func _on_survival_coins_changed(total_coins: int) -> void:
 	_sync_survival_nitro_ui()
-	if current_state == RunState.PLAYING and not _is_nitro_offer_open and total_coins >= _next_nitro_prompt_coins:
-		_prompt_nitro_offer()
+	if current_state == RunState.PLAYING and not has_survival_nitro:
+		if total_coins >= nitro_coin_cost:
+			if not _nitro_unlock_toast_shown:
+				_nitro_unlock_toast_shown = true
+				if is_instance_valid(hud) and hud.has_method("show_toast"):
+					hud.show_toast("NITRO UNLOCKED!", "Tap Nitro button anytime (%d Coins)" % nitro_coin_cost, Color(0.25, 0.9, 1.0))
+		else:
+			_nitro_unlock_toast_shown = false
+
+# =========================================================================
+# GEMSTONE COLLECTION + SHIELD
+# =========================================================================
+
+func _on_gem_collected(_gem: SurvivalGem) -> void:
+	if is_instance_valid(shield):
+		shield.collect_gem()
+
+## Manual activation from the HUD Shield button. Locked until 5 gems are collected.
+func handle_survival_shield_button() -> bool:
+	if current_state != RunState.PLAYING:
+		return false
+	if not is_instance_valid(shield):
+		return false
+	var did_activate: bool = shield.activate()
+	if did_activate and is_instance_valid(hud) and hud.has_method("show_toast"):
+		hud.show_toast("SHIELD ACTIVE!", "10 seconds of protection", Color(0.25, 0.95, 1.0))
+	return did_activate
+
+func _on_shield_gems_changed(current: int, required: int) -> void:
+	survival_gems_changed.emit(current, required)
+	if is_instance_valid(hud) and hud.has_method("set_survival_gems"):
+		hud.set_survival_gems(current, required)
+
+func _on_shield_charge_ready_changed(ready: bool) -> void:
+	if ready and is_instance_valid(hud) and hud.has_method("show_toast"):
+		hud.show_toast("SHIELD READY!", "Tap the shield button (10s protection)", Color(0.25, 0.95, 1.0))
+	_sync_shield_ui()
+
+func _on_shield_state_changed(ready: bool, active: bool, remaining: float) -> void:
+	survival_shield_state_changed.emit(ready, active, remaining)
+	if is_instance_valid(hud) and hud.has_method("set_survival_shield_state"):
+		hud.set_survival_shield_state(ready, active, remaining)
+
+func _sync_shield_ui() -> void:
+	var ready: bool = false
+	var active: bool = false
+	var remaining: float = 0.0
+	var gems: int = 0
+	var required: int = SurvivalShield.GEMS_REQUIRED
+	if is_instance_valid(shield):
+		ready = shield.has_charge
+		active = shield.is_active
+		remaining = shield.time_remaining
+		gems = shield.gems
+		required = SurvivalShield.GEMS_REQUIRED
+	survival_gems_changed.emit(gems, required)
+	survival_shield_state_changed.emit(ready, active, remaining)
+	if is_instance_valid(hud):
+		if hud.has_method("set_survival_gems"):
+			hud.set_survival_gems(gems, required)
+		if hud.has_method("set_survival_shield_state"):
+			hud.set_survival_shield_state(ready, active, remaining)
+
+## Public refresh used by the shared HUD when it binds mid-run.
+func sync_shield_ui() -> void:
+	_sync_shield_ui()
 
 func _on_vehicle_nitro_changed(current: float, _max_val: float) -> void:
 	if has_survival_nitro and current <= 0.0:
@@ -1212,6 +1452,7 @@ func _on_vehicle_nitro_changed(current: float, _max_val: float) -> void:
 			has_survival_nitro = false
 			var cur_coins: int = collectible_spawner.coins_collected if is_instance_valid(collectible_spawner) else 0
 			_next_nitro_prompt_coins = maxi(nitro_coin_cost, cur_coins + 1) if cur_coins >= nitro_coin_cost else nitro_coin_cost
+			_nitro_unlock_toast_shown = (cur_coins >= nitro_coin_cost)
 			Input.action_release("nitro")
 			if is_instance_valid(vehicle):
 				if "nitro_enabled" in vehicle:
@@ -1351,6 +1592,8 @@ func _show_level_complete_panel() -> void:
 
 ## Post-finish braking: bleeds off the car's speed over a short distance, then locks it in place.
 func _physics_process(delta: float) -> void:
+	if _nitro_purchase_cooldown > 0.0 and current_state == RunState.PLAYING:
+		_nitro_purchase_cooldown = maxf(0.0, _nitro_purchase_cooldown - delta)
 	if _finish_brake_timer <= 0.0 or not is_level_completed:
 		return
 	_finish_brake_timer -= delta
