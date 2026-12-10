@@ -5,6 +5,7 @@ extends Node2D
 ## Owns vehicle spawn positioning, distance metric tracking, game-over detection, and local scene resets.
 
 const GameManagerScript = preload("res://scripts/core/GameManager.gd")
+const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 ## Reverse torque multiplier in Endless Mode so reverse is controlled without affecting braking or forward drive.
@@ -425,6 +426,7 @@ func execute_restart_transaction() -> void:
 	if is_instance_valid(prog_ctrl):
 		prog_ctrl.is_restart_in_progress = false
 	if is_instance_valid(game_manager):
+		HapticsManager.reset_run_guard()
 		game_manager.set("is_restart_in_progress", false)
 		game_manager.current_state = GameManagerScript.RunState.PLAYING
 		game_manager.run_restarted.emit()

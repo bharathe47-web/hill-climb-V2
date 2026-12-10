@@ -70,6 +70,7 @@ func _process(delta: float) -> void:
 				consume_fuel(fuel_drain_rate * idle_driving_fuel_drain_scale * delta)
 
 func start_run() -> void:
+	HapticsManager.reset_run_guard()
 	current_state = RunState.PLAYING
 	current_distance = 0.0
 	coins_collected = 0
@@ -106,10 +107,11 @@ func toggle_pause() -> void:
 func finish_run(reason: String = "") -> void:
 	if current_state == RunState.FINISHED:
 		return
-	HapticsManager.high()
 	
 	current_state = RunState.FINISHED
 	finish_reason = reason
+	if _is_fatal_death_reason(reason):
+		HapticsManager.play_death_haptic()
 	
 	if is_instance_valid(vehicle_ref) and vehicle_ref.has_method("set_active"):
 		vehicle_ref.set_active(false)
@@ -159,10 +161,12 @@ func add_fuel(amount: float) -> void:
 		current_fuel = minf(max_fuel, current_fuel + amount)
 		fuel_updated.emit(current_fuel, max_fuel)
 
+func _is_fatal_death_reason(reason: String) -> bool:
+	var r: String = reason.strip_edges().to_lower()
+	return r in ["crashed", "caught_by_lava", "vehicle_crashed", "death", "died"]
+
 func add_coins(amount: int) -> void:
 	coins_collected += amount
-	if amount > 0:
-		HapticsManager.low()
 	coins_updated.emit(coins_collected)
 
 ## Programmatically verifies and sets up required input actions if not present in InputMap

@@ -573,6 +573,8 @@ func _set_hierarchy_active(root_node: Node, active: bool) -> void:
 
 	if root_node.has_method("set_environment_active"):
 		root_node.set_environment_active(active)
+		if root_node == heaven_environment:
+			return
 	else:
 		if "visible" in root_node:
 			root_node.visible = active
