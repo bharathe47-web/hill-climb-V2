@@ -6,6 +6,7 @@ extends Node2D
 ## progressive difficulty scaling, spawner coordination for food obstacles, and Shared HUD binding.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const SurvivalRewardProvider = preload("res://scripts/modes/survival/SurvivalRewardProvider.gd")
 const GroundShadowClass = preload("res://scripts/components/survival_obstacles/ground_shadow.gd")
@@ -499,6 +500,7 @@ func _setup_ui() -> void:
 
 func start_run() -> void:
 	# 1. Lock the old gameplay state
+	HapticsManager.reset_run_guard()
 	current_state = RunState.READY
 	lock_vehicle()
 	_rollover_timer = 0.0
@@ -1152,6 +1154,18 @@ func _on_vehicle_crashed() -> void:
 	# dead mid-race (and inside the 0.8s debounce window it died without even losing a life).
 	_lose_life_and_recover("crash")
 
+func _is_fatal_survival_reason(reason: String) -> bool:
+	var r: String = reason.strip_edges().to_upper()
+	if r == "OUT OF FUEL!" or r.contains("COMPLETE"):
+		return false
+	return r in [
+		"NO LIVES REMAINING",
+		"EXTRA LIFE ALREADY USED",
+		"EXTRA LIFE SKIPPED OR FAILED",
+		"GAME OVER",
+		"CRASHED",
+	]
+
 func finish_run(reason: String = "GAME OVER") -> void:
 	# Reaching the finish line and finishing a run are exclusive end states triggered once.
 	if current_state == RunState.FINISHED or is_level_completed:
@@ -1162,6 +1176,8 @@ func finish_run(reason: String = "GAME OVER") -> void:
 		hud.hide_survival_nitro_offer()
 	_bank_survival_coins_to_wallet()
 	current_state = RunState.FINISHED
+	if _is_fatal_survival_reason(reason):
+		HapticsManager.play_death_haptic()
 	if is_instance_valid(shield):
 		shield.reset_run(false)
 	_sync_shield_ui()

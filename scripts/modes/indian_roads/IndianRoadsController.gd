@@ -9,6 +9,7 @@ const RouteData = preload("res://resources/routes/RouteData.gd")
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const StateSelectionScene = preload("res://scenes/modes/indian_roads/StateSelection.tscn")
 const IndianRoadTerrainScene = preload("res://scenes/modes/indian_roads/IndianRoadTerrain.tscn")
@@ -119,6 +120,7 @@ func _on_route_chosen_from_menu(route: RouteData) -> void:
 	start_route(route)
 
 func start_route(route: RouteData) -> void:
+	HapticsManager.reset_run_guard()
 	get_tree().paused = false
 	_run_seq += 1
 	_is_restarting_run = false
@@ -453,13 +455,15 @@ func _show_victory_screen(next_unlocked: String = "") -> void:
 func _on_vehicle_crashed() -> void:
 	if is_instance_valid(follow_camera) and follow_camera.has_method("add_trauma"):
 		follow_camera.add_trauma(0.7)
-	_trigger_restart_from_start("CRASHED!", "Starting route again from 0 m...")
+	_trigger_restart_from_start("CRASHED!", "Starting route again from 0 m...", true)
 
-func _trigger_restart_from_start(title: String, subtitle: String) -> void:
+func _trigger_restart_from_start(title: String, subtitle: String, is_fatal_death: bool = false) -> void:
 	# When the player crashes or runs out of fuel, restart the route from 0 m rather than recovering in place.
 	if current_state != ModeState.PLAYING or _is_restarting_run:
 		return
 	_is_restarting_run = true
+	if is_fatal_death:
+		HapticsManager.play_death_haptic()
 	_out_of_fuel_stop_timer = 0.0
 	var expected_seq: int = _run_seq
 

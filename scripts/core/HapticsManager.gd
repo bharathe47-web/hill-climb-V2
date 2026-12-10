@@ -1,33 +1,35 @@
 class_name HapticsManager
 extends RefCounted
 
-## HapticsManager: Lightweight static three-tier mobile vibration helper.
-## All gameplay/camera events route through here so desktop platforms stay silent
-## and the Settings -> Haptics toggle globally enables/disables feedback.
+## HapticsManager: Central authority for restrained, death-only handheld vibration.
+## All gameplay modes route through play_death_haptic() so desktop targets stay silent,
+## Settings -> Haptics is respected, and each run can pulse at most once until reset.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 
-const LOW_DURATION_MS: int = 15
-const MID_DURATION_MS: int = 40
-const HIGH_DURATION_MS: int = 75
+const DEATH_DURATION_MS: int = 100
+const DEATH_AMPLITUDE: float = 0.50
 
+static var _death_haptic_triggered_for_run: bool = false
 static var _recording_enabled: bool = false
 static var _recorded_pulses: Array[int] = []
+static var _recorded_amplitudes: Array[float] = []
 
-static func low() -> void:
-	_pulse(LOW_DURATION_MS)
+## Clears the per-run duplicate guard at genuine run start / restart without vibrating.
+static func reset_run_guard() -> void:
+	_death_haptic_triggered_for_run = false
 
-static func mid() -> void:
-	_pulse(MID_DURATION_MS)
-
-static func high() -> void:
-	_pulse(HIGH_DURATION_MS)
-
-static func _pulse(duration_ms: int) -> void:
+## Triggers one short, restrained vibration for an authoritative fatal player death.
+static func play_death_haptic() -> bool:
+	if _death_haptic_triggered_for_run:
+		return false
+	_death_haptic_triggered_for_run = true
 	if not SaveManager.get_haptics_enabled():
-		return
+		return false
 	if _recording_enabled:
-		_recorded_pulses.append(duration_ms)
+		_recorded_pulses.append(DEATH_DURATION_MS)
+		_recorded_amplitudes.append(DEATH_AMPLITUDE)
 	if not OS.has_feature("mobile"):
-		return
-	Input.vibrate_handheld(duration_ms)
+		return false
+	Input.vibrate_handheld(DEATH_DURATION_MS, DEATH_AMPLITUDE)
+	return true

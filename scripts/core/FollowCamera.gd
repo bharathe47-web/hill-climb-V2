@@ -1,8 +1,6 @@
 class_name FollowCamera
 extends Camera2D
 
-const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
-
 ## FollowCamera: Smoothly tracks the vehicle with velocity-based lookahead and vertical damping.
 
 @export var target: Node2D
@@ -85,7 +83,6 @@ func trigger_hell_rumble() -> void:
 ## Sharp crystalline shatter tremor when the angel breaks the Heaven exit road (distinct from Hell collapse).
 func trigger_heaven_road_break_shake() -> void:
 	trauma = clampf(maxf(trauma, 0.48), 0.0, 1.0)
-	HapticsManager.high()
 
 var _lava_chase_active: bool = false
 var _lava_chase_time: float = 0.0
@@ -119,7 +116,6 @@ func trigger_landing_thud() -> void:
 	if _hell_fall_active or _hell_melt_active:
 		return
 	add_trauma(0.25)
-	HapticsManager.mid()
 
 ## Pulls back zoom and pans/tilts up to dramatically frame the Normal->Heaven ramp ascent.
 func trigger_heaven_ascent_climb() -> void:
@@ -149,7 +145,6 @@ func trigger_hell_collapse_shake() -> void:
 	_hell_fall_elapsed = 0.0
 	_hell_collapse_active = true
 	add_trauma(0.55)
-	HapticsManager.high()
 
 ## Begins progressively escalating trauma when the collapsing vehicle becomes airborne toward the lava basin.
 func trigger_hell_fall_shake(fall_duration_sec: float = 1.30) -> void:
@@ -212,25 +207,19 @@ func update_biome_framing(biome_type: int) -> void:
 ## crosses the Heaven portal: reuses the same forward "yank" as a regular Nitro punch (so the
 ## two feel like a family of effects) but with extra trauma layered on top, since clearing into
 ## another realm should read as a bigger beat than routine boosting.
-var _suppress_nitro_haptic: bool = false
-
 func trigger_heaven_launch_surge() -> void:
-	_suppress_nitro_haptic = true
 	trigger_nitro_punch()
-	_suppress_nitro_haptic = false
 	add_trauma(0.12)
 
 ## Harder, heavier hit for crossing into Hell: more trauma than a hard landing, no zoom kick
 ## (this is a fall/slam, not a forward surge), so it reads distinctly from the Heaven launch.
 func trigger_hell_portal_slam() -> void:
 	add_trauma(HELL_IMPACT_TRAUMA)
-	HapticsManager.high()
 
 ## A gentler settle for crossing the Return portal back to Normal Land: a small bump rather
 ## than a slam or a surge, matching the calmer, "back to baseline" character of that moment.
 func trigger_return_portal_settle() -> void:
 	add_trauma(0.15)
-	HapticsManager.mid()
 
 ## Sustained ambient unrest while actually driving through Hell (as opposed to the one-off
 ## entry rumble above): a small persistent shake floor that holds for as long as the player
@@ -259,8 +248,6 @@ func trigger_nitro_punch() -> void:
 	add_trauma(0.12)
 	_nitro_punch_time = 0.0
 	_nitro_punch_active = 1.0
-	if not _suppress_nitro_haptic:
-		HapticsManager.low()
 
 ## Instantly snaps camera to target position with follow offset (no lerp delay on start/reset)
 func snap_to_target() -> void:
