@@ -9,7 +9,6 @@ const RouteData = preload("res://resources/routes/RouteData.gd")
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
-const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const StateSelectionScene = preload("res://scenes/modes/indian_roads/StateSelection.tscn")
 const IndianRoadTerrainScene = preload("res://scenes/modes/indian_roads/IndianRoadTerrain.tscn")
@@ -305,8 +304,6 @@ func _on_vehicle_nitro_changed(current: float, max_n: float) -> void:
 
 func _on_coin_collected(val: int) -> void:
 	session_coins += val
-	if val > 0:
-		HapticsManager.light()
 	if is_instance_valid(hud):
 		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
 
@@ -462,7 +459,6 @@ func _trigger_restart_from_start(title: String, subtitle: String) -> void:
 	# When the player crashes or runs out of fuel, restart the route from 0 m rather than recovering in place.
 	if current_state != ModeState.PLAYING or _is_restarting_run:
 		return
-	HapticsManager.heavy()
 	_is_restarting_run = true
 	_out_of_fuel_stop_timer = 0.0
 	var expected_seq: int = _run_seq

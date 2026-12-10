@@ -7,21 +7,21 @@ extends RefCounted
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 
-const LIGHT_DURATION_MS: int = 20
-const MEDIUM_DURATION_MS: int = 45
-const HEAVY_DURATION_MS: int = 80
+const LOW_DURATION_MS: int = 15
+const MID_DURATION_MS: int = 40
+const HIGH_DURATION_MS: int = 75
 
 static var _recording_enabled: bool = false
 static var _recorded_pulses: Array[int] = []
 
-static func light() -> void:
-	_pulse(LIGHT_DURATION_MS)
+static func low() -> void:
+	_pulse(LOW_DURATION_MS)
 
-static func medium() -> void:
-	_pulse(MEDIUM_DURATION_MS)
+static func mid() -> void:
+	_pulse(MID_DURATION_MS)
 
-static func heavy() -> void:
-	_pulse(HEAVY_DURATION_MS)
+static func high() -> void:
+	_pulse(HIGH_DURATION_MS)
 
 static func _pulse(duration_ms: int) -> void:
 	if not SaveManager.get_haptics_enabled():

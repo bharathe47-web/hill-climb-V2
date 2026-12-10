@@ -5,7 +5,6 @@ extends RigidBody2D
 ## Dual-wheel suspension joints, dynamic RPM audio, air tilt flips, stunts & airtime detection, and upgrade tiers.
 
 const LandingDustEffectClass = preload("res://scripts/components/effects/landing_dust_effect.gd")
-const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 
 signal crashed
 signal fuel_changed(current: float, max_fuel: float)
@@ -1414,15 +1413,11 @@ func consume_fuel(amount: float) -> void:
 
 func refuel(amount: float) -> void:
 	current_fuel = clampf(current_fuel + amount, 0.0, max_fuel)
-	if amount > 0.0:
-		HapticsManager.light()
 	fuel_changed.emit(current_fuel, max_fuel)
 
 func refill_nitro(amount: float = 50.0) -> void:
 	current_nitro = clampf(current_nitro + amount, 0.0, max_nitro)
 	_last_nitro_pct_emitted = int((current_nitro / max_nitro) * 100.0) if max_nitro > 0.0 else 0
-	if amount > 0.0:
-		HapticsManager.light()
 	nitro_changed.emit(current_nitro, max_nitro)
 
 ## Sets nitro energy directly (clamped to [0, max_nitro]) and syncs HUD/state.

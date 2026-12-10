@@ -12,7 +12,6 @@ signal fuel_collected(amount: float)
 
 const COIN_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_coin.tscn")
 const FUEL_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_fuel_can.tscn")
-const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 
 @export_group("Coins")
 ## Distance gap between coin groups (px). Coins are the frequent collectible.
@@ -177,7 +176,6 @@ func _on_collected(kind: int, value: float, pickup: SurvivalCollectible) -> void
 	_active.erase(pickup)
 	if kind == SurvivalCollectible.Kind.COIN:
 		coins_collected += int(value)
-		HapticsManager.light()
 		coins_changed.emit(coins_collected)
 	else:
 		if is_instance_valid(vehicle) and vehicle.has_method("refuel"):

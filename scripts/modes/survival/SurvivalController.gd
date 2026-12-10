@@ -6,7 +6,6 @@ extends Node2D
 ## progressive difficulty scaling, spawner coordination for food obstacles, and Shared HUD binding.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
-const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const SurvivalRewardProvider = preload("res://scripts/modes/survival/SurvivalRewardProvider.gd")
 const GroundShadowClass = preload("res://scripts/components/survival_obstacles/ground_shadow.gd")
@@ -1019,7 +1018,6 @@ func finish_run(reason: String = "GAME OVER") -> void:
 	# Reaching the finish line and running out of lives are exclusive end states.
 	if is_level_completed:
 		return
-	HapticsManager.heavy()
 	_run_generation += 1
 	_is_nitro_offer_open = false
 	if is_instance_valid(hud) and hud.has_method("hide_survival_nitro_offer"):
