@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0yw6x123wnre"
-path="res://.godot/imported/banner_wave_strip35.png-a0edac5995fe2b3fc3501aa930982726.ctex"
+uid="uid://53wj1g0dcm7m"
+path="res://.godot/imported/countryside_hill_meadow_tex.png-03fc1e2b63a2ac00520ea48f7d5a0dee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/hell/architecture/banners/banner_wave_strip35.png"
-dest_files=["res://.godot/imported/banner_wave_strip35.png-a0edac5995fe2b3fc3501aa930982726.ctex"]
+source_file="res://assets/environment/parallax/countryside_hill_meadow_tex.png"
+dest_files=["res://.godot/imported/countryside_hill_meadow_tex.png-03fc1e2b63a2ac00520ea48f7d5a0dee.ctex"]
 
 [params]
 

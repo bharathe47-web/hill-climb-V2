@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da2ehmb5chsxj"
-path="res://.godot/imported/brazier_fire_strip26.png-fe332e13d2367a0c11b190b03d35da4f.ctex"
+uid="uid://px2xbvxihxqi"
+path="res://.godot/imported/countryside_grass_top_rich.png-4fafa648ddcf7a11dfbcbe89abb9248c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/hell/architecture/braziers/brazier_fire_strip26.png"
-dest_files=["res://.godot/imported/brazier_fire_strip26.png-fe332e13d2367a0c11b190b03d35da4f.ctex"]
+source_file="res://assets/terrain/surfaces/countryside_grass_top_rich.png"
+dest_files=["res://.godot/imported/countryside_grass_top_rich.png-4fafa648ddcf7a11dfbcbe89abb9248c.ctex"]
 
 [params]
 

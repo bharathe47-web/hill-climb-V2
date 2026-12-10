@@ -81,6 +81,15 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
+[node name="ImpactFlash" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+visible = false
+z_index = 4
+position = Vector2(24, -6)
+scale = Vector2(0.5, 0.35)
+modulate = Color(1, 0.98, 0.85, 0)
+texture = ExtResource("3_glow")
+
 [node name="ImpactSparks" type="CPUParticles2D" parent="."]
 material = SubResource("CanvasItemMaterial_add")
 position = Vector2(10, -6)

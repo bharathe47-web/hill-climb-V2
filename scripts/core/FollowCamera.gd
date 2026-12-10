@@ -1,6 +1,8 @@
 class_name FollowCamera
 extends Camera2D
 
+const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
+
 ## FollowCamera: Smoothly tracks the vehicle with velocity-based lookahead and vertical damping.
 
 @export var target: Node2D
@@ -25,6 +27,9 @@ extends Camera2D
 @export var hell_melt_zoom_delta: float = 0.42
 @export var hell_melt_horizontal_offset: float = 48.0
 @export var hell_melt_vertical_offset: float = -12.0
+
+@export_group("Lava Chase Framing")
+@export var lava_chase_horizontal_offset: float = -150.0
 
 var trauma: float = 0.0
 var _trauma_time: float = 0.0
@@ -80,26 +85,41 @@ func trigger_hell_rumble() -> void:
 ## Sharp crystalline shatter tremor when the angel breaks the Heaven exit road (distinct from Hell collapse).
 func trigger_heaven_road_break_shake() -> void:
 	trauma = clampf(maxf(trauma, 0.48), 0.0, 1.0)
+	HapticsManager.high()
 
 var _lava_chase_active: bool = false
 var _lava_chase_time: float = 0.0
+var _lava_chase_offset_blend: float = 0.0
+var _last_portal_slam_msec: int = -1000
 
 ## Sustained surging rumble while the Hell exit lava wave rises and chases the vehicle.
 func trigger_lava_chase_rumble() -> void:
 	_lava_chase_active = true
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 	add_trauma(0.32)
 
 ## Ends the sustained Hell exit lava chase rumble once safely across the portal, caught, or reset.
 func end_lava_chase_rumble() -> void:
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
+
+## Crisp one-shot thud when the Hell exit lava wave slams to a halt at the Return Portal mouth.
+func trigger_lava_portal_stop_slam() -> void:
+	end_lava_chase_rumble()
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_portal_slam_msec < 180:
+		return
+	_last_portal_slam_msec = now_ms
+	add_trauma(0.36)
 
 ## Tactile impact trauma on landing in catch basin or terrace (suppressed during controlled Hell fall/melt beat)
 func trigger_landing_thud() -> void:
 	if _hell_fall_active or _hell_melt_active:
 		return
 	add_trauma(0.25)
+	HapticsManager.mid()
 
 ## Pulls back zoom and pans/tilts up to dramatically frame the Normal->Heaven ramp ascent.
 func trigger_heaven_ascent_climb() -> void:
@@ -129,6 +149,7 @@ func trigger_hell_collapse_shake() -> void:
 	_hell_fall_elapsed = 0.0
 	_hell_collapse_active = true
 	add_trauma(0.55)
+	HapticsManager.high()
 
 ## Begins progressively escalating trauma when the collapsing vehicle becomes airborne toward the lava basin.
 func trigger_hell_fall_shake(fall_duration_sec: float = 1.30) -> void:
@@ -159,6 +180,7 @@ func end_hell_melt_focus() -> void:
 	_hell_melt_shimmer_time = 0.0
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 	follow_offset.x = _base_follow_offset_x
 
 ## Clears urgent collapse & melt camera framing inside the 2.0s black-screen reveal
@@ -190,19 +212,25 @@ func update_biome_framing(biome_type: int) -> void:
 ## crosses the Heaven portal: reuses the same forward "yank" as a regular Nitro punch (so the
 ## two feel like a family of effects) but with extra trauma layered on top, since clearing into
 ## another realm should read as a bigger beat than routine boosting.
+var _suppress_nitro_haptic: bool = false
+
 func trigger_heaven_launch_surge() -> void:
+	_suppress_nitro_haptic = true
 	trigger_nitro_punch()
+	_suppress_nitro_haptic = false
 	add_trauma(0.12)
 
 ## Harder, heavier hit for crossing into Hell: more trauma than a hard landing, no zoom kick
 ## (this is a fall/slam, not a forward surge), so it reads distinctly from the Heaven launch.
 func trigger_hell_portal_slam() -> void:
 	add_trauma(HELL_IMPACT_TRAUMA)
+	HapticsManager.high()
 
 ## A gentler settle for crossing the Return portal back to Normal Land: a small bump rather
 ## than a slam or a surge, matching the calmer, "back to baseline" character of that moment.
 func trigger_return_portal_settle() -> void:
 	add_trauma(0.15)
+	HapticsManager.mid()
 
 ## Sustained ambient unrest while actually driving through Hell (as opposed to the one-off
 ## entry rumble above): a small persistent shake floor that holds for as long as the player
@@ -231,6 +259,8 @@ func trigger_nitro_punch() -> void:
 	add_trauma(0.12)
 	_nitro_punch_time = 0.0
 	_nitro_punch_active = 1.0
+	if not _suppress_nitro_haptic:
+		HapticsManager.low()
 
 ## Instantly snaps camera to target position with follow offset (no lerp delay on start/reset)
 func snap_to_target() -> void:
@@ -253,6 +283,7 @@ func reset_camera() -> void:
 	_hell_melt_shimmer_time = 0.0
 	_lava_chase_active = false
 	_lava_chase_time = 0.0
+	_lava_chase_offset_blend = 0.0
 	follow_offset.x = _base_follow_offset_x
 	rotation = 0.0
 	zoom = Vector2(base_zoom, base_zoom)
@@ -272,8 +303,10 @@ func _physics_process(delta: float) -> void:
 	_heaven_ascent_blend = lerpf(_heaven_ascent_blend, 1.0 if _heaven_ascent_active else 0.0, clampf(delta * ascent_rate, 0.0, 1.0))
 	_hell_collapse_blend = lerpf(_hell_collapse_blend, 1.0 if _hell_collapse_active else 0.0, clampf(delta * 4.2, 0.0, 1.0))
 	_hell_melt_blend = lerpf(_hell_melt_blend, 1.0 if _hell_melt_active else 0.0, clampf(delta * 3.8, 0.0, 1.0))
+	_lava_chase_offset_blend = lerpf(_lava_chase_offset_blend, 1.0 if _lava_chase_active else 0.0, clampf(delta * 3.8, 0.0, 1.0))
 
 	follow_offset.x = lerpf(_base_follow_offset_x, hell_melt_horizontal_offset, _hell_melt_blend)
+	follow_offset.x = lerpf(follow_offset.x, lava_chase_horizontal_offset, _lava_chase_offset_blend)
 	var desired_vertical_offset: float = lerpf(target_vertical_offset + scenic_vertical_offset, heaven_ascent_vertical_offset, _heaven_ascent_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, 28.0, _hell_collapse_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, hell_melt_vertical_offset, _hell_melt_blend)

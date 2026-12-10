@@ -34,8 +34,8 @@ static func create_normal_land_profile() -> Resource:
 	prof.set_script(load("res://scripts/terrain/BiomeTerrainProfile.gd"))
 	prof.set("profile_name", "Normal Land")
 	prof.set("biome_type", 0) # NORMAL_LAND
-	prof.set("ground_texture", load("res://assets/terrain/surfaces/countryside_grass_top.png"))
-	prof.set("subsoil_texture", load("res://assets/terrain/surfaces/countryside_earth_strata.png"))
+	prof.set("ground_texture", load("res://assets/terrain/surfaces/countryside_grass_top_rich.png"))
+	prof.set("subsoil_texture", load("res://assets/terrain/surfaces/countryside_soil_strata_rich.png"))
 	prof.set("ground_color", Color(1.0, 1.0, 1.0, 1.0))
 	prof.set("subsoil_color", Color(1.0, 1.0, 1.0, 1.0))
 	prof.set("surface_friction", 1.0)

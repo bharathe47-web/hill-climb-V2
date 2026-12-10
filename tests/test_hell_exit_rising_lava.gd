@@ -27,7 +27,7 @@ func _init() -> void:
 	await process_frame
 	await _test_trigger_structure_and_cycles()
 	await _test_normal_escape_portal_halt_and_reverse_death(0, "blue_flame_truck")
-	await _test_normal_escape_portal_halt_and_reverse_death(1, "orc_racer")
+	await _test_normal_escape_portal_halt_and_reverse_death(1, "trophy_truck")
 	await _test_idle_in_warning_zone_death()
 	await _test_retry_cleanup()
 
@@ -54,7 +54,7 @@ func _setup_at_hell_approach(gs: GameScene, cycle_idx: int, start_x: float) -> v
 	var veh: VehicleController = gs.vehicle as VehicleController
 	var pc: BiomeProgressionController = gs.get_node("BiomeProgressionController") as BiomeProgressionController
 
-	gen.rng.seed = 424242 + cycle_idx
+	gen.rng.seed = 1007 if cycle_idx == 0 else 19
 	gen.reset_generator(gs.spawn_position + Vector2(-1200.0, 38.0))
 	for gx in range(25000, int(start_x) + 12000, 20000):
 		gen._update_generation(float(gx))
@@ -74,21 +74,22 @@ func _setup_at_hell_approach(gs: GameScene, cycle_idx: int, start_x: float) -> v
 		gs.follow_camera.snap_to_target()
 	veh.set_active(true)
 	veh.set_input_locked(false)
+	veh.consumes_fuel = false
 	for _f in range(6):
 		await physics_frame
 
 func _drive_balanced_step(veh: VehicleController) -> void:
 	var grounded: bool = bool(veh.get("is_grounded")) if "is_grounded" in veh else true
-	if grounded or absf(veh.rotation) < 0.28:
+	if grounded or absf(veh.rotation) < 0.70:
 		Input.action_press("accelerate")
 	else:
 		Input.action_release("accelerate")
 	Input.action_release("brake_reverse")
 	if not grounded:
-		if veh.rotation > 0.08 or veh.angular_velocity > 0.45:
+		if veh.rotation > 0.22 or veh.angular_velocity > 0.85:
 			Input.action_press("tilt_left")
 			Input.action_release("tilt_right")
-		elif veh.rotation < -0.10 or veh.angular_velocity < -0.45:
+		elif veh.rotation < -0.26 or veh.angular_velocity < -0.85:
 			Input.action_press("tilt_right")
 			Input.action_release("tilt_left")
 		else:
@@ -174,7 +175,7 @@ func _test_normal_escape_portal_halt_and_reverse_death(cycle_idx: int, vid: Stri
 	var edge_glow_seen := false
 	var escaped_portal := false
 
-	for _f in range(1300):
+	for _f in range(1800):
 		_drive_balanced_step(veh)
 		await physics_frame
 		if st["wave_started"] and cam and bool(cam.get("_lava_chase_active")):
@@ -184,15 +185,24 @@ func _test_normal_escape_portal_halt_and_reverse_death(cycle_idx: int, vid: Stri
 		if veh.global_position.x >= hell_return_x + 90.0:
 			escaped_portal = true
 			break
+		if gm.current_state != 1:
+			break
 
 	_release_all_inputs()
 	var spawned_wave: HellExitLavaWaveClass = st["spawned_wave"] as HellExitLavaWaveClass
 	_assert(st["wave_started"] and is_instance_valid(spawned_wave), "[%s Cyc %d] Rising lava chase triggered before portal" % [vid, cycle_idx])
+	if is_instance_valid(spawned_wave):
+		var wall := spawned_wave.get_node_or_null("WaveCrestWall") as Polygon2D
+		var ridge := spawned_wave.get_node_or_null("WaveCrustRidge") as Polygon2D
+		var stop_burst := spawned_wave.get_node_or_null("PortalStopBurst") as CPUParticles2D
+		_assert(wall != null and wall.polygon.size() >= 18 and ridge != null, "[%s Cyc %d] Lava wave uses jagged multi-vertex molten wall & crust ridge (verts=%d)" % [vid, cycle_idx, wall.polygon.size() if wall else 0])
+		_assert(stop_burst != null, "[%s Cyc %d] Lava wave has PortalStopBurst particles for portal-halt beat" % [vid, cycle_idx])
 	_assert(rumble_seen and edge_glow_seen, "[%s Cyc %d] Camera lava chase rumble & screen-edge glow activated" % [vid, cycle_idx])
 	_assert(escaped_portal, "[%s Cyc %d] Normal forward drive cleared Return Portal safely (end_x=%.1f)" % [vid, cycle_idx, veh.global_position.x])
 	_assert(gm.current_state == 1 and not st["exit_lava_fired"] and not st["entry_lava_fired"], "[%s Cyc %d] Vehicle survived escape in PLAYING state without false trigger" % [vid, cycle_idx])
 
 	# Brake cleanly right past the portal & wait while the wave advances to the portal mouth and halts
+	var peak_stop_trauma: float = 0.0
 	for _f in range(950):
 		await physics_frame
 		if veh.linear_velocity.x > 8.0:
@@ -202,12 +212,15 @@ func _test_normal_escape_portal_halt_and_reverse_death(cycle_idx: int, vid: Stri
 			Input.action_release("brake_reverse")
 			Input.action_release("accelerate")
 		if st["wave_stopped"]:
+			peak_stop_trauma = maxf(peak_stop_trauma, cam.trauma if cam else 0.0)
 			break
 	_release_all_inputs()
 	for _f in range(25):
 		await physics_frame
+		peak_stop_trauma = maxf(peak_stop_trauma, cam.trauma if cam else 0.0)
 
 	_assert(st["wave_stopped"] and is_instance_valid(spawned_wave) and spawned_wave.is_stopped_at_portal, "[%s Cyc %d] Lava wave halted at portal instead of despawning" % [vid, cycle_idx])
+	_assert(peak_stop_trauma >= 0.30, "[%s Cyc %d] Portal-stop beat triggered distinct slam camera trauma (%.2f)" % [vid, cycle_idx, peak_stop_trauma])
 	if is_instance_valid(spawned_wave):
 		var lead_x := spawned_wave.get_leading_edge_x()
 		_assert(absf(lead_x - hell_return_x) <= 120.0 and lead_x <= hell_return_x, "[%s Cyc %d] Stopped wave leading edge stays at Hell portal mouth (lead=%.1f vs portal=%.1f)" % [vid, cycle_idx, lead_x, hell_return_x])

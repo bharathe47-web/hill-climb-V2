@@ -92,7 +92,7 @@ const LANDSLIDE_LENGTH: float = 2100.0
 const LANDSLIDE_DROP: float = 920.0
 const LANDSLIDE_HELL_GAP_END: float = 2500.0 # Hell terrain terrace starts at +25m past collapse lip (725m + 1000*k)
 const HELL_EXIT_LAVA_WARN_DISTANCE: float = 5400.0 # ~54m before Return Portal (946m + 1000*k)
-const HELL_EXIT_LAVA_WAVE_SPEED: float = 260.0
+const HELL_EXIT_LAVA_WAVE_SPEED: float = 185.0
 const HELL_EXIT_LAVA_WAVE_WIDTH: float = 1800.0
 const HELL_EXIT_LAVA_WAVE_DEPTH: float = 680.0
 const HELL_EXIT_LAVA_LEAD_BEHIND: float = 420.0
@@ -111,6 +111,7 @@ var _spawned_heaven_exit_cycles: Dictionary = {}
 var _spawned_guardian_cycles: Dictionary = {}
 var _pending_heaven_apron_cycles: Dictionary = {}
 var _pending_normal_exit_apron_cycles: Dictionary = {}
+var _pending_normal_return_apron_cycles: Dictionary = {}
 var _pending_hell_apron_cycles: Dictionary = {}
 var _hell_spawn_points: Dictionary = {}
 
@@ -713,11 +714,22 @@ func _update_recurring_900m_generation() -> void:
 			ret_portal.traversed.connect(func(_p, c_idx): _on_portal_traversed(_p, c_idx, "return"))
 			add_child(ret_portal)
 			active_portals.append(ret_portal)
+		_pending_normal_return_apron_cycles[cycle_idx] = true
 
 	# 6. Post-Hell Normal Return Runway [1000m..1300m) + 1000*k -> Next Heaven Ramp
 	var next_heaven_cycle: int = cycle_idx + 1
 	var next_ramp_start: float = next_heaven_x - HEAVEN_RAMP_LENGTH
 	if safe_x < next_ramp_start and not _spawned_heaven_ramp_cycles.has(next_heaven_cycle):
+		if _pending_normal_return_apron_cycles.has(cycle_idx):
+			_pending_normal_return_apron_cycles.erase(cycle_idx)
+			var apron_len := minf(850.0, next_ramp_start - safe_x)
+			if apron_len >= 220.0:
+				var prev_prof := active_terrain_profile
+				active_terrain_profile = normal_terrain_profile
+				var apron_seg := _create_segment(TerrainSegment.SegmentType.FLAT, apron_len, 0.0, 0.0, 0.0, current_slope, 0.0)
+				_attach_segment(apron_seg, enable_pickups)
+				active_terrain_profile = prev_prof
+				return
 		_spawn_normal_runway_step(next_ramp_start, false)
 	elif not _spawned_heaven_ramp_cycles.has(next_heaven_cycle):
 		_spawn_heaven_ramp_and_portal(next_heaven_cycle)
@@ -943,6 +955,19 @@ func _select_segment_type(_diff: float, is_heaven: bool = false) -> TerrainSegme
 		else:
 			return TerrainSegment.SegmentType.PLATEAU_DROP
 
+func _resolve_hell_exit_seam_x(seg_biome_type: int, start_wx: float, end_wx: float) -> float:
+	if not enable_biome_cycle or end_wx < 99500.0:
+		return -1.0
+	var mid_cycle: float = roundf(0.5 * (start_wx + end_wx) / 100000.0)
+	if mid_cycle < 1.0:
+		return -1.0
+	var seam_x: float = mid_cycle * 100000.0
+	if seg_biome_type == 2 and end_wx >= seam_x - 380.0 and start_wx <= seam_x + 1.0:
+		return seam_x
+	if seg_biome_type == 0 and start_wx >= seam_x - 1.0 and start_wx <= seam_x + 440.0:
+		return seam_x
+	return -1.0
+
 func _create_segment(
 	type: TerrainSegment.SegmentType,
 	length_val: float,
@@ -970,6 +995,7 @@ func _create_segment(
 	seg.start_distance_m = seg.start_world_x / 100.0
 	seg.end_distance_m = seg.end_world_x / 100.0
 	seg.biome_type = 0 if type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE else get_biome_type_for_world_x(seg.start_world_x)
+	seg.hell_exit_seam_x = _resolve_hell_exit_seam_x(seg.biome_type, seg.start_world_x, seg.end_world_x)
 	seg.is_foreboding_runway = _is_foreboding_normal_x(seg.start_world_x) and type != TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE
 	if type == TerrainSegment.SegmentType.LANDSLIDE_COLLAPSE:
 		seg.terrain_profile = normal_terrain_profile
@@ -1266,6 +1292,7 @@ func clear_terrain() -> void:
 	_spawned_guardian_cycles.clear()
 	_pending_heaven_apron_cycles.clear()
 	_pending_normal_exit_apron_cycles.clear()
+	_pending_normal_return_apron_cycles.clear()
 	_pending_hell_apron_cycles.clear()
 	_hell_spawn_points.clear()
 	

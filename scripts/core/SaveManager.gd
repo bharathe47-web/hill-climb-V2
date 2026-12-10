@@ -13,6 +13,7 @@ const DEFAULT_SAVE_DATA: Dictionary = {
 	"runs_played": 0,
 	"sound_volume": 1.0,
 	"music_volume": 1.0,
+	"haptics_enabled": true,
 	"selected_vehicle_id": "blue_flame_truck",
 	"survival_difficulty": 0,
 	"unlocked_vehicles": ["blue_flame_truck"],
@@ -36,6 +37,9 @@ const DEFAULT_SAVE_DATA: Dictionary = {
 
 ## Optional custom path for isolated testing
 static var custom_save_path: String = ""
+static var _cached_haptics_path: String = ""
+static var _cached_haptics_set: bool = false
+static var _cached_haptics_enabled: bool = true
 
 static func get_save_path() -> String:
 	if not custom_save_path.is_empty():
@@ -98,6 +102,9 @@ static func save_game(data: Dictionary) -> bool:
 	var json_string := JSON.stringify(data, "\t")
 	file.store_string(json_string)
 	file.close()
+	_cached_haptics_path = path
+	_cached_haptics_enabled = bool(data.get("haptics_enabled", true))
+	_cached_haptics_set = true
 	return true
 
 static func get_best_distance() -> float:
@@ -157,6 +164,21 @@ static func set_sound_volume(vol: float) -> bool:
 	data["sound_volume"] = clampf(vol, 0.0, 1.0)
 	return save_game(data)
 
+static func get_haptics_enabled() -> bool:
+	var path := get_save_path()
+	if _cached_haptics_set and _cached_haptics_path == path:
+		return _cached_haptics_enabled
+	var data := load_save()
+	_cached_haptics_path = path
+	_cached_haptics_enabled = bool(data.get("haptics_enabled", true))
+	_cached_haptics_set = true
+	return _cached_haptics_enabled
+
+static func set_haptics_enabled(value: bool) -> bool:
+	var data := load_save()
+	data["haptics_enabled"] = bool(value)
+	return save_game(data)
+
 static func get_survival_difficulty() -> int:
 	var data := load_save()
 	return clampi(int(data.get("survival_difficulty", 0)), 0, 2)
@@ -186,6 +208,8 @@ static func record_run(distance: float, coins: int) -> Dictionary:
 	}
 
 static func reset_save() -> bool:
+	_cached_haptics_set = false
+	_cached_haptics_path = ""
 	var path := get_save_path()
 	if FileAccess.file_exists(path):
 		var dir := DirAccess.open("user://")

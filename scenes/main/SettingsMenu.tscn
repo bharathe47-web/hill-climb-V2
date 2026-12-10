@@ -175,6 +175,31 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 
+[node name="HapticsSection" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/Panel/Margin/VBox/HapticsSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.9, 0.78, 1)
+theme_override_fonts/font = ExtResource("2_font_future")
+theme_override_font_sizes/font_size = 16
+text = "HAPTICS"
+
+[node name="Spacer" type="Control" parent="Center/Panel/Margin/VBox/HapticsSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HapticsCheckButton" type="CheckButton" parent="Center/Panel/Margin/VBox/HapticsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.88, 0.45, 1)
+theme_override_fonts/font = ExtResource("3_font_bold")
+theme_override_font_sizes/font_size = 16
+button_pressed = true
+text = "ON"
+
 [node name="Buttons" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 20
