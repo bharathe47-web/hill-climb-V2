@@ -71,6 +71,7 @@ var _next_gem_x: float = 0.0
 var _last_coin_end_x: float = -INF
 var _active: Array[SurvivalCollectible] = []
 var _active_gems: Array[SurvivalGem] = []
+var _gems_suppressed: bool = false
 
 func setup(p_vehicle: Node, p_terrain: Node, p_obstacles: Node, p_world: Node, p_container: Node2D) -> void:
 	vehicle = p_vehicle
@@ -89,6 +90,22 @@ func reset() -> void:
 	_next_fuel_x = start_x + 2400.0
 	_next_gem_x = start_x + 1050.0
 	_last_coin_end_x = -INF
+	_gems_suppressed = false
+
+func is_gems_suppressed() -> bool:
+	return _gems_suppressed
+
+## Temporarily hides and disables collection for all remaining Shield gems during
+## an active Shield, and ensures newly spawned gems inherit the same state.
+func set_gems_suppressed(suppressed: bool) -> void:
+	_gems_suppressed = suppressed
+	for g in _active_gems:
+		if is_instance_valid(g) and not g.is_collected:
+			g.set_shield_suppressed(suppressed)
+	if is_instance_valid(container):
+		for child in container.get_children():
+			if child is SurvivalGem and not (child as SurvivalGem).is_collected:
+				(child as SurvivalGem).set_shield_suppressed(suppressed)
 
 ## Deducts collected run coins (e.g., buying optional Survival nitro) and notifies listeners.
 func spend_coins(amount: int) -> bool:
@@ -219,6 +236,8 @@ func _spawn_gem(start_x: float) -> void:
 	gem.collected.connect(_on_gem_collected)
 	container.add_child(gem)
 	_active_gems.append(gem)
+	if _gems_suppressed:
+		gem.set_shield_suppressed(true)
 
 func _on_gem_collected(gem: SurvivalGem) -> void:
 	_active_gems.erase(gem)

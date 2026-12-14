@@ -1092,10 +1092,6 @@ func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null
 	_update_heart_display()
 	lives_changed.emit(current_lives, max_lives)
 
-	# A life loss always wipes the shield timer and gem progress for the next attempt.
-	if is_instance_valid(shield):
-		shield.reset_run(true)
-
 	if current_lives <= 0:
 		_handle_lives_depleted()
 
@@ -1429,6 +1425,8 @@ func _on_shield_charge_ready_changed(ready: bool) -> void:
 	_sync_shield_ui()
 
 func _on_shield_state_changed(ready: bool, active: bool, remaining: float) -> void:
+	if is_instance_valid(collectible_spawner) and collectible_spawner.is_gems_suppressed() != active:
+		collectible_spawner.set_gems_suppressed(active)
 	survival_shield_state_changed.emit(ready, active, remaining)
 	if is_instance_valid(hud) and hud.has_method("set_survival_shield_state"):
 		hud.set_survival_shield_state(ready, active, remaining)
@@ -1444,6 +1442,8 @@ func _sync_shield_ui() -> void:
 		active = shield.is_active
 		remaining = shield.time_remaining
 		gems = shield.gems
+	if is_instance_valid(collectible_spawner) and collectible_spawner.is_gems_suppressed() != active:
+		collectible_spawner.set_gems_suppressed(active)
 		required = SurvivalShield.GEMS_REQUIRED
 	survival_gems_changed.emit(gems, required)
 	survival_shield_state_changed.emit(ready, active, remaining)
