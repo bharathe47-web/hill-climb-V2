@@ -1488,6 +1488,7 @@ func reset_vehicle(at_position: Vector2) -> void:
 		PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 		PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
 	
+	_update_wheel_visuals()
 	_update_struts()
 	
 	if is_inside_tree() and engine_audio and not engine_audio.playing:
@@ -1511,10 +1512,10 @@ func reset_vehicle(at_position: Vector2) -> void:
 
 @export_group("Visual Suspension (render only)")
 ## Max sideways offset (px) of a drawn wheel from its mount.
-@export var visual_wheel_slide: float = 3.5
+@export var visual_wheel_slide: float = 0.8
 ## Visible suspension travel (px): how far a drawn wheel may move up into / down away from the body.
-@export var visual_travel_up: float = 12.0
-@export var visual_travel_down: float = 10.0
+@export var visual_travel_up: float = 0.5
+@export var visual_travel_down: float = 2.5
 ## Max distance (px) the drawn body may be lifted/lowered to keep the wheels attached.
 @export var visual_body_max_offset: float = 20.0
 
@@ -1589,14 +1590,14 @@ func _update_wheel_visuals() -> void:
 			node.position = _vis_body_point(base[0])
 			node.rotation = base[1] + _vis_body_tilt
 
-	# Drawn wheels: sideways clamped under the (drawn) mount; vertically on the physics wheel,
-	# minus any excess the body could not absorb (extreme cases only).
+	# Drawn wheels: sideways clamped under the (drawn) mount; vertically anchored to the drawn
+	# body mount plus only the bounded visual travel (dr - er), so wheels never enter/overlap the body.
 	var rmv := _vis_body_point(rm)
-	_vis_rear_local = Vector2(rmv.x + clampf(dr.x, -visual_wheel_slide, visual_wheel_slide), rm.y + dr.y - (er - er_c))
+	_vis_rear_local = Vector2(rmv.x + clampf(dr.x, -visual_wheel_slide, visual_wheel_slide), rmv.y + (dr.y - er))
 	_vis_place_wheel_sprites(rear_wheel, _vis_rear_local)
 	if has_front:
 		var fmv := _vis_body_point(fm)
-		_vis_front_local = Vector2(fmv.x + clampf(df.x, -visual_wheel_slide, visual_wheel_slide), fm.y + df.y - (ef - ef_c))
+		_vis_front_local = Vector2(fmv.x + clampf(df.x, -visual_wheel_slide, visual_wheel_slide), fmv.y + (df.y - ef))
 		_vis_place_wheel_sprites(front_wheel, _vis_front_local)
 ## Recovers the vehicle to an upright position safely while preserving current fuel and nitro progress
 func recover_vehicle(at_position: Vector2) -> void:

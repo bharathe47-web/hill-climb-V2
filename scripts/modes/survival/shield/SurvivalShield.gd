@@ -230,7 +230,7 @@ func absorb_impact(world_position: Vector2) -> bool:
 	_flash_dome()
 	return true
 
-## Fully clears shield state, timer, visuals and gem progress (run reset / life loss / game over).
+## Fully clears shield state, timer, visuals and gem progress (run reset / game over).
 func reset_run(play_sound: bool = false) -> void:
 	if is_active and play_sound:
 		_play_deactivate()

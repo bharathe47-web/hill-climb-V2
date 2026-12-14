@@ -29,6 +29,7 @@ static var _burst_frames: SpriteFrames
 @export var rotate_speed: float = 1.9
 
 var is_collected: bool = false
+var is_shield_suppressed: bool = false
 
 @onready var glow: Sprite2D = get_node_or_null("Glow")
 @onready var sprite: Node2D = get_node_or_null("Sprite")
@@ -67,6 +68,23 @@ func _ready() -> void:
 
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)
+
+	if is_shield_suppressed:
+		set_shield_suppressed(true)
+
+## Temporarily hides and disables collection for this gem while Shield is active,
+## or restores visibility and collection when Shield expires.
+func set_shield_suppressed(suppressed: bool) -> void:
+	if is_collected:
+		return
+	is_shield_suppressed = suppressed
+	visible = not suppressed
+	set_process(not suppressed)
+	if is_instance_valid(_idle_sparkles):
+		_idle_sparkles.emitting = not suppressed
+	if suppressed and is_instance_valid(_sparkle_audio) and _sparkle_audio.playing:
+		_sparkle_audio.stop()
+	monitoring = not suppressed
 
 func _setup_idle_sparkles() -> void:
 	_idle_sparkles = CPUParticles2D.new()
@@ -128,7 +146,7 @@ func _process(delta: float) -> void:
 			_sparkle_audio.play()
 
 func _on_body_entered(body: Node) -> void:
-	if is_collected or not _is_vehicle(body):
+	if is_collected or is_shield_suppressed or not _is_vehicle(body):
 		return
 	is_collected = true
 	set_deferred("monitoring", false)
