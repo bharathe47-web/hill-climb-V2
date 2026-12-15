@@ -151,8 +151,8 @@ func _test_drivetrain_forward_reverse_and_brake() -> void:
 	var fwd_r_tau_est := veh.rear_wheel.angular_velocity * r_inertia
 	var fwd_f_tau_est := veh.front_wheel.angular_velocity * f_inertia
 	var fwd_ratio := fwd_r_tau_est / maxf(0.001, fwd_f_tau_est)
-	_assert(fwd_r_tau_est > fwd_f_tau_est and absf(fwd_ratio - (1.18 / 0.48)) < 0.18,
-		"Forward drive: rear_wheel is primary (1.18x), front_wheel is 0.48x assist (ratio=%.3f vs 2.458)" % fwd_ratio)
+	_assert(fwd_r_tau_est > fwd_f_tau_est and absf(fwd_ratio - (1.24 / 0.50)) < 0.18,
+		"Forward drive: rear_wheel is primary (1.24x), front_wheel is 0.50x assist (ratio=%.3f vs 2.480)" % fwd_ratio)
 
 	# Braking check (while moving forward, even with is_reverse_blocked = true): both wheels decelerate via brake_torque
 	veh.front_wheel.angular_velocity = 40.0

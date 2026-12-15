@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3 uid="uid://hv2b10b2mb11"]
+[gd_resource type="SpriteFrames" format=3]
 
-[ext_resource type="Texture2D" uid="uid://b0yw6x123wnre" path="res://assets/environments/hell/architecture/banners/banner_wave_strip35.png" id="1_sivfh"]
+[ext_resource type="Texture2D" path="res://assets/environments/hell/architecture/banners/banner_wave_strip35.png" id="1_sivfh"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_dpxhi"]
 atlas = ExtResource("1_sivfh")

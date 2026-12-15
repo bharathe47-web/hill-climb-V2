@@ -1118,10 +1118,10 @@ func _handle_input(delta: float) -> void:
 			var rear_max_speed: float = active_max_speed * (1.26 if low_grip_or_climb else 1.08)
 			if rear_wheel and rear_wheel.angular_velocity < rear_max_speed:
 				var rear_factor: float = clampf((rear_max_speed - rear_wheel.angular_velocity) / (rear_max_speed * 0.16), 0.0, 1.0)
-				rear_wheel.apply_torque(active_motor_torque * 1.18 * effective_accel * rear_factor)
+				rear_wheel.apply_torque(active_motor_torque * 1.24 * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
 				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.16), 0.0, 1.0)
-				front_wheel.apply_torque(active_motor_torque * 0.48 * effective_accel * front_factor)
+				front_wheel.apply_torque(active_motor_torque * 0.50 * effective_accel * front_factor)
 			# Subtle anti-flip pitch guard on very steep climbs so strong rear torque grips cleanly
 			if is_grounded and rotation < -0.45 and linear_velocity.x > 40.0 and not is_heaven_ascent_active:
 				var r_hit: bool = rear_wheel != null and rear_wheel.get_contact_count() > 0
