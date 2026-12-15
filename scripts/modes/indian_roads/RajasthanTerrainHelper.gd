@@ -86,16 +86,12 @@ static func plan_scenery_slots(
 				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["wall_sandstone"], "h": 52.0, "z": -1})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
 				adv = rng.randf_range(780.0, 1080.0)
-			elif tex["prop_camel"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["prop_camel"], "h": 88.0, "z": -2})
-				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
-				adv = rng.randf_range(860.0, 1160.0)
+			elif tex["bush_grass"]:
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["bush_grass"], "h": 50.0, "z": -1})
+				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
+				adv = rng.randf_range(760.0, 1060.0)
 		elif dist_m < 1000.0:
-			if roll < 0.42 and tex["prop_camel"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["prop_camel"], "h": rng.randf_range(84.0, 94.0), "z": -2})
-				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
-				adv = rng.randf_range(880.0, 1220.0)
-			elif roll < 0.74 and tex["tree_palm"]:
+			if roll < 0.44 and tex["tree_palm"]:
 				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["tree_palm"], "h": rng.randf_range(180.0, 218.0), "z": -2})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 115.0, "ease": 85.0})
 				adv = rng.randf_range(780.0, 1100.0)
@@ -112,9 +108,9 @@ static func plan_scenery_slots(
 				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["tree_palm"], "h": rng.randf_range(185.0, 222.0), "z": -2})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 115.0, "ease": 85.0})
 				adv = rng.randf_range(720.0, 1020.0)
-			elif tex["prop_camel"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["prop_camel"], "h": 88.0, "z": -2})
-				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
+			elif tex["wall_sandstone"]:
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["wall_sandstone"], "h": 54.0, "z": -1})
+				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
 				adv = rng.randf_range(780.0, 1080.0)
 
 		return {"slots": slots, "pads": pads, "advance": adv}
@@ -179,6 +175,5 @@ static func _load_rj_textures() -> Dictionary:
 		"bush_thorn": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/bush_rj_thorn_scrub.png"),
 		"bush_grass": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/bush_rj_dry_grass.png"),
 		"wall_sandstone": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/prop_rj_sandstone_wall.png"),
-		"prop_camel": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/prop_rj_camel.png"),
 		"osian_pillar": Renderer.load_tex("res://assets/backgrounds/rajasthan/landmarks/osian_temple_pillar.png"),
 	}

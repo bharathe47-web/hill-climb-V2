@@ -479,4 +479,3 @@ func _on_biome_changed(new_biome: int, biome_name: String) -> void:
 				ambience_player.pitch_scale = 0.85
 			_:
 				ambience_player.pitch_scale = 1.0
-

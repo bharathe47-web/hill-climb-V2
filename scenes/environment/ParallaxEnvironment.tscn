@@ -1,29 +1,83 @@
-[gd_scene load_steps=26 format=3 uid="uid://parallax_environment_001"]
+[gd_scene load_steps=38 format=3 uid="uid://parallax_environment_001"]
 
 [ext_resource type="Script" path="res://scripts/environment/ParallaxEnvironment.gd" id="1_parallax_script"]
+[ext_resource type="Shader" path="res://scripts/shaders/celestial_atmospheric_glow.gdshader" id="30_glow_shader"]
+[ext_resource type="Texture2D" path="res://assets/environments/heaven/vfx/particles/light_01.png" id="31_light_tex"]
+[ext_resource type="Shader" path="res://scripts/shaders/parallax_ridge_depth.gdshader" id="32_ridge_shader"]
+[ext_resource type="Shader" path="res://scripts/shaders/foliage_wind_depth.gdshader" id="33_foliage_shader"]
+[ext_resource type="Shader" path="res://scripts/shaders/prop_directional_depth.gdshader" id="34_prop_shader"]
 [ext_resource type="Texture2D" path="res://assets/environment/sky/sky_daylight_1920x1200.png" id="2_sky_tex"]
 [ext_resource type="Texture2D" path="res://assets/environment/sky/sun_daylight_element.svg" id="3_sun_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/clouds/cloud_cirrus_03.png" id="4_cirrus"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/sky/clouds_tn_day.png" id="4_cirrus"]
 [ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_02_distant_mountains.png" id="5_mtn_tex"]
 [ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_03_distant_hills.png" id="6_hills_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/clouds/cloud_cumulus_01.png" id="7_cumulus1"]
-[ext_resource type="Texture2D" path="res://assets/environment/clouds/cloud_cumulus_02.png" id="8_cumulus2"]
-[ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_04_forest_silhouettes.png" id="9_forest_silhouettes"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/sky/clouds_tn_day.png" id="7_cumulus1"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/sky/clouds_tn_day.png" id="8_cumulus2"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_pine_silhouette.png" id="9_forest_silhouettes"]
 [ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_05_midground_forest.png" id="10_mid_forest"]
 [ext_resource type="Texture2D" path="res://assets/environment/parallax/layer_06_foreground_scenery.png" id="11_near_scenery"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/bushes/bush_cozy_green.png" id="14_bush_shrub"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/fences/wooden_fence_01.png" id="16_fence"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/fences/wooden_fence_broken.png" id="17_fence_broken"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/plants/flower_yellow.png" id="18_flower_yellow"]
+[ext_resource type="Texture2D" path="res://assets/terrain/rocks/large_rock_boulder_01.png" id="16_fence"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/plants/fern_wild.png" id="17_fence_broken"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/plants/grass_clump_dense.png" id="18_flower_yellow"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/signs/wooden_signpost.png" id="21_signpost"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/props/fallen_log_01.png" id="22_fallen_log"]
+[ext_resource type="Texture2D" path="res://assets/terrain/rocks/large_rock_boulder_01.png" id="22_fallen_log"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_pine_silhouette.png" id="23_pine"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_oak_silhouette.png" id="24_oak"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_birch_silhouette.png" id="25_birch"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/props/distant_windmill.png" id="26_windmill"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/props/distant_farmhouse.png" id="27_farmhouse"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/props/hay_bale_round.png" id="28_hay_bale"]
+[ext_resource type="Texture2D" path="res://assets/environment/countryside/bushes/bush_cozy_green.png" id="28_hay_bale"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/bushes/bush_berry.png" id="29_berry_bush"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sun_outer"]
+shader = ExtResource("30_glow_shader")
+shader_parameter/glow_color = Color(1, 0.92, 0.65, 0.42)
+shader_parameter/base_alpha = 0.28
+shader_parameter/pulse_speed = 0.45
+shader_parameter/pulse_intensity = 0.04
+shader_parameter/radial_sharpness = 1.6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sun_inner"]
+shader = ExtResource("30_glow_shader")
+shader_parameter/glow_color = Color(1, 0.96, 0.78, 0.65)
+shader_parameter/base_alpha = 0.45
+shader_parameter/pulse_speed = 0.7
+shader_parameter/pulse_intensity = 0.05
+shader_parameter/radial_sharpness = 2.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mtn_ridge"]
+shader = ExtResource("32_ridge_shader")
+shader_parameter/ridge_light_tint = Color(1, 0.95, 0.88, 1)
+shader_parameter/valley_mist_tint = Color(0.74, 0.85, 0.96, 1)
+shader_parameter/ridge_highlight = 0.26
+shader_parameter/mist_strength = 0.42
+shader_parameter/top_y = 80.0
+shader_parameter/bottom_y = 540.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mid_hills"]
+shader = ExtResource("32_ridge_shader")
+shader_parameter/ridge_light_tint = Color(0.95, 1, 0.88, 1)
+shader_parameter/valley_mist_tint = Color(0.68, 0.82, 0.88, 1)
+shader_parameter/ridge_highlight = 0.22
+shader_parameter/mist_strength = 0.28
+shader_parameter/top_y = 260.0
+shader_parameter/bottom_y = 580.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_near_hills"]
+shader = ExtResource("32_ridge_shader")
+shader_parameter/ridge_light_tint = Color(0.94, 1, 0.82, 1)
+shader_parameter/valley_mist_tint = Color(0.54, 0.72, 0.62, 1)
+shader_parameter/ridge_highlight = 0.18
+shader_parameter/mist_strength = 0.16
+shader_parameter/top_y = 320.0
+shader_parameter/bottom_y = 640.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_foliage"]
+shader = ExtResource("33_foliage_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_prop_depth"]
+shader = ExtResource("34_prop_shader")
 
 [node name="ParallaxEnvironment" type="ParallaxBackground"]
 script = ExtResource("1_parallax_script")
@@ -46,37 +100,41 @@ color = Color(0.72, 0.84, 0.96, 0.35)
 polygon = PackedVector2Array(-6000, 180, 30000, 180, 30000, 800, -6000, 800)
 
 [node name="SunSprite" type="Sprite2D" parent="SkyLayer"]
+visible = false
 position = Vector2(980, 95)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("3_sun_tex")
 
-[node name="SunGlowOuter" type="Polygon2D" parent="SkyLayer"]
+[node name="SunGlowOuter" type="Sprite2D" parent="SkyLayer"]
+material = SubResource("ShaderMaterial_sun_outer")
 position = Vector2(980, 95)
-color = Color(1, 0.92, 0.65, 0.18)
-polygon = PackedVector2Array(0, -90, 64, -64, 90, 0, 64, 64, 0, 90, -64, 64, -90, 0, -64, -64)
+scale = Vector2(1.05, 1.05)
+texture = ExtResource("31_light_tex")
 
-[node name="SunGlow" type="Polygon2D" parent="SkyLayer"]
+[node name="SunGlow" type="Sprite2D" parent="SkyLayer"]
+material = SubResource("ShaderMaterial_sun_inner")
 position = Vector2(980, 95)
-color = Color(1, 0.95, 0.75, 0.3)
-polygon = PackedVector2Array(0, -56, 40, -40, 56, 0, 40, 40, 0, 56, -40, 40, -56, 0, -40, -40)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("31_light_tex")
 
 [node name="DistantCloudsLayer" type="ParallaxLayer" parent="."]
 motion_scale = Vector2(0.03, 0.015)
-motion_mirroring = Vector2(2400, 0)
+motion_mirroring = Vector2(1920, 0)
 
 [node name="CirrusCloud1" type="Sprite2D" parent="DistantCloudsLayer"]
-position = Vector2(220, 55)
-scale = Vector2(1.2, 1.2)
+modulate = Color(1, 1, 1, 0.65)
+position = Vector2(960, 72)
+scale = Vector2(0.95, 0.72)
 texture = ExtResource("4_cirrus")
 
 [node name="CirrusCloud2" type="Sprite2D" parent="DistantCloudsLayer"]
-position = Vector2(1050, 75)
-scale = Vector2(1.4, 1.3)
+visible = false
+position = Vector2(1050, 80)
 texture = ExtResource("4_cirrus")
 
 [node name="CirrusCloud3" type="Sprite2D" parent="DistantCloudsLayer"]
-position = Vector2(1780, 45)
-scale = Vector2(1.1, 1.1)
+visible = false
+position = Vector2(1780, 52)
 texture = ExtResource("4_cirrus")
 
 [node name="DistantMountainsLayer" type="ParallaxLayer" parent="."]
@@ -84,6 +142,7 @@ motion_scale = Vector2(0.08, 0.04)
 motion_mirroring = Vector2(2560, 0)
 
 [node name="MountainRange" type="Polygon2D" parent="DistantMountainsLayer"]
+material = SubResource("ShaderMaterial_mtn_ridge")
 color = Color(0.55, 0.62, 0.72, 0.95)
 polygon = PackedVector2Array(0, 1600, 0, 320, 240, 140, 480, 300, 680, 220, 920, 90, 1160, 270, 1400, 180, 1680, 80, 1920, 240, 2180, 160, 2400, 280, 2490, 310, 2560, 320, 2560, 1600)
 
@@ -189,38 +248,42 @@ motion_scale = Vector2(0.18, 0.08)
 motion_mirroring = Vector2(2048, 0)
 
 [node name="HillsBody" type="Polygon2D" parent="MidHillsLayer"]
+material = SubResource("ShaderMaterial_mid_hills")
 color = Color(0.24, 0.44, 0.36, 0.92)
 polygon = PackedVector2Array(0, 1600, 0, 360, 220, 330, 460, 370, 720, 290, 980, 350, 1240, 270, 1520, 340, 1780, 280, 1940, 330, 2048, 360, 2048, 1600)
 
 [node name="DistantWindmill" type="Sprite2D" parent="MidHillsLayer"]
-modulate = Color(0.24, 0.42, 0.35, 0.85)
-position = Vector2(720, 260)
-scale = Vector2(0.35, 0.35)
+material = SubResource("ShaderMaterial_prop_depth")
+modulate = Color(0.76, 0.84, 0.80, 0.88)
+position = Vector2(720, 222)
+scale = Vector2(0.32, 0.32)
 texture = ExtResource("26_windmill")
 
 [node name="DistantFarmhouse" type="Sprite2D" parent="MidHillsLayer"]
-modulate = Color(0.24, 0.42, 0.35, 0.85)
-position = Vector2(1240, 245)
-scale = Vector2(0.35, 0.35)
+material = SubResource("ShaderMaterial_prop_depth")
+modulate = Color(0.78, 0.86, 0.82, 0.88)
+position = Vector2(1240, 232)
+scale = Vector2(0.34, 0.34)
 texture = ExtResource("27_farmhouse")
 
 [node name="CloudsLayer" type="ParallaxLayer" parent="."]
 motion_scale = Vector2(0.12, 0.05)
-motion_mirroring = Vector2(1800, 0)
+motion_mirroring = Vector2(1920, 0)
 
 [node name="CumulusCloud1" type="Sprite2D" parent="CloudsLayer"]
-position = Vector2(260, 125)
-scale = Vector2(1.5, 1.5)
+modulate = Color(1, 1, 1, 0.86)
+position = Vector2(960, 108)
+scale = Vector2(1.0, 0.85)
 texture = ExtResource("7_cumulus1")
 
 [node name="CumulusCloud2" type="Sprite2D" parent="CloudsLayer"]
-position = Vector2(880, 95)
-scale = Vector2(1.6, 1.6)
+visible = false
+position = Vector2(880, 92)
 texture = ExtResource("8_cumulus2")
 
 [node name="CumulusCloud3" type="Sprite2D" parent="CloudsLayer"]
-position = Vector2(1420, 145)
-scale = Vector2(1.4, 1.4)
+visible = false
+position = Vector2(1420, 136)
 texture = ExtResource("7_cumulus1")
 
 [node name="MidForestLayer" type="ParallaxLayer" parent="."]
@@ -256,6 +319,7 @@ motion_scale = Vector2(0.28, 0.12)
 motion_mirroring = Vector2(1920, 0)
 
 [node name="NearHillsBody" type="Polygon2D" parent="NearHillsLayer"]
+material = SubResource("ShaderMaterial_near_hills")
 color = Color(0.26, 0.52, 0.24, 0.95)
 polygon = PackedVector2Array(0, 1600, 0, 390, 280, 350, 540, 410, 860, 340, 1160, 390, 1480, 330, 1720, 370, 1840, 395, 1920, 390, 1920, 1600)
 
@@ -273,65 +337,77 @@ motion_scale = Vector2(0.32, 0.13)
 motion_mirroring = Vector2(2176, 0)
 
 [node name="ForegroundScenery1" type="Sprite2D" parent="NearSceneryLayer"]
+material = SubResource("ShaderMaterial_foliage")
 modulate = Color(0.28, 0.48, 0.30, 0.82)
 position = Vector2(272, 330)
 scale = Vector2(0.48, 0.48)
 texture = ExtResource("23_pine")
 
 [node name="ForegroundScenery2" type="Sprite2D" parent="NearSceneryLayer"]
+material = SubResource("ShaderMaterial_foliage")
 modulate = Color(0.28, 0.48, 0.30, 0.82)
 position = Vector2(816, 335)
 scale = Vector2(0.46, 0.46)
 texture = ExtResource("24_oak")
 
 [node name="ForegroundScenery3" type="Sprite2D" parent="NearSceneryLayer"]
+material = SubResource("ShaderMaterial_foliage")
 modulate = Color(0.28, 0.48, 0.30, 0.82)
 position = Vector2(1360, 330)
 scale = Vector2(0.48, 0.48)
 texture = ExtResource("25_birch")
 
 [node name="ForegroundScenery4" type="Sprite2D" parent="NearSceneryLayer"]
+material = SubResource("ShaderMaterial_foliage")
 modulate = Color(0.28, 0.48, 0.30, 0.82)
 position = Vector2(1904, 330)
 scale = Vector2(0.45, 0.45)
 texture = ExtResource("23_pine")
 
 [node name="Fence1" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(180, 415)
-scale = Vector2(0.7, 0.7)
+material = SubResource("ShaderMaterial_prop_depth")
+position = Vector2(180, 412)
+scale = Vector2(0.34, 0.34)
 texture = ExtResource("16_fence")
 
 [node name="BerryBush1" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(450, 412)
-scale = Vector2(0.55, 0.55)
+material = SubResource("ShaderMaterial_foliage")
+position = Vector2(450, 410)
+scale = Vector2(0.44, 0.44)
 texture = ExtResource("29_berry_bush")
 
 [node name="BrokenFence" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(720, 415)
-scale = Vector2(0.7, 0.7)
+material = SubResource("ShaderMaterial_foliage")
+position = Vector2(720, 412)
+scale = Vector2(0.42, 0.42)
 texture = ExtResource("17_fence_broken")
 
 [node name="BushShrub1" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(780, 405)
-scale = Vector2(0.38, 0.38)
+material = SubResource("ShaderMaterial_foliage")
+position = Vector2(780, 402)
+scale = Vector2(0.32, 0.32)
 texture = ExtResource("14_bush_shrub")
 
 [node name="HayBale1" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(960, 412)
-scale = Vector2(0.55, 0.55)
+material = SubResource("ShaderMaterial_foliage")
+position = Vector2(960, 405)
+scale = Vector2(0.30, 0.30)
 texture = ExtResource("28_hay_bale")
 
 [node name="FlowerYellow1" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(1290, 420)
-scale = Vector2(0.6, 0.6)
+material = SubResource("ShaderMaterial_foliage")
+position = Vector2(1290, 418)
+scale = Vector2(0.38, 0.38)
 texture = ExtResource("18_flower_yellow")
 
 [node name="Signpost" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(1250, 412)
-scale = Vector2(0.75, 0.75)
+material = SubResource("ShaderMaterial_prop_depth")
+position = Vector2(1250, 396)
+scale = Vector2(0.44, 0.44)
 texture = ExtResource("21_signpost")
 
 [node name="FallenLog" type="Sprite2D" parent="NearSceneryLayer"]
-position = Vector2(1780, 418)
-scale = Vector2(0.7, 0.7)
+material = SubResource("ShaderMaterial_prop_depth")
+position = Vector2(1780, 414)
+scale = Vector2(0.36, 0.36)
 texture = ExtResource("22_fallen_log")

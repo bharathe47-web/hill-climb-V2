@@ -5,6 +5,8 @@ extends Node2D
 ## shared across all 6 Indian Roads state maps.
 ## Supports 5 physical roadside sign types with steel posts/gantries rooted cleanly at ground_y (y = 0).
 
+const SignBoardShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
+
 enum SignType {
 	DIRECTION,
 	LOCATION,
@@ -79,6 +81,7 @@ func _rebuild() -> void:
 	if sign_type == SignType.WARNING:
 		_board_w = clampf(maxf(124.0, float(title_text.length()) * 7.8 + 26.0), 124.0, 210.0)
 		_board_h = 26.0
+		SignBoardShadowHelper.attach_shadow(self, Vector2(2.5, post_bottom_y + 1.5), 24.0, 7.5, 0.36, 0, true, true)
 		_title_lbl = _make_label(title_text.to_upper(), fnt, 10, Color(0.08, 0.09, 0.11, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 		_title_lbl.position = Vector2(-_board_w * 0.5 + 4.0, board_elevation_y + 18.0)
 		_title_lbl.size = Vector2(_board_w - 8.0, 20.0)
@@ -92,6 +95,10 @@ func _rebuild() -> void:
 	var extra_right := 48.0 if (show_arrow or distance_text != "") else 14.0
 	_board_w = clampf(maxf(min_board_width, float(max_chars) * 8.2 + extra_left + extra_right), 175.0, 340.0)
 	_board_h = 56.0 if subtitle_text != "" else 42.0
+
+	var post_offset := maxf(34.0, _board_w * 0.34)
+	for sx: float in [-post_offset, post_offset]:
+		SignBoardShadowHelper.attach_shadow(self, Vector2(sx + 2.5, post_bottom_y + 1.5), 24.0, 7.5, 0.36, 0, true, true)
 
 	var left_x := -_board_w * 0.5 + extra_left
 	var text_w := _board_w - extra_left - extra_right
@@ -144,6 +151,29 @@ func _make_label(txt: String, fnt: Font, fsize: int, col: Color, align: Horizont
 	l.add_theme_constant_override("shadow_offset_y", 1)
 	return l
 
+func _draw_cylindrical_post(sx: float, y_top: float, y_bot: float, post_w: float, base_col: Color, cast_shadow_h: float) -> void:
+	var h := maxf(2.0, y_bot - y_top)
+	var half_w := post_w * 0.5
+	# Cylindrical tonal progression aligned to upper-left sun: dark-rim -> specular highlight -> mid -> shadow
+	draw_rect(Rect2(sx - half_w, y_top, post_w, h), base_col)
+	draw_rect(Rect2(sx - half_w, y_top, post_w * 0.18, h), base_col.darkened(0.24))
+	draw_rect(Rect2(sx - half_w + post_w * 0.16, y_top, post_w * 0.24, h), base_col.lightened(0.32))
+	draw_rect(Rect2(sx + post_w * 0.08, y_top, post_w * 0.42, h), base_col.darkened(0.34))
+	draw_rect(Rect2(sx + half_w - post_w * 0.14, y_top, post_w * 0.14, h), base_col.darkened(0.50))
+	# Faint cast shadow directly below overhanging sign plate
+	if cast_shadow_h > 0.5 and h > 2.0:
+		var sh_h := minf(cast_shadow_h, h)
+		draw_rect(Rect2(sx - half_w, y_top, post_w, sh_h * 0.55), Color(0.03, 0.04, 0.06, 0.42))
+		draw_rect(Rect2(sx - half_w, y_top + sh_h * 0.55, post_w, sh_h * 0.45), Color(0.03, 0.04, 0.06, 0.18))
+
+func _draw_post_footing(sx: float, y_bot: float) -> void:
+	# Concrete collar footing with upper-left top/left bevel and shaded right side
+	var footing := Rect2(sx - 6.5, y_bot - 4.5, 13.0, 6.0)
+	draw_rect(footing, Color(0.42, 0.44, 0.48, 1.0))
+	draw_rect(Rect2(sx - 6.5, y_bot - 4.5, 13.0, 1.6), Color(0.62, 0.64, 0.68, 0.95))
+	draw_rect(Rect2(sx + 1.5, y_bot - 3.0, 5.0, 4.5), Color(0.24, 0.26, 0.30, 0.92))
+	draw_rect(footing, Color(0.12, 0.13, 0.16, 0.65), false, 1.0)
+
 func _draw() -> void:
 	if sign_type == SignType.WARNING:
 		_draw_warning_sign()
@@ -154,18 +184,16 @@ func _draw() -> void:
 	var left_x := -_board_w * 0.5
 	var right_x := _board_w * 0.5
 
-	# 1. Galvanized steel twin support posts rooted down to post_bottom_y
+	# 1. Cylindrical galvanized steel twin support posts rooted cleanly down to post_bottom_y
 	var post_offset := maxf(34.0, _board_w * 0.34)
-	var post_col := Color(0.56, 0.61, 0.67, 1.0)
-	var post_shadow := Color(0.32, 0.36, 0.42, 1.0)
-	for sx in [-post_offset, post_offset]:
-		draw_rect(Rect2(sx - 3.5, bot_y - 2.0, 7.0, post_bottom_y - bot_y + 4.0), post_col)
-		draw_rect(Rect2(sx + 1.5, bot_y - 2.0, 2.0, post_bottom_y - bot_y + 4.0), post_shadow)
-		# Concrete collar footing at ground
-		draw_rect(Rect2(sx - 6.0, post_bottom_y - 4.0, 12.0, 6.0), Color(0.38, 0.40, 0.44, 1.0))
+	var post_col := Color(0.58, 0.63, 0.69, 1.0)
+	for sx: float in [-post_offset, post_offset]:
+		_draw_cylindrical_post(sx, bot_y - 2.0, post_bottom_y + 2.0, 7.5, post_col, 14.0)
+		_draw_post_footing(sx, post_bottom_y)
 
-	# 2. Drop shadow behind sign plate
-	draw_rect(Rect2(left_x + 3.0, top_y + 3.0, _board_w, _board_h), Color(0.0, 0.0, 0.0, 0.28))
+	# 2. Soft feathered drop shadow behind sign plate onto posts & background
+	draw_rect(Rect2(left_x + 4.0, top_y + 4.5, _board_w + 1.0, _board_h + 1.0), Color(0.02, 0.03, 0.05, 0.14))
+	draw_rect(Rect2(left_x + 2.8, top_y + 3.0, _board_w, _board_h), Color(0.02, 0.03, 0.05, 0.30))
 
 	# 3. Reflective Indian highway palette
 	var bg_col := Color(0.04, 0.42, 0.23, 1.0) # NH Green
@@ -179,64 +207,105 @@ func _draw() -> void:
 		rim_col = Color(0.97, 0.85, 0.52, 1.0)
 
 	var plate_rect := Rect2(left_x, top_y, _board_w, _board_h)
-	draw_rect(plate_rect, bg_col)
-	# Subtle upper reflective sheen
-	draw_rect(Rect2(left_x, top_y, _board_w, _board_h * 0.45), bg_col.lightened(0.08))
+	draw_rect(plate_rect, bg_col.darkened(0.10))
+	# Directional upper-left lit sheen & lower-right shade graduation
+	draw_rect(Rect2(left_x, top_y, _board_w, _board_h * 0.50), bg_col.lightened(0.09))
+	draw_polygon(
+		PackedVector2Array([
+			Vector2(left_x, top_y),
+			Vector2(left_x + _board_w * 0.72, top_y),
+			Vector2(left_x + _board_w * 0.24, bot_y),
+			Vector2(left_x, bot_y),
+		]),
+		PackedColorArray([
+			bg_col.lightened(0.16),
+			bg_col.lightened(0.05),
+			bg_col,
+			bg_col.lightened(0.06),
+		])
+	)
+	# Crisp metallic bevels: top & left sun-lit edge + bottom & right shaded edge
+	draw_line(Vector2(left_x + 1.0, top_y + 1.0), Vector2(right_x - 1.0, top_y + 1.0), Color(1.0, 0.99, 0.93, 0.46), 1.8)
+	draw_line(Vector2(left_x + 1.0, top_y + 1.0), Vector2(left_x + 1.0, bot_y - 1.0), Color(1.0, 0.99, 0.93, 0.28), 1.4)
+	draw_line(Vector2(left_x + 1.0, bot_y - 1.0), Vector2(right_x - 1.0, bot_y - 1.0), Color(0.03, 0.04, 0.06, 0.42), 1.6)
+	draw_line(Vector2(right_x - 1.0, top_y + 1.0), Vector2(right_x - 1.0, bot_y - 1.0), Color(0.03, 0.04, 0.06, 0.36), 1.5)
 	# Outer dark trim + inner reflective white/gold border
-	draw_rect(plate_rect, Color(0.08, 0.10, 0.12, 0.9), false, 2.0)
+	draw_rect(plate_rect, Color(0.08, 0.10, 0.12, 0.92), false, 2.0)
 	draw_rect(Rect2(left_x + 3.0, top_y + 3.0, _board_w - 6.0, _board_h - 6.0), rim_col, false, 1.6)
 
-	# 4. Left badge / emblem
+	# 4. Left badge / emblem with subtle recessed drop shadow
 	if badge_text != "":
 		var pill := Rect2(left_x + 8.0, top_y + 9.0, 32.0, 20.0)
+		draw_rect(Rect2(pill.position + Vector2(1.5, 1.5), pill.size), Color(0.02, 0.03, 0.05, 0.34))
 		var pill_col := Color(0.97, 0.78, 0.15, 1.0) if sign_type != SignType.INFO else Color(0.10, 0.48, 0.82, 1.0)
 		draw_rect(pill, pill_col)
+		draw_line(pill.position, Vector2(pill.end.x, pill.position.y), Color(1.0, 1.0, 0.95, 0.55), 1.2)
 		draw_rect(pill, Color(1, 1, 1, 0.9), false, 1.2)
 	elif sign_type == SignType.TOURIST:
-		# Heritage monument diamond emblem
+		# Heritage monument diamond emblem with drop shadow
 		var cx := left_x + 23.0
 		var cy := board_elevation_y
 		var d := 11.0
 		var pts := PackedVector2Array([Vector2(cx, cy - d), Vector2(cx + d, cy), Vector2(cx, cy + d), Vector2(cx - d, cy)])
+		var sh_pts := PackedVector2Array([pts[0] + Vector2(1.5, 1.5), pts[1] + Vector2(1.5, 1.5), pts[2] + Vector2(1.5, 1.5), pts[3] + Vector2(1.5, 1.5)])
+		draw_colored_polygon(sh_pts, Color(0.02, 0.02, 0.04, 0.35))
 		draw_colored_polygon(pts, Color(0.96, 0.78, 0.24, 1.0))
 		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1.0, 0.95, 0.78, 1.0), 1.4)
 		# Inner temple/arch motif
 		draw_rect(Rect2(cx - 4.0, cy - 3.0, 8.0, 7.0), Color(0.32, 0.16, 0.08, 1.0))
 
-	# 5. Right directional arrow
+	# 5. Right directional arrow with subtle cast relief
 	if show_arrow:
 		var ax := right_x - 22.0
 		var ay := top_y + 18.0
+		var sh_col := Color(0.02, 0.03, 0.05, 0.38)
+		draw_line(Vector2(ax - 9.0, ay + 1.2), Vector2(ax + 7.0, ay + 1.2), sh_col, 2.5, true)
+		var sh_head := PackedVector2Array([Vector2(ax + 11.0, ay + 1.2), Vector2(ax + 3.0, ay - 4.8), Vector2(ax + 3.0, ay + 7.2)])
+		draw_colored_polygon(sh_head, sh_col)
 		var acol := Color(1.0, 1.0, 1.0, 0.96)
 		draw_line(Vector2(ax - 10.0, ay), Vector2(ax + 6.0, ay), acol, 2.5, true)
 		var head := PackedVector2Array([Vector2(ax + 10.0, ay), Vector2(ax + 2.0, ay - 6.0), Vector2(ax + 2.0, ay + 6.0)])
 		draw_colored_polygon(head, acol)
 
 func _draw_warning_sign() -> void:
-	# Black & white striped highway warning post
+	# Cylindrical black & white striped highway warning post
 	var post_top := board_elevation_y + 14.0
 	var seg_h := 16.0
 	var y := post_top
 	var idx := 0
 	while y < post_bottom_y:
 		var h := minf(seg_h, post_bottom_y - y)
-		var col := Color(0.95, 0.95, 0.95, 1.0) if (idx % 2 == 0) else Color(0.12, 0.14, 0.17, 1.0)
-		draw_rect(Rect2(-3.0, y, 6.0, h), col)
+		var base_c := Color(0.90, 0.91, 0.92, 1.0) if (idx % 2 == 0) else Color(0.16, 0.18, 0.22, 1.0)
+		var sh_h := maxf(0.0, (post_top + 12.0) - y)
+		_draw_cylindrical_post(0.0, y, y + h, 6.5, base_c, sh_h)
 		y += h
 		idx += 1
-	draw_rect(Rect2(-6.0, post_bottom_y - 4.0, 12.0, 5.0), Color(0.35, 0.37, 0.42, 1.0))
+	_draw_post_footing(0.0, post_bottom_y)
 
-	# Indian IRC triangular warning plate (golden yellow + thick red/black border)
+	# Indian IRC triangular warning plate with soft rear cast shadow
 	var tri_cy := board_elevation_y - 12.0
 	var tri_pts := PackedVector2Array([
 		Vector2(0.0, tri_cy - 28.0),
 		Vector2(28.0, tri_cy + 20.0),
 		Vector2(-28.0, tri_cy + 20.0)
 	])
-	draw_colored_polygon(tri_pts, Color(0.96, 0.74, 0.12, 1.0))
+	var tri_sh := PackedVector2Array([
+		tri_pts[0] + Vector2(3.5, 4.0),
+		tri_pts[1] + Vector2(3.5, 4.0),
+		tri_pts[2] + Vector2(3.5, 4.0),
+	])
+	draw_colored_polygon(tri_sh, Color(0.02, 0.03, 0.05, 0.26))
+	draw_polygon(tri_pts, PackedColorArray([
+		Color(1.0, 0.84, 0.26, 1.0),
+		Color(0.86, 0.62, 0.08, 1.0),
+		Color(0.95, 0.73, 0.14, 1.0),
+	]))
 	draw_polyline(PackedVector2Array([tri_pts[0], tri_pts[1], tri_pts[2], tri_pts[0]]), Color(0.84, 0.14, 0.14, 1.0), 4.5, true)
+	# Crisp sun-lit highlight along top-left triangle edge & shaded bottom edge
+	draw_line(tri_pts[2] + Vector2(2.0, -1.5), tri_pts[0] + Vector2(0.0, 2.5), Color(1.0, 0.92, 0.85, 0.45), 1.6, true)
+	draw_line(tri_pts[2] + Vector2(1.0, 0.5), tri_pts[1] + Vector2(-1.0, 0.5), Color(0.25, 0.04, 0.04, 0.35), 1.5, true)
 
-	# Hazard icon inside triangle
+	# Hazard icon inside triangle with subtle inset shadow
 	var ic := Color(0.08, 0.09, 0.11, 1.0)
 	match warning_kind:
 		WarningKind.SPEED_BREAKER:
@@ -255,9 +324,13 @@ func _draw_warning_sign() -> void:
 			draw_rect(Rect2(-2.0, tri_cy - 9.0, 4.0, 12.0), ic)
 			draw_circle(Vector2(0.0, tri_cy + 9.0), 2.5, ic)
 
-	# Rectangular yellow/black sub-plate below triangle
+	# Rectangular yellow/black sub-plate below triangle with cast shadow + upper-left highlight
 	var sub_rect := Rect2(-_board_w * 0.5, board_elevation_y + 16.0, _board_w, _board_h)
-	draw_rect(sub_rect, Color(0.96, 0.74, 0.12, 1.0))
+	draw_rect(Rect2(sub_rect.position + Vector2(3.0, 3.5), sub_rect.size), Color(0.02, 0.03, 0.05, 0.28))
+	draw_rect(sub_rect, Color(0.94, 0.72, 0.11, 1.0))
+	draw_rect(Rect2(sub_rect.position, Vector2(_board_w, _board_h * 0.45)), Color(1.0, 0.82, 0.24, 0.55))
+	draw_line(sub_rect.position + Vector2(1.0, 1.0), Vector2(sub_rect.end.x - 1.0, sub_rect.position.y + 1.0), Color(1.0, 0.99, 0.88, 0.55), 1.5)
+	draw_line(sub_rect.position + Vector2(1.0, 1.0), Vector2(sub_rect.position.x + 1.0, sub_rect.end.y - 1.0), Color(1.0, 0.99, 0.88, 0.32), 1.2)
 	draw_rect(sub_rect, Color(0.08, 0.09, 0.11, 1.0), false, 2.0)
 
 static func spawn_route_signage(terrain: Node2D, state_id: String, route: Resource, landmark_x_positions: Array[float]) -> void:
@@ -335,34 +408,6 @@ static func spawn_route_signage(terrain: Node2D, state_id: String, route: Resour
 		sb.position = Vector2(sx, terrain.get_height_at(sx))
 		props.add_child(sb)
 
-	if terrain.has_meta("indian_obstacle_layout"):
-		return
-
-	# Unified Warning Boards for Speed Breakers, Sharp Curves/Hazards, and Potholes
-	var sb_list: Array = terrain.get("speed_breaker_x_positions") if terrain.get("speed_breaker_x_positions") != null else []
-	for sb_x in sb_list:
-		var wx: float = float(sb_x) - 420.0
-		if is_clear.call(wx, 550.0):
-			var wb := IndianRoadSignBoard.new()
-			wb.configure(SignType.WARNING, "SPEED BREAKER", "", "", "", WarningKind.SPEED_BREAKER, false, -88.0, 0.0)
-			wb.position = Vector2(wx, terrain.get_height_at(wx))
-			props.add_child(wb)
-
-	var hz_list: Array = terrain.get("hazard_zone_x_positions") if terrain.get("hazard_zone_x_positions") != null else []
-	for hz_x in hz_list:
-		var wx: float = float(hz_x) - 460.0
-		if is_clear.call(wx, 550.0):
-			var wb := IndianRoadSignBoard.new()
-			wb.configure(SignType.WARNING, "SHARP CURVE" if state_id != "kerala" else "STEEP GHAT", "", "", "", WarningKind.SHARP_CURVE if state_id != "kerala" else WarningKind.STEEP_SLOPE, false, -88.0, 0.0)
-			wb.position = Vector2(wx, terrain.get_height_at(wx))
-			props.add_child(wb)
-
-	var pt_list: Array = terrain.get("pothole_x_positions") if terrain.get("pothole_x_positions") != null else []
-	for pt_x in pt_list:
-		var wx: float = float(pt_x) - 380.0
-		if is_clear.call(wx, 550.0):
-			var wb := IndianRoadSignBoard.new()
-			wb.configure(SignType.WARNING, "ROAD HAZARD", "", "", "", WarningKind.POTHOLE, false, -88.0, 0.0)
-			wb.position = Vector2(wx, terrain.get_height_at(wx))
-			props.add_child(wb)
+	# Upcoming obstacle warning boards removed per gameplay update; DIRECTION/LOCATION/TOURIST/INFO signs remain intact.
+	return
 

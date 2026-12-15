@@ -755,16 +755,7 @@ func _trigger_obstacle_spawn() -> void:
 	if obs.has_method("get_time_to_impact"):
 		impact_duration = maxf(0.3, obs.get_time_to_impact())
 
-	warning_requested.emit(landing_pos, impact_duration)
-
-	if is_instance_valid(warning_scene):
-		var w_inst := warning_scene.instantiate() as Node2D
-		if is_instance_valid(w_inst):
-			w_inst.global_position = landing_pos
-			if w_inst.has_method("start_warning"):
-				w_inst.start_warning(impact_duration)
-			add_child(w_inst)
-			play_sfx(SFX_WARNING, -4.0)
+	# Upcoming obstacle warning visual indicator & warning SFX removed per gameplay update.
 
 func _spawn_obstacle_at(target_x: float) -> Node2D:
 	if not enable_obstacle_spawning or current_state != RunState.PLAYING or obstacle_scenes.is_empty():

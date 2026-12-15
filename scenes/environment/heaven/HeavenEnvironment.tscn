@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/environment/HeavenEnvironment.gd" id="1_g2g6f"]
+[ext_resource type="Shader" path="res://scripts/shaders/prop_directional_depth.gdshader" id="52_heaven_prop_shader"]
+[ext_resource type="Shader" path="res://scripts/shaders/foliage_wind_depth.gdshader" id="53_heaven_flora_shader"]
 [ext_resource type="Texture2D" path="res://assets/environments/heaven/sky/puffy_sky_blue_01.png" id="2_qy5sv"]
 [ext_resource type="Shader" path="res://scripts/shaders/celestial_atmospheric_glow.gdshader" id="3_fphwc"]
 [ext_resource type="Texture2D" path="res://assets/environments/heaven/vfx/clouds/white_puff_01.png" id="6_nag25"]
@@ -34,6 +36,9 @@
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_spark"]
 blend_mode = 1
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_cloud_add"]
+blend_mode = 1
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cfyg2"]
 shader = ExtResource("3_fphwc")
 shader_parameter/glow_color = Color(1, 0.95, 0.82, 0.35)
@@ -42,6 +47,12 @@ shader_parameter/pulse_speed = 0.5
 shader_parameter/pulse_intensity = 0.04
 shader_parameter/radial_sharpness = 2.0
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_heaven_prop"]
+shader = ExtResource("52_heaven_prop_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_heaven_flora"]
+shader = ExtResource("53_heaven_flora_shader")
+
 [node name="HeavenEnvironment" type="ParallaxBackground" unique_id=1689200374]
 script = ExtResource("1_g2g6f")
 
@@ -49,13 +60,20 @@ script = ExtResource("1_g2g6f")
 motion_scale = Vector2(0.01, 0)
 motion_mirroring = Vector2(1920, 0)
 
+[node name="SkyBackgroundFill" type="ColorRect" parent="SkyLayer"]
+offset_left = -2000.0
+offset_top = -1200.0
+offset_right = 30000.0
+offset_bottom = 3500.0
+color = Color(0.22, 0.50, 0.78, 1)
+
 [node name="SkyBackground" type="TextureRect" parent="SkyLayer" unique_id=721209316]
 offset_left = -2000.0
-offset_top = -500.0
+offset_top = -600.0
 offset_right = 30000.0
-offset_bottom = 1200.0
+offset_bottom = 2600.0
 texture = ExtResource("2_qy5sv")
-stretch_mode = 1
+stretch_mode = 0
 
 [node name="CelestialSunGlow" type="Sprite2D" parent="SkyLayer" unique_id=1278137849]
 material = SubResource("ShaderMaterial_cfyg2")
@@ -151,25 +169,29 @@ motion_scale = Vector2(0.35, 0)
 motion_mirroring = Vector2(2048, 0)
 
 [node name="OceanCloud1" type="Sprite2D" parent="CloudOceanLayer"]
-modulate = Color(1, 1, 1, 0.88)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 1, 1, 0.42)
 position = Vector2(250, 580)
 scale = Vector2(1.4, 1.0)
 texture = ExtResource("13_125bk")
 
 [node name="OceanCloud2" type="Sprite2D" parent="CloudOceanLayer"]
-modulate = Color(1, 1, 1, 0.92)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 1, 1, 0.46)
 position = Vector2(750, 600)
 scale = Vector2(1.5, 1.1)
 texture = ExtResource("14_nxamk")
 
 [node name="OceanCloud3" type="Sprite2D" parent="CloudOceanLayer"]
-modulate = Color(1, 1, 1, 0.88)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 1, 1, 0.42)
 position = Vector2(1300, 570)
 scale = Vector2(1.4, 1.0)
 texture = ExtResource("15_f2jc2")
 
 [node name="OceanCloud4" type="Sprite2D" parent="CloudOceanLayer"]
-modulate = Color(1, 1, 1, 0.92)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 1, 1, 0.46)
 position = Vector2(1800, 610)
 scale = Vector2(1.6, 1.15)
 texture = ExtResource("6_nag25")
@@ -179,19 +201,22 @@ motion_scale = Vector2(0.18, 0)
 motion_mirroring = Vector2(2048, 0)
 
 [node name="CumulusPuff1" type="Sprite2D" parent="CelestialCloudsLayer" unique_id=1890901075]
-modulate = Color(1, 0.99, 0.96, 0.60)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 0.99, 0.96, 0.34)
 position = Vector2(300, 480)
 scale = Vector2(1.10, 0.75)
 texture = ExtResource("13_125bk")
 
 [node name="CumulusPuff2" type="Sprite2D" parent="CelestialCloudsLayer" unique_id=1532585570]
-modulate = Color(1, 0.99, 0.96, 0.62)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 0.99, 0.96, 0.36)
 position = Vector2(1100, 470)
 scale = Vector2(1.15, 0.80)
 texture = ExtResource("14_nxamk")
 
 [node name="CumulusPuff3" type="Sprite2D" parent="CelestialCloudsLayer" unique_id=1978293714]
-modulate = Color(1, 0.99, 0.96, 0.58)
+material = SubResource("CanvasItemMaterial_cloud_add")
+modulate = Color(1, 0.99, 0.96, 0.32)
 position = Vector2(1750, 480)
 scale = Vector2(1.05, 0.75)
 texture = ExtResource("15_f2jc2")
@@ -201,51 +226,63 @@ motion_scale = Vector2(0.24, 0)
 motion_mirroring = Vector2(2560, 0)
 
 [node name="Entablature1" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(440, 40)
 texture = ExtResource("51_entablature")
 
 [node name="Entablature2" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(1480, 40)
 texture = ExtResource("51_entablature")
 
 [node name="StainedGlassArch1" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+visible = false
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(440, 200)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("38_arch_glass")
 
 [node name="StainedGlassArch2" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+visible = false
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(1480, 200)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("38_arch_glass")
 
 [node name="Column0" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(240, 360)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("10_column_gold")
 
 [node name="Column1" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(640, 360)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("10_column_gold")
 
 [node name="Column2" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(1280, 360)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("10_column_gold")
 
 [node name="Column3" type="Sprite2D" parent="MidPalaceArchitectureLayer"]
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(1680, 360)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("10_column_gold")
 
 [node name="GoldenArchway" type="Sprite2D" parent="MidPalaceArchitectureLayer" unique_id=45960148]
 visible = false
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(320, -9999)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("17_vckx0")
 
 [node name="IvoryAngelStatue" type="Sprite2D" parent="MidPalaceArchitectureLayer" unique_id=338376739]
 visible = false
+material = SubResource("ShaderMaterial_heaven_prop")
 position = Vector2(2880, -9999)
 scale = Vector2(0.35, 0.35)
 texture = ExtResource("19_f21b4")
@@ -263,41 +300,49 @@ motion_mirroring = Vector2(3200, 0)
 
 [node name="Flower1" type="Sprite2D" parent="NearFloraLayer" unique_id=409454626]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(340, -9999)
 texture = ExtResource("22_mhmmp")
 
 [node name="Flower2" type="Sprite2D" parent="NearFloraLayer" unique_id=1311159980]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(1130, -9999)
 texture = ExtResource("25_x6ie3")
 
 [node name="Flower3" type="Sprite2D" parent="NearFloraLayer" unique_id=1733738944]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(380, -9999)
 texture = ExtResource("23_oc2x2")
 
 [node name="Flower4" type="Sprite2D" parent="NearFloraLayer" unique_id=1296845119]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(1830, -9999)
 texture = ExtResource("28_xly1g")
 
 [node name="Flower5" type="Sprite2D" parent="NearFloraLayer" unique_id=1380714282]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(420, -9999)
 texture = ExtResource("24_opehk")
 
 [node name="Flower6" type="Sprite2D" parent="NearFloraLayer" unique_id=27517542]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(1880, -9999)
 texture = ExtResource("29_rkaed")
 
 [node name="Flower7" type="Sprite2D" parent="NearFloraLayer" unique_id=1266384141]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(1170, -9999)
 texture = ExtResource("26_nbka4")
 
 [node name="Flower8" type="Sprite2D" parent="NearFloraLayer" unique_id=1531273352]
 visible = false
+material = SubResource("ShaderMaterial_heaven_flora")
 position = Vector2(1210, -9999)
 texture = ExtResource("27_twvql")
 

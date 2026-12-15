@@ -15,6 +15,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 0.0,
 		"max_m": 160.0,
 		"sky": BG_DIR + "sky/sky_tn_01_coastal_morning.png",
+		"clouds": CLOUDS_DAY_PATH,
 		"dist": BG_DIR + "z1_kanyakumari/dist_kanyakumari.png",
 		"mid": BG_DIR + "z1_kanyakumari/mid_kanyakumari.png",
 		"badge": "1. Kanyakumari Coast",
@@ -26,6 +27,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 160.0,
 		"max_m": 420.0,
 		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
+		"clouds": CLOUDS_DAY_PATH,
 		"dist": BG_DIR + "z2_tirunelveli/dist_tirunelveli.png",
 		"mid": BG_DIR + "z2_tirunelveli/mid_tirunelveli.png",
 		"badge": "2. Southern TN Countryside",
@@ -37,6 +39,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 420.0,
 		"max_m": 625.0,
 		"sky": BG_DIR + "sky/sky_tn_03_madurai_gold.png",
+		"clouds": CLOUDS_DAY_PATH,
 		"dist": BG_DIR + "z3_madurai/dist_madurai.png",
 		"mid": BG_DIR + "z3_madurai/mid_madurai.png",
 		"badge": "3. Madurai Heritage",
@@ -48,6 +51,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 625.0,
 		"max_m": 790.0,
 		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
+		"clouds": CLOUDS_DAY_PATH,
 		"dist": BG_DIR + "z4_trichy/dist_trichy.png",
 		"mid": BG_DIR + "z4_trichy/mid_trichy.png",
 		"badge": "4. Trichy & Cauvery Delta",
@@ -59,6 +63,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 790.0,
 		"max_m": 1035.0,
 		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
+		"clouds": CLOUDS_DAY_PATH,
 		"dist": BG_DIR + "z5_plains/dist_plains.png",
 		"mid": BG_DIR + "z5_plains/mid_plains.png",
 		"badge": "5. Perambalur-Villupuram Plains",
@@ -70,6 +75,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 1035.0,
 		"max_m": 1300.0,
 		"sky": BG_DIR + "sky/sky_tn_04_coromandel_sunset.png",
+		"clouds": CLOUDS_EVENING_PATH,
 		"dist": BG_DIR + "z6_chennai/dist_chennai.png",
 		"mid": BG_DIR + "z6_chennai/mid_chennai.png",
 		"badge": "6. Coromandel & Chennai",
@@ -105,7 +111,7 @@ func get_zone_config(idx: int) -> Dictionary:
 
 func is_zone_ready(idx: int) -> bool:
 	var cfg: Dictionary = ZONES[clampi(idx, 0, ZONES.size() - 1)]
-	for key in ["sky", "dist", "mid"]:
+	for key in ["sky", "clouds", "dist", "mid"]:
 		var p: String = cfg.get(key, "")
 		if p != "" and not _tex_cache.has(p) and not _failed_paths.has(p):
 			return false
@@ -148,7 +154,7 @@ func _preload_zone_sync(idx: int) -> void:
 	if idx < 0 or idx >= ZONES.size():
 		return
 	var cfg: Dictionary = ZONES[idx]
-	for key in ["sky", "dist", "mid"]:
+	for key in ["sky", "clouds", "dist", "mid"]:
 		var p: String = cfg.get(key, "")
 		if p != "" and not _tex_cache.has(p) and ResourceLoader.exists(p):
 			var tex := load(p) as Texture2D
@@ -159,7 +165,7 @@ func _enqueue_zone(idx: int) -> void:
 	if idx < 0 or idx >= ZONES.size():
 		return
 	var cfg: Dictionary = ZONES[idx]
-	for key in ["sky", "dist", "mid"]:
+	for key in ["sky", "clouds", "dist", "mid"]:
 		var p: String = cfg.get(key, "")
 		if p == "" or _tex_cache.has(p) or _queued_paths.has(p) or _failed_paths.has(p):
 			continue

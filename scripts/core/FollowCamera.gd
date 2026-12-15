@@ -34,6 +34,7 @@ var scenic_zoom_mult: float = 1.0
 var current_realm_state: int = 0
 var _heaven_ascent_active: bool = false
 var _heaven_ascent_blend: float = 0.0
+var _smoothed_vel: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	ignore_rotation = false
@@ -234,6 +235,7 @@ func trigger_nitro_punch() -> void:
 
 ## Instantly snaps camera to target position with follow offset (no lerp delay on start/reset)
 func snap_to_target() -> void:
+	_smoothed_vel = Vector2.ZERO
 	if is_instance_valid(target):
 		global_position = target.global_position + follow_offset
 
@@ -277,22 +279,25 @@ func _physics_process(delta: float) -> void:
 	var desired_vertical_offset: float = lerpf(target_vertical_offset + scenic_vertical_offset, heaven_ascent_vertical_offset, _heaven_ascent_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, 28.0, _hell_collapse_blend)
 	desired_vertical_offset = lerpf(desired_vertical_offset, hell_melt_vertical_offset, _hell_melt_blend)
-	follow_offset.y = lerpf(follow_offset.y, desired_vertical_offset, delta * 3.8)
+	var offset_alpha: float = 1.0 - exp(-3.8 * delta)
+	follow_offset.y = lerpf(follow_offset.y, desired_vertical_offset, offset_alpha)
 	var desired_tilt: float = heaven_ascent_tilt_rad * _heaven_ascent_blend + 0.055 * _hell_collapse_blend
 	desired_tilt = lerpf(desired_tilt, 0.0, _hell_melt_blend)
-	rotation = lerpf(rotation, desired_tilt, clampf(delta * 3.8, 0.0, 1.0))
+	rotation = lerpf(rotation, desired_tilt, offset_alpha)
 	
 	var target_pos: Vector2 = target.global_position + follow_offset
 	
-	# Add velocity-based lookahead if target is a physics body with velocity
+	# Smooth velocity input before computing lookahead & speed zoom so tiny bump jitter
+	# never flickers camera lead or lens scale.
 	var current_speed: float = 0.0
 	if target is RigidBody2D:
 		var vel: Vector2 = (target as RigidBody2D).linear_velocity
-		var min_vy_look: float = lerpf(-60.0, -145.0, _heaven_ascent_blend)
-		var vy_gain: float = lerpf(0.08, 0.14, _heaven_ascent_blend)
-		var lookahead: Vector2 = Vector2(clampf(vel.x * lookahead_factor, -80.0, max_lookahead), clampf(vel.y * vy_gain, min_vy_look, 60.0))
+		_smoothed_vel = _smoothed_vel.lerp(vel, 1.0 - exp(-6.8 * delta))
+		var min_vy_look: float = lerpf(-52.0, -145.0, _heaven_ascent_blend)
+		var vy_gain: float = lerpf(0.06, 0.14, _heaven_ascent_blend)
+		var lookahead: Vector2 = Vector2(clampf(_smoothed_vel.x * lookahead_factor, -80.0, max_lookahead), clampf(_smoothed_vel.y * vy_gain, min_vy_look, 52.0))
 		target_pos += lookahead * (1.0 - _hell_melt_blend)
-		current_speed = vel.length()
+		current_speed = _smoothed_vel.length()
 
 	# Ease the lens out at speed (capped, smoothed) so acceleration reads as a sense of velocity
 	# rather than a jarring zoom snap; eases back in again when the vehicle slows or stops.
@@ -301,7 +306,7 @@ func _physics_process(delta: float) -> void:
 	var speed_zoom_scalar: float = maxf(0.85, (base_zoom - speed_ratio * max_zoom_out) * scenic_zoom_mult)
 	var target_zoom_scalar: float = speed_zoom_scalar + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend + hell_melt_zoom_delta * _hell_melt_blend
 	var eff_zoom_speed: float = lerpf(zoom_smoothing_speed, 4.6, maxf(maxf(_heaven_ascent_blend, _hell_collapse_blend), _hell_melt_blend))
-	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, eff_zoom_speed * delta)
+	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, 1.0 - exp(-eff_zoom_speed * delta))
 
 	# Nitro punch: a short-lived decaying kick layered directly on top of the smoothed speed
 	# zoom (bypassing its slow lerp) so the boost reads as an instant tactile yank, fading
@@ -316,10 +321,10 @@ func _physics_process(delta: float) -> void:
 	var new_zoom_scalar: float = smoothed_zoom_scalar + punch_offset
 	zoom = Vector2(new_zoom_scalar, new_zoom_scalar)
 	
-	# Smoothly track horizontal motion while gently damping vertical terrain movement
+	# Smoothly track horizontal motion with exponential damping while calming vertical terrain bobbing
 	var eff_follow_speed: float = lerpf(follow_smoothing_speed, follow_smoothing_speed * 1.45, maxf(_hell_collapse_blend, _hell_melt_blend))
-	global_position.x = lerpf(global_position.x, target_pos.x, eff_follow_speed * delta)
-	global_position.y = lerpf(global_position.y, target_pos.y, (eff_follow_speed * 0.72) * delta)
+	global_position.x = lerpf(global_position.x, target_pos.x, 1.0 - exp(-(eff_follow_speed * 1.08) * delta))
+	global_position.y = lerpf(global_position.y, target_pos.y, 1.0 - exp(-(eff_follow_speed * 0.62) * delta))
 
 	# Heaven's sustained gentle float: a slow sway layered on top of normal following, separate
 	# from the trauma shake system below (this is a serene drift, not an impact response).

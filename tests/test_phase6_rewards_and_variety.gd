@@ -166,8 +166,8 @@ func _test_pickup_mechanics_and_vehicle_refill() -> void:
 	_assert_true(is_equal_approx(vehicle.current_fuel, 55.0), "refuel(35.0) replenishes fuel accurately to 55.0 (Got: %.1f)" % vehicle.current_fuel)
 	
 	# Test refill_nitro
-	vehicle.refill_nitro(50.0)
-	_assert_true(is_equal_approx(vehicle.current_nitro, 65.0), "refill_nitro(50.0) replenishes nitro accurately to 65.0 (Got: %.1f)" % vehicle.current_nitro)
+	vehicle.refill_nitro(25.0)
+	_assert_true(is_equal_approx(vehicle.current_nitro, 40.0), "refill_nitro(25.0) replenishes nitro accurately to 40.0 (Got: %.1f)" % vehicle.current_nitro)
 	
 	# Test clamping at max
 	vehicle.refill_nitro(100.0)
@@ -189,10 +189,10 @@ func _test_pickup_mechanics_and_vehicle_refill() -> void:
 	var nitro_pickup: FuelPickup = load("res://scenes/pickups/NitroPickup.tscn").instantiate()
 	get_root().add_child(nitro_pickup)
 	_assert_true(nitro_pickup.is_nitro_pickup, "NitroPickup has is_nitro_pickup = true")
-	_assert_true(nitro_pickup.nitro_amount == 50.0, "NitroPickup has nitro_amount = 50.0")
-	vehicle.current_nitro = 25.0
+	_assert_true(nitro_pickup.nitro_amount == 25.0, "NitroPickup has nitro_amount = 25.0")
+	vehicle.current_nitro = 15.0
 	nitro_pickup._collect(vehicle)
-	_assert_true(is_equal_approx(vehicle.current_nitro, 75.0), "NitroPickup._collect() automatically refills vehicle nitro (25 + 50 = 75)")
+	_assert_true(is_equal_approx(vehicle.current_nitro, 40.0), "NitroPickup._collect() automatically refills vehicle nitro (15 + 25 = 40)")
 	get_root().remove_child(nitro_pickup)
 	nitro_pickup.queue_free()
 	

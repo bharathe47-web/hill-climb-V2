@@ -78,25 +78,64 @@ var edge_guard_reverse_scale: float = 1.0:
 ## Maximum rotational velocity in the air to prevent uncontrolled spinning
 @export var max_air_angular_velocity: float = 3.8
 ## Angular damping applied when airborne without tilt input to assist clean landings
-@export var airborne_angular_damping: float = 2.0
+@export var airborne_angular_damping: float = 2.4
+
+@export_group("Suspension Damper Stabilization")
+## Compression velocity damping (multiple of wheel mass) — absorbs landing impacts smoothly
+@export var suspension_compression_damping: float = 16.0
+## Rebound velocity damping (multiple of wheel mass) — prevents pogo bounce & chassis shake
+@export var suspension_rebound_damping: float = 28.0
+## Lateral axle damping (multiple of wheel mass) — keeps wheels planted under heavy rear torque
+@export var suspension_lateral_damping: float = 24.0
 
 @export_group("Fuel")
 ## Whether acceleration consumes fuel
 @export var consumes_fuel: bool = true
 ## Maximum fuel capacity
 @export var max_fuel: float = 100.0
-## Fuel burn rate in units per second of acceleration
-@export var fuel_burn_rate: float = 4.0
+## Fuel burn rate in units per second of acceleration (scaled for smoother pacing speed)
+@export var fuel_burn_rate: float = 3.35
+
+@export_group("Global Pacing")
+## Default global multipliers (0.82 speed / 0.86 torque for calm Endless/Survival cruising)
+const NORMAL_SPEED_PACE_SCALE: float = 0.82
+const NORMAL_ACCEL_PACE_SCALE: float = 0.86
+
+## Active per-mode pacing & hill-climb tuning (configured for Indian Roads by controller)
+var _cruise_speed_cap_kmh: float = 0.0
+var _speed_pace_scale: float = NORMAL_SPEED_PACE_SCALE
+var _accel_pace_scale: float = NORMAL_ACCEL_PACE_SCALE
+var _hill_grip_scale: float = 1.0
+var _low_end_torque_boost: float = 1.0
+
+func configure_indian_roads_hill_climb_tuning(enabled: bool = true, max_kmh: float = 24.8) -> void:
+	if enabled:
+		_cruise_speed_cap_kmh = maxf(1.0, max_kmh)
+		_speed_pace_scale = 0.465
+		_accel_pace_scale = 1.48
+		_hill_grip_scale = 1.24
+		_low_end_torque_boost = 1.62
+		nitro_torque_multiplier = 1.78
+		nitro_max_speed_multiplier = 1.95
+	else:
+		_cruise_speed_cap_kmh = 0.0
+		_speed_pace_scale = NORMAL_SPEED_PACE_SCALE
+		_accel_pace_scale = NORMAL_ACCEL_PACE_SCALE
+		_hill_grip_scale = 1.0
+		_low_end_torque_boost = 1.05
+		nitro_torque_multiplier = 1.6
+		nitro_max_speed_multiplier = 1.28
+	_recalculate_upgrades()
 
 @export_group("Nitro Boost")
-## Maximum nitro capacity
-@export var max_nitro: float = 100.0
+## Maximum nitro capacity (reduced to 50.0 globally so boosts are scarce & pickups matter)
+@export var max_nitro: float = 50.0
 ## Current available nitro
-@export var current_nitro: float = 100.0
+@export var current_nitro: float = 50.0
 ## Nitro burn rate in units per second of boost
 @export var nitro_consumption_rate: float = 25.0
-## Nitro passive recharge rate in units per second when inactive
-@export var nitro_recharge_rate: float = 5.0
+## Nitro passive recharge rate in units per second when inactive (2.5/s -> 20s full passive refill)
+@export var nitro_recharge_rate: float = 2.5
 ## Delay in seconds after releasing nitro before passive recharge begins
 @export var nitro_recharge_cooldown: float = 0.5
 var _nitro_cooldown_timer: float = 0.0
@@ -105,7 +144,7 @@ var _nitro_cooldown_timer: float = 0.0
 ## Motor torque multiplier while nitro is engaged
 @export var nitro_torque_multiplier: float = 1.6
 ## Max wheel rotational speed multiplier while nitro is engaged
-@export var nitro_max_speed_multiplier: float = 1.08
+@export var nitro_max_speed_multiplier: float = 1.28
 ## Traction friction increase while nitro is engaged to climb steep pothole dips
 @export var nitro_traction_boost: float = 0.5
 ## Minimum nitro energy required to start activation
@@ -147,6 +186,10 @@ var was_grounded: bool = false
 var is_active: bool = true
 var _previous_linear_velocity: Vector2 = Vector2.ZERO
 var _current_base_friction: float = 1.6
+var _hazard_grip_mult: float = 1.0
+var _hazard_drag_force: float = 0.0
+var _hazard_steer_wobble: float = 0.0
+var _hazard_wobble_phase: float = 0.0
 var _pothole_stuck_timer: float = 0.0
 var _pothole_hint_active: bool = false
 
@@ -534,12 +577,17 @@ func _ready() -> void:
 		engine_audio.play()
 	
 	add_to_group("vehicle")
+	can_sleep = false
 	if rear_wheel:
+		rear_wheel.can_sleep = false
+		rear_wheel.angular_damp = 0.05
 		rear_wheel.contact_monitor = true
 		rear_wheel.max_contacts_reported = 4
 		if not rear_wheel.is_in_group("vehicle"):
 			rear_wheel.add_to_group("vehicle")
 	if front_wheel:
+		front_wheel.can_sleep = false
+		front_wheel.angular_damp = 0.05
 		front_wheel.contact_monitor = true
 		front_wheel.max_contacts_reported = 4
 		if not front_wheel.is_in_group("vehicle"):
@@ -570,11 +618,11 @@ func _ready() -> void:
 			_front_phys_mat.friction = base_wheel_friction
 			front_wheel.physics_material_override = _front_phys_mat
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_melting_in_lava:
 		_update_lava_melt_submerge()
 		return
-	_update_wheel_visuals()
+	_update_wheel_visuals(delta)
 	_update_struts()
 	_update_ground_shadow()
 
@@ -636,6 +684,7 @@ func _physics_process(delta: float) -> void:
 	_update_nitro(delta)
 	_check_pothole_assist(delta)
 	_handle_input(delta)
+	_apply_suspension_damping()
 	_enforce_wheel_attachment_safety()
 	_update_audio(delta)
 	_update_particles()
@@ -1032,20 +1081,53 @@ func _handle_input(delta: float) -> void:
 	
 	var active_motor_torque: float = motor_torque * (nitro_torque_multiplier if is_nitro_active else 1.0)
 	var active_max_speed: float = max_wheel_speed * (nitro_max_speed_multiplier if is_nitro_active else 1.0)
-	
+	var has_cap: bool = (_cruise_speed_cap_kmh > 0.0)
+	var curr_kmh: float = get_speed_kmh()
+	var cap_px_per_sec: float = (_cruise_speed_cap_kmh / 3.6) * 100.0 if has_cap else INF
+	# Soft governor when not boosting so downhill gravity or post-nitro release settles cleanly under cap
+	if has_cap and not is_nitro_active and is_grounded and linear_velocity.x > cap_px_per_sec:
+		var excess_vx: float = linear_velocity.x - cap_px_per_sec
+		var gov_force: float = clampf(excess_vx * mass * 5.2, 0.0, mass * 900.0)
+		apply_central_force(-Vector2(gov_force, 0.0))
+	if _hazard_drag_force > 0.0 and is_grounded and linear_velocity.x > 45.0:
+		var h_drag: float = clampf(linear_velocity.x * mass * _hazard_drag_force * 0.45, 0.0, mass * 520.0)
+		apply_central_force(-Vector2(h_drag, 0.0))
+	if _hazard_steer_wobble > 0.0 and is_grounded and linear_velocity.length() > 40.0:
+		_hazard_wobble_phase += delta * 14.0
+		apply_torque(sin(_hazard_wobble_phase) * 9500.0 * _hazard_steer_wobble)
+
 	if accel_input > 0.05:
 		if consumes_fuel and current_fuel <= 0.0:
 			# Out of fuel, cut off drive power
 			pass
 		else:
-			# Drive forward: front wheel primary (1.0x) with 0.75x rear assist
-			var effective_accel: float = accel_input * sputter_mult
+			# Hill Climb Racing-inspired rear-wheel-drive dominant torque delivery across all modes:
+			# rear tyre bites strongly (1.25x), front wheel provides balanced assist (0.55x),
+			# and rear spin headroom opens under steep climbs / loose ground / heavy throttle.
+			var w_ref: float = maxf(absf(rear_wheel.angular_velocity) if rear_wheel else 0.0, absf(front_wheel.angular_velocity) if front_wheel else 0.0)
+			var low_end_mult: float = lerpf(_low_end_torque_boost, 1.0, clampf(w_ref / maxf(1.0, active_max_speed), 0.0, 1.0))
+			var cap_taper: float = 1.0
+			if not is_nitro_active and has_cap:
+				if curr_kmh <= _cruise_speed_cap_kmh:
+					# Keep rear tyre actively driven on hills while gently easing as speed approaches cruise cap
+					cap_taper = lerpf(0.32, 1.0, clampf((_cruise_speed_cap_kmh - curr_kmh) / 2.2, 0.0, 1.0))
+				else:
+					cap_taper = clampf(((_cruise_speed_cap_kmh + 1.0) - curr_kmh) * 0.32, 0.0, 0.32)
+			var effective_accel: float = accel_input * sputter_mult * low_end_mult * cap_taper
+			var low_grip_or_climb: bool = (_hazard_grip_mult < 0.90) or is_nitro_active or (is_grounded and rotation < -0.14)
+			var rear_max_speed: float = active_max_speed * (1.26 if low_grip_or_climb else 1.08)
+			if rear_wheel and rear_wheel.angular_velocity < rear_max_speed:
+				var rear_factor: float = clampf((rear_max_speed - rear_wheel.angular_velocity) / (rear_max_speed * 0.16), 0.0, 1.0)
+				rear_wheel.apply_torque(active_motor_torque * 1.18 * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
-				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
-				front_wheel.apply_torque(active_motor_torque * effective_accel * front_factor)
-			if rear_wheel and rear_wheel.angular_velocity < active_max_speed:
-				var rear_factor: float = clampf((active_max_speed - rear_wheel.angular_velocity) / (active_max_speed * 0.15), 0.0, 1.0)
-				rear_wheel.apply_torque(active_motor_torque * 0.75 * effective_accel * rear_factor)
+				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.16), 0.0, 1.0)
+				front_wheel.apply_torque(active_motor_torque * 0.48 * effective_accel * front_factor)
+			# Subtle anti-flip pitch guard on very steep climbs so strong rear torque grips cleanly
+			if is_grounded and rotation < -0.45 and linear_velocity.x > 40.0 and not is_heaven_ascent_active:
+				var r_hit: bool = rear_wheel != null and rear_wheel.get_contact_count() > 0
+				var f_hit: bool = front_wheel != null and front_wheel.get_contact_count() > 0
+				if r_hit and not f_hit:
+					apply_torque(clampf((-rotation - 0.45) * 32000.0, 0.0, 22000.0))
 				
 	elif accel_input < -0.05:
 		# Brake / Reverse
@@ -1151,6 +1233,34 @@ func _update_struts() -> void:
 			var dist: float = front_mount.distance_to(local_front)
 			_front_shock.scale = Vector2(0.12, clampf(dist / 140.0, 0.08, 0.22))
 
+func _apply_suspension_damping() -> void:
+	# Hydraulic coilover velocity damper + lateral axle control along chassis axes.
+	# Uses equal-and-opposite wheel/chassis forces so airborne arcs keep zero net impulse
+	# while compression/rebound shocks settle smoothly without pogo bounce or chassis tremor.
+	var fwd: Vector2 = transform.x.normalized()
+	var down: Vector2 = transform.y.normalized()
+	var pairs := [
+		[rear_wheel, _initial_rear_wheel_offset],
+		[front_wheel, _initial_front_wheel_offset],
+	]
+	for pair in pairs:
+		var w: RigidBody2D = pair[0] as RigidBody2D
+		if not is_instance_valid(w):
+			continue
+		var mount_local: Vector2 = pair[1] as Vector2
+		var mount_offset_world: Vector2 = transform.basis_xform(mount_local)
+		var mount_vel: Vector2 = linear_velocity + Vector2(-angular_velocity * mount_offset_world.y, angular_velocity * mount_offset_world.x)
+		var rel_vel: Vector2 = w.linear_velocity - mount_vel
+		var v_vert: float = rel_vel.dot(down)
+		var v_lat: float = rel_vel.dot(fwd)
+		var local_disp: Vector2 = to_local(w.global_position) - mount_local
+		var damp_v: float = suspension_compression_damping if v_vert < 0.0 else suspension_rebound_damping
+		var f_vert: float = clampf(-v_vert * w.mass * damp_v - local_disp.y * w.mass * 38.0, -11000.0, 11000.0)
+		var f_lat: float = clampf(-v_lat * w.mass * suspension_lateral_damping - local_disp.x * w.mass * 145.0, -10000.0, 10000.0)
+		var total_f: Vector2 = down * f_vert + fwd * f_lat
+		w.apply_central_force(total_f)
+		apply_force(-total_f, mount_offset_world)
+
 func _enforce_wheel_attachment_safety() -> void:
 	# Unbreakable safety constraint: prevent physics solver exploding beyond 16.0 px under extreme shock
 	if rear_wheel:
@@ -1178,8 +1288,8 @@ func _update_particles() -> void:
 		exhaust_particles.emitting = is_accelerating
 	
 	if rear_dust:
-		var wheel_spinning: bool = rear_wheel and absf(rear_wheel.angular_velocity) > 10.0
-		rear_dust.emitting = is_grounded and (wheel_spinning or linear_velocity.length() > 30.0)
+		var wheel_spinning: bool = rear_wheel and absf(rear_wheel.angular_velocity) > 6.5
+		rear_dust.emitting = is_grounded and ((is_accelerating and wheel_spinning) or absf(rear_wheel.angular_velocity if rear_wheel else 0.0) > 12.0 or linear_velocity.length() > 35.0)
 
 	# Distinct skid dust puff: reuses the exact same hard-braking / wheel-spin conditions
 	# that already drive SkidAudio, so the visual and audio skid cues trigger in lockstep.
@@ -1283,14 +1393,14 @@ func _on_crash_detector_body_entered(body: Node) -> void:
 
 ## Recalculates effective physics variables from base values and current upgrade tiers
 func _recalculate_upgrades() -> void:
-	# 1. Engine Power: +20% torque and +12% top speed per level
-	motor_torque = base_motor_torque * (1.0 + (engine_level - 1) * 0.20)
+	# 1. Engine Power: +20% torque and +12% top speed per level (scaled by active mode profile)
+	motor_torque = base_motor_torque * _accel_pace_scale * (1.0 + (engine_level - 1) * 0.20)
 	brake_torque = base_brake_torque * (1.0 + (engine_level - 1) * 0.15)
 	reverse_torque = base_reverse_torque * (1.0 + (engine_level - 1) * 0.15) * reverse_torque_scale
-	max_wheel_speed = base_max_wheel_speed * (1.0 + (engine_level - 1) * 0.12)
+	max_wheel_speed = base_max_wheel_speed * _speed_pace_scale * (1.0 + (engine_level - 1) * 0.12)
 	
-	# 2. Tire Grip: +22% friction per level
-	var eff_friction: float = base_wheel_friction * (1.0 + (grip_level - 1) * 0.22)
+	# 2. Tire Grip: +22% friction per level + hill-climb grip multiplier
+	var eff_friction: float = base_wheel_friction * _hill_grip_scale * (1.0 + (grip_level - 1) * 0.22)
 	_current_base_friction = eff_friction
 	_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
 	
@@ -1311,16 +1421,39 @@ func _recalculate_upgrades() -> void:
 
 func _apply_wheel_friction(friction_val: float) -> void:
 	# PERF: mutate the pre-cached unique physics materials instead of duplicating every call
+	var final_fric: float = maxf(0.18, friction_val * _hazard_grip_mult)
 	if _rear_phys_mat:
-		_rear_phys_mat.friction = friction_val
+		_rear_phys_mat.friction = final_fric
 	elif rear_wheel and rear_wheel.physics_material_override:
 		rear_wheel.physics_material_override = rear_wheel.physics_material_override.duplicate()
-		rear_wheel.physics_material_override.friction = friction_val
+		rear_wheel.physics_material_override.friction = final_fric
 	if _front_phys_mat:
-		_front_phys_mat.friction = friction_val
+		_front_phys_mat.friction = final_fric
 	elif front_wheel and front_wheel.physics_material_override:
 		front_wheel.physics_material_override = front_wheel.physics_material_override.duplicate()
-		front_wheel.physics_material_override.friction = friction_val
+		front_wheel.physics_material_override.friction = final_fric
+
+
+## Applies temporary surface grip/drag/steer wobble from road hazards (waterlogging, sand, gravel, dust gusts).
+## Passing defaults (1.0, 0.0, 0.0) cleanly restores normal traction. Zero effect when never called.
+func set_hazard_surface_modifier(grip_mult: float = 1.0, drag_force: float = 0.0, steer_wobble: float = 0.0) -> void:
+	var new_grip := clampf(grip_mult, 0.30, 1.25)
+	var new_drag := clampf(drag_force, 0.0, 4.0)
+	var new_wobble := clampf(steer_wobble, 0.0, 2.0)
+	var changed := absf(new_grip - _hazard_grip_mult) > 0.01
+	_hazard_grip_mult = new_grip
+	_hazard_drag_force = new_drag
+	_hazard_steer_wobble = new_wobble
+	if changed:
+		_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
+
+
+## Applies a controlled physics bump and speed reduction on non-fatal obstacle hits.
+func apply_hazard_bump(delta_vx: float, delta_vy: float) -> void:
+	if not is_active:
+		return
+	var impulse := Vector2(delta_vx, delta_vy)
+	apply_central_impulse(impulse * mass * 0.48)
 
 ## Returns dictionary containing current upgrade levels and calculated effective stats
 func get_stats() -> Dictionary:
@@ -1437,6 +1570,10 @@ func reset_vehicle(at_position: Vector2) -> void:
 	is_active = true
 	set_input_locked(false)
 	edge_guard_reverse_scale = 1.0
+	_hazard_grip_mult = 1.0
+	_hazard_drag_force = 0.0
+	_hazard_steer_wobble = 0.0
+	_hazard_wobble_phase = 0.0
 	is_landslide_sliding = false
 	is_melting_in_lava = false
 	is_heaven_exit_falling = false
@@ -1548,9 +1685,10 @@ func _vis_place_wheel_sprites(wheel: RigidBody2D, local_pos: Vector2) -> void:
 		if child is Node2D and not (child is CollisionShape2D or child is CollisionPolygon2D):
 			(child as Node2D).global_position = target
 
-func _update_wheel_visuals() -> void:
+func _update_wheel_visuals(delta: float = 0.0) -> void:
 	if not is_instance_valid(rear_wheel):
 		return
+	var first_init := not _vis_ready
 	if not _vis_ready:
 		for n in _BODY_VISUAL_NODES:
 			var node := get_node_or_null(n) as Node2D
@@ -1573,15 +1711,14 @@ func _update_wheel_visuals() -> void:
 		ef = _vis_excess(df.y)
 		ef_c = clampf(ef, -visual_body_max_offset, visual_body_max_offset)
 
-	# Body lift/tilt so each axle's mount follows its wheel's excess travel.
-	if has_front:
-		_vis_pivot = (rm + fm) * 0.5
-		_vis_body_shift = (er_c + ef_c) * 0.5
-		_vis_body_tilt = atan2(ef_c - er_c, maxf(1.0, fm.x - rm.x))
-	else:
-		_vis_pivot = rm
-		_vis_body_shift = er_c
-		_vis_body_tilt = 0.0
+	var target_pivot: Vector2 = (rm + fm) * 0.5 if has_front else rm
+	var target_shift: float = ((er_c + ef_c) * 0.5) if has_front else er_c
+	var target_tilt: float = atan2(ef_c - er_c, maxf(1.0, fm.x - rm.x)) if has_front else 0.0
+
+	var smooth_a: float = 1.0 if (first_init or delta <= 0.0) else (1.0 - exp(-36.0 * delta))
+	_vis_pivot = target_pivot
+	_vis_body_shift = lerpf(_vis_body_shift, target_shift, smooth_a)
+	_vis_body_tilt = lerpf(_vis_body_tilt, target_tilt, smooth_a)
 
 	for node in _vis_body_base.keys():
 		if is_instance_valid(node):
@@ -1589,14 +1726,15 @@ func _update_wheel_visuals() -> void:
 			node.position = _vis_body_point(base[0])
 			node.rotation = base[1] + _vis_body_tilt
 
-	# Drawn wheels: sideways clamped under the (drawn) mount; vertically on the physics wheel,
-	# minus any excess the body could not absorb (extreme cases only).
+	# Drawn wheels stay anchored cleanly under their mount while rotation mirrors Physics RearWheel/FrontWheel.
 	var rmv := _vis_body_point(rm)
-	_vis_rear_local = Vector2(rmv.x + clampf(dr.x, -visual_wheel_slide, visual_wheel_slide), rm.y + dr.y - (er - er_c))
+	var rear_target := Vector2(rmv.x + clampf(dr.x, -visual_wheel_slide, visual_wheel_slide), rm.y + dr.y - (er - er_c))
+	_vis_rear_local = rear_target if smooth_a >= 0.999 else _vis_rear_local.lerp(rear_target, smooth_a)
 	_vis_place_wheel_sprites(rear_wheel, _vis_rear_local)
 	if has_front:
 		var fmv := _vis_body_point(fm)
-		_vis_front_local = Vector2(fmv.x + clampf(df.x, -visual_wheel_slide, visual_wheel_slide), fm.y + df.y - (ef - ef_c))
+		var front_target := Vector2(fmv.x + clampf(df.x, -visual_wheel_slide, visual_wheel_slide), fm.y + df.y - (ef - ef_c))
+		_vis_front_local = front_target if smooth_a >= 0.999 else _vis_front_local.lerp(front_target, smooth_a)
 		_vis_place_wheel_sprites(front_wheel, _vis_front_local)
 ## Recovers the vehicle to an upright position safely while preserving current fuel and nitro progress
 func recover_vehicle(at_position: Vector2) -> void:

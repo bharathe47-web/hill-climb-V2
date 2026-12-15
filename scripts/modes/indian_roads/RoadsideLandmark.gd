@@ -6,8 +6,19 @@ extends Node2D
 ## anchored cleanly to roadside ground with highway identification signboards.
 
 const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
+const LandmarkShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 const GoaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/GoaLandmarkEnv.gd")
 const KeralaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/KeralaLandmarkEnv.gd")
+
+const TN_LAYERED_SCENES: Dictionary = {
+	"LOC-TN-03": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/PadmanabhapuramPalace.tscn",
+	"LOC-TN-06": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/CourtallamWaterfalls.tscn",
+	"LOC-TN-08": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/SrivilliputhurAndalTemple.tscn",
+	"LOC-TN-11": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/SamanarHills.tscn",
+	"LOC-TN-12": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/RockfortTemple.tscn",
+	"LOC-TN-13": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/SrirangamTemple.tscn",
+	"LOC-TN-14": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/PerambalurGopuram.tscn",
+}
 
 signal landmark_discovered(landmark_id: String, place_name: String)
 
@@ -89,14 +100,38 @@ func _setup_monument() -> void:
 		add_child(ker_env)
 		return
 
+	var target_sprite: Sprite2D = monument_sprite
+	var old_layered := get_node_or_null("LayeredLandmarkEnv")
+	if is_instance_valid(old_layered):
+		old_layered.queue_free()
+
+	if TN_LAYERED_SCENES.has(landmark_id):
+		var scene_path: String = str(TN_LAYERED_SCENES[landmark_id])
+		if ResourceLoader.exists(scene_path):
+			var packed := load(scene_path) as PackedScene
+			if packed:
+				var layered_env := packed.instantiate()
+				layered_env.name = "LayeredLandmarkEnv"
+				add_child(layered_env)
+				if is_instance_valid(monument_sprite):
+					monument_sprite.visible = false
+				if layered_env.has_method("get_monument_sprite"):
+					var sub_spr: Sprite2D = layered_env.call("get_monument_sprite")
+					if is_instance_valid(sub_spr):
+						target_sprite = sub_spr
+
 	if visual_asset_path == "" or not ResourceLoader.exists(visual_asset_path):
 		return
 
 	var tex: Texture2D = load(visual_asset_path) as Texture2D
-	if not tex or not is_instance_valid(monument_sprite):
+	if not tex or not is_instance_valid(target_sprite):
 		return
 
-	monument_sprite.texture = tex
+	target_sprite.texture = tex
+	if target_sprite.material == null:
+		target_sprite.material = LandmarkShadowHelper.get_shared_prop_depth_material()
+	if state_id == "rajasthan":
+		target_sprite.modulate = Color(0.91, 0.87, 0.82, 0.98)
 	var th := float(tex.get_height())
 	var tw := float(tex.get_width())
 
@@ -104,7 +139,7 @@ func _setup_monument() -> void:
 		var s := target_height / th
 		if target_width > 0.0 and tw > 0.0:
 			s = minf(target_height / th, target_width / tw)
-		monument_sprite.scale = Vector2(s, s)
+		target_sprite.scale = Vector2(s, s)
 		var effective_height := th * s
 		var alpha_thresh := 0.55 if state_id in ["goa", "kerala", "gujarat", "rajasthan"] else (0.05 if state_id in ["tamil_nadu", "telangana"] else 0.03)
 		var bottom_pad_px := _get_bottom_alpha_pad(visual_asset_path, tex, alpha_thresh) * s
@@ -112,25 +147,25 @@ func _setup_monument() -> void:
 		if is_offshore:
 			# Offshore monuments sit in the coastal/lake water layer, cleanly seated without floating sky gap
 			var off_lift := -144.0 if state_id == "telangana" else -30.0
-			monument_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + off_lift + bottom_pad_px)
-			monument_sprite.z_index = -3
+			target_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + off_lift + bottom_pad_px)
+			target_sprite.z_index = -3
 		else:
 			# Roadside ground anchor: Base of monument rests flush behind the roadside shoulder
 			var sink_px := 9.0 if state_id == "goa" else (7.0 if state_id == "rajasthan" else (6.0 if state_id == "tamil_nadu" else (5.0 if state_id in ["kerala", "gujarat"] else (1.5 if state_id == "telangana" else 2.0))))
-			monument_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + bottom_pad_px + sink_px)
+			target_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + bottom_pad_px + sink_px)
 			match landmark_category:
 				"tall_temple", "tall_tower":
-					monument_sprite.z_index = -2
+					target_sprite.z_index = -2
 				"large_fort", "palace":
-					monument_sprite.z_index = -2 if state_id == "telangana" else -3
+					target_sprite.z_index = -2 if state_id == "telangana" else -3
 				"distant_monument":
-					monument_sprite.z_index = -4
+					target_sprite.z_index = -4
 				"bridge", "aqueduct":
-					monument_sprite.z_index = -2
+					target_sprite.z_index = -2
 				_:
-					monument_sprite.z_index = -2
+					target_sprite.z_index = -2
 			if state_id in ["goa", "kerala", "gujarat", "rajasthan", "tamil_nadu", "telangana"]:
-				_attach_goa_ground_plinth(tw * s, ground_offset_y, monument_sprite.z_index - 1)
+				_attach_goa_ground_plinth(tw * s, ground_offset_y, target_sprite.z_index - 1)
 
 
 func _attach_goa_ground_plinth(vis_w: float, ground_y: float, plinth_z: int) -> void:

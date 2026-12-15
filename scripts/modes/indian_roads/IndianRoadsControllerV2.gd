@@ -16,7 +16,14 @@ const TelanganaTerrainHelper = preload("res://scripts/modes/indian_roads/Telanga
 const TamilNaduLocationManager = preload("res://scripts/modes/indian_roads/TamilNaduLocationManager.gd")
 const TamilNaduTerrainHelper = preload("res://scripts/modes/indian_roads/TamilNaduTerrainHelper.gd")
 const TamilNaduWeatherControllerScript = preload("res://scripts/modes/indian_roads/TamilNaduWeatherController.gd")
+const StormEventControllerScript = preload("res://scripts/modes/indian_roads/StormEventController.gd")
+const ObstacleRuntimeSystemScript = preload("res://scripts/modes/indian_roads/ObstacleRuntimeSystem.gd")
+const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
 const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/hitslab-indian-indian-music-634358.mp3")
+
+var _storm_controller: StormEventControllerScript = null
+var _obstacle_runtime: ObstacleRuntimeSystemScript = null
+var _pending_storm_crash_toast: bool = false
 
 @onready var music_player: AudioStreamPlayer = get_node_or_null("MusicPlayer")
 
@@ -40,7 +47,24 @@ func _setup_camera() -> void:
 		follow_camera.reset_physics_interpolation()
 
 func _on_vehicle_crashed() -> void:
+	_clear_obstacle_runtime_effects()
+	if _pending_storm_crash_toast:
+		_pending_storm_crash_toast = false
+		if is_instance_valid(follow_camera) and follow_camera.has_method("add_trauma"):
+			follow_camera.add_trauma(0.7)
+		_trigger_restart_from_start("SWEPT AWAY BY THE STORM!", "Fell into storm road gap — restarting from 0 m...")
+		return
 	super._on_vehicle_crashed()
+
+func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
+	_clear_obstacle_runtime_effects()
+	super._on_destination_reached(dest_id, waypoint)
+
+func _clear_obstacle_runtime_effects() -> void:
+	if is_instance_valid(hud) and hud.has_method("set_obstacle_hud_enabled"):
+		hud.set_obstacle_hud_enabled(false)
+	if is_instance_valid(active_vehicle) and active_vehicle.has_method("set_hazard_surface_modifier"):
+		active_vehicle.set_hazard_surface_modifier(1.0, 0.0, 0.0)
 
 func _ready() -> void:
 	_setup_audio()
@@ -85,6 +109,7 @@ func _on_restart_from_pause() -> void:
 			music_player.play()
 
 func _on_main_menu_from_pause() -> void:
+	_clear_obstacle_runtime_effects()
 	if is_instance_valid(music_player):
 		music_player.stop()
 	super._on_main_menu_from_pause()
@@ -99,8 +124,59 @@ func _on_map_closed() -> void:
 	if is_instance_valid(music_player) and music_player.stream_paused:
 		music_player.stream_paused = false
 
+func _ensure_storm_controller() -> void:
+	if not is_instance_valid(_storm_controller):
+		_storm_controller = StormEventControllerScript.new()
+		_storm_controller.name = "StormEventController"
+		_storm_controller.storm_gap_crashed.connect(func(_hc): _pending_storm_crash_toast = true)
+		add_child(_storm_controller)
+
+func _ensure_obstacle_runtime() -> void:
+	if not is_instance_valid(_obstacle_runtime):
+		_obstacle_runtime = ObstacleRuntimeSystemScript.new()
+		_obstacle_runtime.name = "ObstacleRuntimeSystem"
+		_obstacle_runtime.clean_pass_rewarded.connect(_on_obstacle_clean_pass)
+		add_child(_obstacle_runtime)
+
+func _on_obstacle_clean_pass(coins: int, _hazard_title: String) -> void:
+	if current_state != ModeState.PLAYING:
+		return
+	session_coins += maxi(0, coins)
+	if is_instance_valid(hud) and active_route != null:
+		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
+
+func _on_nitro_collected(amt: float) -> void:
+	if is_instance_valid(hud) and hud.has_method("show_announcement_toast"):
+		hud.show_announcement_toast("NITRO BOOST COLLECTED!", "+%d Nitro Energy" % int(amt))
+
+func _on_storm_crater_coin_penalty(coin_loss: int) -> void:
+	session_coins = maxi(0, session_coins - coin_loss)
+	if is_instance_valid(hud) and active_route != null:
+		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
+
 func start_route(route: RouteData) -> void:
+	_pending_storm_crash_toast = false
 	super.start_route(route)
+	_ensure_storm_controller()
+	_ensure_obstacle_runtime()
+	if is_instance_valid(_storm_controller) and active_route != null:
+		var w_ctrl: Node = _tn_weather if active_route.state_id == "tamil_nadu" else null
+		_storm_controller.reset_for_route(
+			self,
+			active_terrain as IndianRoadTerrainV2,
+			active_route.state_id,
+			active_route.total_distance_m,
+			w_ctrl,
+			hud
+		)
+	if is_instance_valid(_obstacle_runtime) and active_route != null:
+		_obstacle_runtime.reset_for_route(
+			active_terrain as IndianRoadTerrainV2,
+			active_route.state_id,
+			active_vehicle,
+			hud,
+			follow_camera
+		)
 	if is_instance_valid(music_player):
 		music_player.stream_paused = false
 		if not music_player.playing:
@@ -125,6 +201,8 @@ func _setup_terrain() -> void:
 		terr_inst.coin_collected.connect(_on_coin_collected)
 	if terr_inst.has_signal("fuel_collected"):
 		terr_inst.fuel_collected.connect(_on_fuel_collected)
+	if terr_inst.has_signal("nitro_collected"):
+		terr_inst.nitro_collected.connect(_on_nitro_collected)
 
 const GoaWeatherControllerScript = preload("res://scripts/modes/indian_roads/GoaWeatherController.gd")
 const KeralaWeatherControllerScript = preload("res://scripts/modes/indian_roads/KeralaWeatherController.gd")
@@ -140,9 +218,6 @@ var _kerala_env_zone: String = ""
 var _kerala_announced_zones: Dictionary = {}
 var _kerala_loc_mgr: KeralaLocationManager = KeralaLocationManager.new()
 var _kerala_weather: KeralaWeatherController = null
-var _ker_tw_sky: Tween = null
-var _ker_tw_bg: Tween = null
-var _ker_tw_mid: Tween = null
 var _rj_env_zone: String = ""
 var _rj_announced_zones: Dictionary = {}
 var _rj_loc_mgr: RajasthanLocationManager = RajasthanLocationManager.new()
@@ -158,6 +233,10 @@ var _gujarat_env_zone: String = ""
 var _gujarat_announced_zones: Dictionary = {}
 var _gujarat_loc_mgr: GujaratLocationManager = GujaratLocationManager.new()
 var _gujarat_weather: GujaratWeatherController = null
+
+var _horizon_haze_layer: ParallaxLayer = null
+var _horizon_haze_rect: TextureRect = null
+var _horizon_haze_col: Color = Color(0.84, 0.90, 0.95, 0.18)
 
 func _setup_parallax_textures() -> void:
 	if active_route == null or not is_instance_valid(parallax_bg):
@@ -176,15 +255,8 @@ func _setup_parallax_textures() -> void:
 		_goa_weather.reset_weather(parallax_sky_sprite, c_goa, parallax_plains_sprite, m_goa)
 	_kerala_env_zone = ""
 	_kerala_announced_zones.clear()
-	if is_instance_valid(_ker_tw_sky):
-		_ker_tw_sky.kill()
-		_ker_tw_sky = null
-	if is_instance_valid(_ker_tw_bg):
-		_ker_tw_bg.kill()
-		_ker_tw_bg = null
-	if is_instance_valid(_ker_tw_mid):
-		_ker_tw_mid.kill()
-		_ker_tw_mid = null
+	_reset_tn_zone_blend()
+	_reset_multi_zone_blend()
 	if is_instance_valid(_kerala_weather):
 		var c_spr: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
 		var m_spr: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
@@ -202,6 +274,7 @@ func _setup_parallax_textures() -> void:
 		_tg_weather.reset_weather(parallax_sky_sprite, c_tg, parallax_plains_sprite, m_tg)
 	_tn_env_zone = ""
 	_tn_announced_zones.clear()
+	_reset_tn_zone_blend()
 	if is_instance_valid(_tn_weather):
 		var c_tn: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
 		var m_tn: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
@@ -359,6 +432,9 @@ func _setup_parallax_textures() -> void:
 	# 4. Midground Landscape Layer (motion_scale 0.25)
 	_setup_midground_layer(mid_path)
 
+	# 4b. Atmospheric Horizon Haze Plane (aerial perspective separation between Plains & Midground)
+	_ensure_horizon_haze_layer(state_id)
+
 	if state_id == "telangana" and is_instance_valid(_tg_weather):
 		_tg_weather.ensure_cloud_layer(parallax_bg)
 		var c_tg2: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D
@@ -370,23 +446,36 @@ func _setup_parallax_textures() -> void:
 	if is_instance_valid(old_village):
 		old_village.visible = false
 
+func _get_active_location_manager(state_id: String) -> RefCounted:
+	match state_id:
+		"goa":
+			return _goa_loc_mgr
+		"kerala":
+			return _kerala_loc_mgr
+		"rajasthan":
+			return _rj_loc_mgr
+		"gujarat":
+			return _gujarat_loc_mgr
+		"telangana":
+			return _tg_loc_mgr
+		"tamil_nadu":
+			return _tn_loc_mgr
+		_:
+			return null
+
 func _setup_ui() -> void:
 	super._setup_ui()
-	if is_instance_valid(hud) and active_route != null:
-		if active_route.state_id == "goa" and hud.has_method("set_section_badge"):
-			hud.set_section_badge("North Goa • Coastal Forts")
-		elif active_route.state_id == "kerala" and hud.has_method("set_section_badge"):
-			hud.set_section_badge("1. Kochi • Arabian Sea Coast")
-		elif active_route.state_id == "rajasthan" and hud.has_method("set_section_badge"):
-			hud.set_section_badge("1. Jaipur • Pink City Heritage")
-		elif active_route.state_id == "telangana" and hud.has_method("set_section_badge"):
-			hud.set_section_badge("OLD HYDERABAD")
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast("ROUTE STARTED: HYDERABAD", "Old Hyderabad • Charminar to Golconda Fort")
-		elif active_route.state_id == "tamil_nadu" and hud.has_method("set_section_badge"):
-			hud.set_section_badge("1. Kanyakumari Coast")
-		elif hud.has_method("set_section_badge"):
-			hud.set_section_badge("")
+	if not is_instance_valid(hud) or active_route == null:
+		return
+	var mgr: RefCounted = _get_active_location_manager(active_route.state_id)
+	if hud.has_method("set_section_badge"):
+		var badge: String = ""
+		if mgr != null and mgr.has_method("get_zone_config"):
+			var cfg: Dictionary = mgr.call("get_zone_config", 0)
+			badge = str(cfg.get("badge", ""))
+		hud.set_section_badge(badge)
+	if active_route.state_id == "telangana" and hud.has_method("show_announcement_toast"):
+		hud.show_announcement_toast("ROUTE STARTED: HYDERABAD", "Old Hyderabad • Charminar to Golconda Fort")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -400,12 +489,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if current_state == ModeState.PLAYING and active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan"]:
+	if current_state == ModeState.PLAYING and active_route != null:
 		if is_instance_valid(active_vehicle) and active_vehicle.is_active:
 			var accel := Input.get_action_strength("accelerate")
 			if accel > 0.1:
-				var rate := 1.45 if active_route.state_id == "goa" else (1.25 if active_route.state_id == "kerala" else 1.20)
-				active_vehicle.consume_fuel(rate * accel * delta)
+				var rate := IndianRoadProfileDataScript.get_fuel_burn_rate(active_route.state_id)
+				if rate > 0.0:
+					active_vehicle.consume_fuel(rate * accel * delta)
 	if active_route != null and active_route.state_id == "goa":
 		var goa_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_goa_loc_mgr.update_streaming(goa_dist_m)
@@ -450,12 +540,16 @@ func _process(delta: float) -> void:
 	elif active_route != null and active_route.state_id == "tamil_nadu":
 		var tn_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_tn_loc_mgr.update_streaming(tn_dist_m)
+		_update_tamil_nadu_environment_zones()
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			TamilNaduTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
+		if current_state == ModeState.PLAYING and is_instance_valid(_storm_controller) and is_instance_valid(active_vehicle):
+			_storm_controller.update(tn_dist_m, delta, active_vehicle, follow_camera, _on_storm_crater_coin_penalty)
 		if is_instance_valid(_tn_weather):
 			var c_tn3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
 			var m_tn3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
 			_tn_weather.update_weather(tn_dist_m, delta, parallax_bg, parallax_sky_sprite, c_tn3, parallax_plains_sprite, m_tn3)
+		_apply_tn_blend_modulates()
 	elif active_route != null and active_route.state_id == "gujarat":
 		var gj_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_gujarat_loc_mgr.update_streaming(gj_dist_m)
@@ -465,12 +559,10 @@ func _process(delta: float) -> void:
 			var c_gj3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
 			var m_gj3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
 			_gujarat_weather.update_weather(gj_dist_m, delta, parallax_bg, parallax_sky_sprite, c_gj3, parallax_plains_sprite, m_gj3)
-	_update_goa_environment_zones()
-	_update_kerala_environment_zones()
-	_update_rajasthan_environment_zones()
-	_update_telangana_environment_zones()
-	_update_tamil_nadu_environment_zones()
-	_update_gujarat_environment_zones()
+	_update_state_environment_zones(delta)
+	_apply_multi_blend_modulates()
+	if active_route != null and active_route.state_id != "tamil_nadu" and is_instance_valid(_obstacle_runtime):
+		_obstacle_runtime.update(delta, current_state == ModeState.PLAYING)
 	_layout_background_to_road(delta)
 
 # BACKGROUND FIX: road-anchored distant / midground layout (all 6 states, every zone)
@@ -517,9 +609,36 @@ func _layout_background_to_road(delta: float) -> void:
 	road_screen_y = clampf(road_screen_y, screen_h * 0.30, screen_h * 0.96)
 
 	_place_bg_sprite(parallax_plains_sprite, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+	var plains_layer_node: Node = parallax_bg.get_node_or_null("PlainsLayer")
+	if is_instance_valid(plains_layer_node):
+		var pf := plains_layer_node.get_node_or_null("PlainsFadeSprite") as Sprite2D
+		if is_instance_valid(pf) and pf.visible:
+			_place_bg_sprite(pf, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+	var pf_layer := parallax_bg.get_node_or_null("PlainsFadeLayer")
+	if is_instance_valid(pf_layer) and pf_layer.visible:
+		var pfs := pf_layer.get_node_or_null("PlainsFadeLayerSprite") as Sprite2D
+		if is_instance_valid(pfs) and pfs.visible:
+			_place_bg_sprite(pfs, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+
+	# Place aerial horizon haze right between distant horizon and midground canopy
+	if is_instance_valid(_horizon_haze_rect) and is_instance_valid(_horizon_haze_layer):
+		var hz_top := road_screen_y - screen_h * 0.36
+		var hz_bot := road_screen_y + 18.0
+		_horizon_haze_rect.position = Vector2(0.0, hz_top)
+		_horizon_haze_rect.size = Vector2(maxf(1600.0, vp_rect.size.x + 120.0), maxf(90.0, hz_bot - hz_top))
+		_horizon_haze_layer.visible = true
+
 	var mid_layer: Node = parallax_bg.get_node_or_null("MidgroundLayer")
 	if is_instance_valid(mid_layer):
 		_place_bg_sprite(mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D, road_screen_y - screen_h * BG_MID_RISE_FRAC)
+		var mf := mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D
+		if is_instance_valid(mf) and mf.visible:
+			_place_bg_sprite(mf, road_screen_y - screen_h * BG_MID_RISE_FRAC)
+	var mf_layer := parallax_bg.get_node_or_null("MidgroundFadeLayer")
+	if is_instance_valid(mf_layer) and mf_layer.visible:
+		var mfs := mf_layer.get_node_or_null("MidgroundFadeLayerSprite") as Sprite2D
+		if is_instance_valid(mfs) and mfs.visible:
+			_place_bg_sprite(mfs, road_screen_y - screen_h * BG_MID_RISE_FRAC)
 
 ## Moves a parallax sprite vertically so its solid art starts at art_top_screen_y (screen px).
 func _place_bg_sprite(spr: Sprite2D, art_top_screen_y: float) -> void:
@@ -625,6 +744,215 @@ func _zone_textures_ready(mgr: RefCounted, zone_idx: int, key: String) -> bool:
 		return true
 	return false
 
+const TN_ZONE_BLEND_M := 16.0
+const TN_BADGE_TRIGGER_ALPHA := 0.50
+
+var _tn_blend_active: bool = false
+var _tn_blend_zone: String = ""
+var _tn_blend_cfg: Dictionary = {}
+var _tn_blend_start_m: float = 0.0
+var _tn_blend_alpha: float = 0.0
+var _tn_blend_badge_shown: bool = false
+
+func _get_or_create_fade_sprite(layer: Node, fade_name: String, ref_spr: Sprite2D) -> Sprite2D:
+	if not is_instance_valid(layer) or not is_instance_valid(ref_spr):
+		return null
+	var f_spr := layer.get_node_or_null(fade_name) as Sprite2D
+	if f_spr == null:
+		f_spr = Sprite2D.new()
+		f_spr.name = fade_name
+		f_spr.visible = false
+		layer.add_child(f_spr)
+		# Place immediately after base sprite so cross-fade draws cleanly on top within same layer
+		var base_idx := ref_spr.get_index()
+		layer.move_child(f_spr, mini(layer.get_child_count() - 1, base_idx + 1))
+	f_spr.centered = ref_spr.centered
+	f_spr.flip_h = ref_spr.flip_h
+	f_spr.scale = ref_spr.scale
+	f_spr.position = ref_spr.position
+	return f_spr
+
+func _reset_tn_zone_blend() -> void:
+	_tn_blend_active = false
+	_tn_blend_zone = ""
+	_tn_blend_cfg = {}
+	_tn_blend_start_m = 0.0
+	_tn_blend_alpha = 0.0
+	_tn_blend_badge_shown = false
+	if not is_instance_valid(parallax_bg):
+		return
+	for pair in [
+		["SkyLayer", "SkyFadeSprite"],
+		["CloudsLayer", "CloudsFadeSprite"],
+		["PlainsLayer", "PlainsFadeSprite"],
+		["MidgroundLayer", "MidgroundFadeSprite"]
+	]:
+		var layer := parallax_bg.get_node_or_null(pair[0])
+		if is_instance_valid(layer):
+			var fs := layer.get_node_or_null(pair[1]) as Sprite2D
+			if is_instance_valid(fs):
+				fs.visible = false
+				fs.modulate.a = 0.0
+
+func _begin_tn_zone_crossfade(cfg: Dictionary, tn_dist_m: float) -> void:
+	_tn_blend_active = true
+	_tn_blend_zone = cfg["id"]
+	_tn_blend_cfg = cfg
+	var min_m := float(cfg.get("min_m", tn_dist_m))
+	_tn_blend_start_m = min_m
+	_tn_blend_alpha = clampf((tn_dist_m - _tn_blend_start_m) / TN_ZONE_BLEND_M, 0.0, 1.0)
+	_tn_blend_badge_shown = false
+
+	var sky_tex: Texture2D = _tn_loc_mgr.get_texture(cfg["sky"])
+	var cloud_tex: Texture2D = _tn_loc_mgr.get_texture(cfg.get("clouds", ""))
+	var dist_tex: Texture2D = _tn_loc_mgr.get_texture(cfg["dist"])
+	var mid_tex: Texture2D = _tn_loc_mgr.get_texture(cfg["mid"])
+
+	# Pre-warm downscaled skirt art info once before blending begins
+	for tex: Texture2D in [dist_tex, mid_tex]:
+		if tex:
+			_bg_art_info(tex)
+
+	var sky_layer := parallax_bg.get_node_or_null("SkyLayer") as ParallaxLayer
+	if is_instance_valid(parallax_sky_sprite) and sky_tex and parallax_sky_sprite.texture != sky_tex:
+		var sf := _get_or_create_fade_sprite(sky_layer, "SkyFadeSprite", parallax_sky_sprite)
+		if sf:
+			sf.texture = sky_tex
+			var sw := float(sky_tex.get_width())
+			var sh := float(sky_tex.get_height())
+			sf.scale = Vector2.ONE
+			sf.position = Vector2(sw * 0.5, sh * 0.5)
+			sf.visible = true
+			sf.modulate = Color(parallax_sky_sprite.modulate.r, parallax_sky_sprite.modulate.g, parallax_sky_sprite.modulate.b, _tn_blend_alpha)
+
+	var cloud_layer := parallax_bg.get_node_or_null("CloudsLayer") as ParallaxLayer
+	var cloud_base := cloud_layer.get_node_or_null("CloudsSprite") as Sprite2D if is_instance_valid(cloud_layer) else null
+	if is_instance_valid(cloud_base) and cloud_tex and cloud_base.texture != cloud_tex:
+		var cf := _get_or_create_fade_sprite(cloud_layer, "CloudsFadeSprite", cloud_base)
+		if cf:
+			cf.texture = cloud_tex
+			var cw := float(cloud_tex.get_width())
+			var ch := float(cloud_tex.get_height())
+			cf.scale = Vector2.ONE
+			cf.position = Vector2(cw * 0.5, 36.0 + ch * 0.5)
+			cf.visible = true
+			cf.modulate = Color(cloud_base.modulate.r, cloud_base.modulate.g, cloud_base.modulate.b, _tn_blend_alpha * 0.96)
+
+	var plains_layer := parallax_bg.get_node_or_null("PlainsLayer") as ParallaxLayer
+	if is_instance_valid(parallax_plains_sprite) and dist_tex and parallax_plains_sprite.texture != dist_tex:
+		var pf := _get_or_create_fade_sprite(plains_layer, "PlainsFadeSprite", parallax_plains_sprite)
+		if pf:
+			pf.texture = dist_tex
+			var dw := float(dist_tex.get_width())
+			pf.scale = Vector2.ONE
+			pf.position.x = dw * 0.5
+			pf.visible = true
+			pf.modulate = Color(parallax_plains_sprite.modulate.r, parallax_plains_sprite.modulate.g, parallax_plains_sprite.modulate.b, _tn_blend_alpha)
+
+	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer") as ParallaxLayer
+	var mid_base := mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D if is_instance_valid(mid_layer) else null
+	if is_instance_valid(mid_base) and mid_tex and mid_base.texture != mid_tex:
+		var mf := _get_or_create_fade_sprite(mid_layer, "MidgroundFadeSprite", mid_base)
+		if mf:
+			mf.texture = mid_tex
+			var mw := float(mid_tex.get_width())
+			mf.scale = Vector2.ONE
+			mf.position.x = mw * 0.5
+			mf.visible = true
+			mf.modulate = Color(mid_base.modulate.r, mid_base.modulate.g, mid_base.modulate.b, _tn_blend_alpha * 0.98)
+
+func _apply_tn_blend_modulates() -> void:
+	if not _tn_blend_active or not is_instance_valid(parallax_bg):
+		return
+	var a := _tn_blend_alpha
+	var sky_layer := parallax_bg.get_node_or_null("SkyLayer")
+	if is_instance_valid(sky_layer) and is_instance_valid(parallax_sky_sprite):
+		var sf := sky_layer.get_node_or_null("SkyFadeSprite") as Sprite2D
+		if is_instance_valid(sf) and sf.visible:
+			var bm := parallax_sky_sprite.modulate
+			sf.modulate = Color(bm.r, bm.g, bm.b, a)
+	var cloud_layer := parallax_bg.get_node_or_null("CloudsLayer")
+	if is_instance_valid(cloud_layer):
+		var cb := cloud_layer.get_node_or_null("CloudsSprite") as Sprite2D
+		var cf := cloud_layer.get_node_or_null("CloudsFadeSprite") as Sprite2D
+		if is_instance_valid(cb) and is_instance_valid(cf) and cf.visible:
+			cf.modulate = Color(cb.modulate.r, cb.modulate.g, cb.modulate.b, a * 0.96)
+	var plains_layer := parallax_bg.get_node_or_null("PlainsLayer")
+	if is_instance_valid(plains_layer) and is_instance_valid(parallax_plains_sprite):
+		var pf := plains_layer.get_node_or_null("PlainsFadeSprite") as Sprite2D
+		if is_instance_valid(pf) and pf.visible:
+			var pm := parallax_plains_sprite.modulate
+			pf.modulate = Color(pm.r, pm.g, pm.b, a)
+	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer")
+	if is_instance_valid(mid_layer):
+		var mb := mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D
+		var mf := mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D
+		if is_instance_valid(mb) and is_instance_valid(mf) and mf.visible:
+			mf.modulate = Color(mb.modulate.r, mb.modulate.g, mb.modulate.b, a * 0.98)
+
+func _commit_tn_zone_crossfade() -> void:
+	if not _tn_blend_active:
+		return
+	var cfg := _tn_blend_cfg
+	var zone: String = cfg.get("id", "")
+	if zone == "":
+		_reset_tn_zone_blend()
+		return
+	_tn_env_zone = zone
+
+	if not _tn_blend_badge_shown:
+		_announce_tn_zone_hud(cfg)
+		_tn_blend_badge_shown = true
+
+	var sky_tex: Texture2D = _tn_loc_mgr.get_texture(cfg.get("sky", ""))
+	if is_instance_valid(parallax_sky_sprite) and sky_tex:
+		parallax_sky_sprite.texture = sky_tex
+		var sw := float(sky_tex.get_width())
+		var sh := float(sky_tex.get_height())
+		parallax_sky_sprite.scale = Vector2.ONE
+		parallax_sky_sprite.position = Vector2(sw * 0.5, sh * 0.5)
+		var sky_layer := parallax_bg.get_node_or_null("SkyLayer") as ParallaxLayer
+		if is_instance_valid(sky_layer):
+			sky_layer.motion_mirroring = Vector2(sw, 0)
+
+	var cloud_tex: Texture2D = _tn_loc_mgr.get_texture(cfg.get("clouds", ""))
+	var cloud_layer := parallax_bg.get_node_or_null("CloudsLayer") as ParallaxLayer
+	var cloud_base := cloud_layer.get_node_or_null("CloudsSprite") as Sprite2D if is_instance_valid(cloud_layer) else null
+	if is_instance_valid(cloud_base) and cloud_tex:
+		cloud_base.texture = cloud_tex
+		var cw := float(cloud_tex.get_width())
+		var ch := float(cloud_tex.get_height())
+		cloud_base.scale = Vector2.ONE
+		cloud_base.position = Vector2(cw * 0.5, 36.0 + ch * 0.5)
+		cloud_layer.motion_mirroring = Vector2(cw, 0)
+
+	var dist_tex: Texture2D = _tn_loc_mgr.get_texture(cfg.get("dist", ""))
+	if is_instance_valid(parallax_plains_sprite) and dist_tex:
+		parallax_plains_sprite.texture = dist_tex
+		var dw := float(dist_tex.get_width())
+		var dh := float(dist_tex.get_height())
+		parallax_plains_sprite.scale = Vector2.ONE
+		parallax_plains_sprite.position = Vector2(dw * 0.5, 595.0 - dh * 0.5)
+		var plains_layer := parallax_bg.get_node_or_null("PlainsLayer") as ParallaxLayer
+		if is_instance_valid(plains_layer):
+			plains_layer.motion_mirroring = Vector2(dw, 0)
+
+	var mid_path: String = cfg.get("mid", "")
+	if mid_path != "":
+		_setup_midground_layer(mid_path)
+
+	_reset_tn_zone_blend()
+
+func _announce_tn_zone_hud(cfg: Dictionary) -> void:
+	var zone: String = cfg.get("id", "")
+	if is_instance_valid(hud) and zone != "":
+		if hud.has_method("set_section_badge"):
+			hud.set_section_badge(cfg["badge"])
+		if not _tn_announced_zones.has(zone):
+			_tn_announced_zones[zone] = true
+			if hud.has_method("show_announcement_toast"):
+				hud.show_announcement_toast(cfg["title"], cfg["sub"])
+
 func _update_tamil_nadu_environment_zones() -> void:
 	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "tamil_nadu" or not is_instance_valid(parallax_bg):
 		return
@@ -633,324 +961,368 @@ func _update_tamil_nadu_environment_zones() -> void:
 	var zone_idx := _tn_loc_mgr.get_zone_index(tn_dist_m)
 	var cfg := _tn_loc_mgr.get_zone_config(zone_idx)
 	var zone: String = cfg["id"]
-	if zone == _tn_env_zone:
+
+	# If player jumped across multiple zones at once while blending, commit the active blend first
+	if _tn_blend_active and zone != _tn_blend_zone:
+		_commit_tn_zone_crossfade()
+
+	if not _tn_blend_active:
+		if zone == _tn_env_zone:
+			return
+		# PERF (#3): wait non-blockingly for background thread preloaded textures before blending
+		if not _zone_textures_ready(_tn_loc_mgr, zone_idx, "tamil_nadu:" + zone):
+			return
+		_begin_tn_zone_crossfade(cfg, tn_dist_m)
+
+	if _tn_blend_active:
+		_tn_blend_alpha = clampf((tn_dist_m - _tn_blend_start_m) / TN_ZONE_BLEND_M, 0.0, 1.0)
+		if _tn_blend_alpha >= TN_BADGE_TRIGGER_ALPHA and not _tn_blend_badge_shown:
+			_tn_blend_badge_shown = true
+			_announce_tn_zone_hud(_tn_blend_cfg)
+		if _tn_blend_alpha >= 1.0:
+			_commit_tn_zone_crossfade()
+
+const MULTI_ZONE_BLEND_M := 22.0
+const MULTI_BADGE_TRIGGER_ALPHA := 0.45
+
+var _multi_blend_active: bool = false
+var _multi_blend_state: String = ""
+var _multi_blend_zone: String = ""
+var _multi_blend_cfg: Dictionary = {}
+var _multi_blend_start_m: float = 0.0
+var _multi_blend_elapsed_s: float = 0.0
+var _multi_blend_alpha: float = 0.0
+var _multi_blend_badge_shown: bool = false
+var _multi_blend_shoulder_from: Color = Color.WHITE
+var _multi_blend_shoulder_to: Color = Color.WHITE
+var _multi_blend_has_shoulder: bool = false
+
+func _get_state_env_zone(state_id: String) -> String:
+	match state_id:
+		"goa": return _goa_env_zone
+		"kerala": return _kerala_env_zone
+		"rajasthan": return _rj_env_zone
+		"gujarat": return _gujarat_env_zone
+		"telangana": return _tg_env_zone
+		_: return ""
+
+func _set_state_env_zone(state_id: String, zone_id: String) -> void:
+	match state_id:
+		"goa": _goa_env_zone = zone_id
+		"kerala": _kerala_env_zone = zone_id
+		"rajasthan": _rj_env_zone = zone_id
+		"gujarat": _gujarat_env_zone = zone_id
+		"telangana": _tg_env_zone = zone_id
+
+func _get_state_announced_dict(state_id: String) -> Dictionary:
+	match state_id:
+		"goa": return _goa_announced_zones
+		"kerala": return _kerala_announced_zones
+		"rajasthan": return _rj_announced_zones
+		"gujarat": return _gujarat_announced_zones
+		"telangana": return _tg_announced_zones
+		_: return {}
+
+func _ensure_horizon_haze_layer(state_id: String) -> void:
+	if not is_instance_valid(parallax_bg):
 		return
-	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
-	if not _zone_textures_ready(_tn_loc_mgr, zone_idx, "tamil_nadu:" + zone):
-		return
-	_tn_env_zone = zone
+	match state_id:
+		"kerala": _horizon_haze_col = Color(0.76, 0.88, 0.86, 0.24)
+		"goa": _horizon_haze_col = Color(0.84, 0.90, 0.94, 0.20)
+		"rajasthan": _horizon_haze_col = Color(0.98, 0.84, 0.60, 0.22)
+		"gujarat": _horizon_haze_col = Color(0.95, 0.86, 0.68, 0.18)
+		"telangana": _horizon_haze_col = Color(0.94, 0.84, 0.72, 0.18)
+		"tamil_nadu": _horizon_haze_col = Color(0.84, 0.91, 0.96, 0.16)
+		_: _horizon_haze_col = Color(0.86, 0.90, 0.95, 0.14)
 
-	if is_instance_valid(hud):
-		if hud.has_method("set_section_badge"):
-			hud.set_section_badge(cfg["badge"])
-		if not _tn_announced_zones.has(zone):
-			_tn_announced_zones[zone] = true
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast(cfg["title"], cfg["sub"])
+	if not is_instance_valid(_horizon_haze_layer):
+		_horizon_haze_layer = ParallaxLayer.new()
+		_horizon_haze_layer.name = "HorizonHazeLayer"
+		_horizon_haze_layer.motion_scale = Vector2.ZERO
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([
+			Color(1.0, 1.0, 1.0, 0.0),
+			Color(1.0, 1.0, 1.0, 0.85),
+			Color(1.0, 1.0, 1.0, 1.0),
+			Color(1.0, 1.0, 1.0, 0.0),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.48, 0.72, 1.0])
+		var gtex := GradientTexture2D.new()
+		gtex.gradient = grad
+		gtex.width = 4
+		gtex.height = 128
+		gtex.fill_from = Vector2(0.5, 0.0)
+		gtex.fill_to = Vector2(0.5, 1.0)
+		_horizon_haze_rect = TextureRect.new()
+		_horizon_haze_rect.name = "HorizonHazeRect"
+		_horizon_haze_rect.texture = gtex
+		_horizon_haze_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_horizon_haze_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_horizon_haze_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_horizon_haze_layer.add_child(_horizon_haze_rect)
+		parallax_bg.add_child(_horizon_haze_layer)
 
-	_apply_v3_zone_visuals(
-		_tn_loc_mgr.get_texture(cfg["sky"]),
-		_tn_loc_mgr.get_texture(cfg["dist"]),
-		cfg["mid"],
-		"tamil_nadu"
-	)
-
-func _update_goa_environment_zones() -> void:
-	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "goa" or not is_instance_valid(parallax_bg):
-		return
-	var goa_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
-	var zone_idx := _goa_loc_mgr.get_zone_index(goa_dist_m)
-	var cfg := _goa_loc_mgr.get_zone_config(zone_idx)
-	var zone: String = cfg["id"]
-	if zone == _goa_env_zone:
-		return
-	if not _zone_textures_ready(_goa_loc_mgr, zone_idx, "goa:" + zone):
-		return
-	_goa_env_zone = zone
-
-	if is_instance_valid(hud):
-		if hud.has_method("set_section_badge"):
-			hud.set_section_badge(cfg["badge"])
-		if not _goa_announced_zones.has(zone):
-			_goa_announced_zones[zone] = true
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast(cfg["title"], cfg["sub"])
-
-	_apply_v3_zone_visuals(
-		_goa_loc_mgr.get_texture(cfg["sky"]),
-		_goa_loc_mgr.get_texture(cfg["dist"]),
-		cfg["mid"],
-		"goa"
-	)
-
-	var target_shoulder: Color = cfg["shoulder"]
-	if is_instance_valid(active_terrain):
-		var tw_col := create_tween()
-		if is_instance_valid(tw_col):
-			tw_col.tween_property(active_terrain, "shoulder_color", target_shoulder, 1.0)
-			tw_col.tween_callback(func():
-				if is_instance_valid(active_terrain):
-					active_terrain.queue_redraw()
-			)
-		else:
-			active_terrain.shoulder_color = target_shoulder
-			active_terrain.queue_redraw()
-
-func _update_kerala_environment_zones() -> void:
-	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "kerala" or not is_instance_valid(parallax_bg):
-		return
-
-	var ker_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
-	var zone_idx := _kerala_loc_mgr.get_zone_index(ker_dist_m)
-	var cfg := _kerala_loc_mgr.get_zone_config(zone_idx)
-	var zone: String = cfg["id"]
-
-	if zone == _kerala_env_zone:
-		return
-	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
-	if not _zone_textures_ready(_kerala_loc_mgr, zone_idx, "kerala:" + zone):
-		return
-	_kerala_env_zone = zone
-
-	var sky_path: String = cfg["sky"]
-	var bg_path: String = cfg["dist"]
-	var mid_path: String = cfg["mid"]
-
-	if is_instance_valid(hud):
-		if hud.has_method("set_section_badge"):
-			hud.set_section_badge(cfg["badge"])
-		if not _kerala_announced_zones.has(zone):
-			_kerala_announced_zones[zone] = true
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast(cfg["title"], cfg["sub"])
-
-	# Crossfade Sky from async preloaded cache (kill previous tween so older zones never overwrite newer ones)
-	var sky_tex: Texture2D = _kerala_loc_mgr.get_texture(sky_path)
-	if is_instance_valid(parallax_sky_sprite) and sky_tex and parallax_sky_sprite.texture != sky_tex:
-		if is_instance_valid(_ker_tw_sky):
-			_ker_tw_sky.kill()
-		_ker_tw_sky = create_tween()
-		if is_instance_valid(_ker_tw_sky):
-			_ker_tw_sky.tween_property(parallax_sky_sprite, "modulate:a", 0.55, 0.25)
-			_ker_tw_sky.tween_callback(func():
-				if active_route == null or active_route.state_id != "kerala": return
-				if not is_instance_valid(parallax_sky_sprite): return
-				parallax_sky_sprite.texture = sky_tex
-				var w := float(sky_tex.get_width())
-				var h := float(sky_tex.get_height())
-				parallax_sky_sprite.scale = Vector2.ONE
-				parallax_sky_sprite.position = Vector2(w * 0.5, h * 0.5)
-				var sky_layer: ParallaxLayer = parallax_bg.get_node_or_null("SkyLayer")
-				if is_instance_valid(sky_layer):
-					sky_layer.motion_mirroring = Vector2(w, 0)
-			)
-			_ker_tw_sky.tween_property(parallax_sky_sprite, "modulate:a", 1.0, 0.35)
-
-	# Crossfade Distant Mountains / Waterfall / Tea Slopes from preloaded cache
-	var bg_tex: Texture2D = _kerala_loc_mgr.get_texture(bg_path)
-	if is_instance_valid(parallax_plains_sprite) and bg_tex and parallax_plains_sprite.texture != bg_tex:
-		if is_instance_valid(_ker_tw_bg):
-			_ker_tw_bg.kill()
-		_ker_tw_bg = create_tween()
-		if is_instance_valid(_ker_tw_bg):
-			_ker_tw_bg.tween_property(parallax_plains_sprite, "modulate:a", 0.25, 0.22)
-			_ker_tw_bg.tween_callback(func():
-				if active_route == null or active_route.state_id != "kerala": return
-				if not is_instance_valid(parallax_plains_sprite): return
-				parallax_plains_sprite.texture = bg_tex
-				var w := float(bg_tex.get_width())
-				var h := float(bg_tex.get_height())
-				parallax_plains_sprite.scale = Vector2.ONE
-				parallax_plains_sprite.position = Vector2(w * 0.5, 595.0 - h * 0.5)
-				var plains_layer: ParallaxLayer = parallax_bg.get_node_or_null("PlainsLayer")
-				if is_instance_valid(plains_layer):
-					plains_layer.motion_mirroring = Vector2(w, 0)
-			)
-			_ker_tw_bg.tween_property(parallax_plains_sprite, "modulate:a", 1.0, 0.35)
-		else:
-			parallax_plains_sprite.texture = bg_tex
-			parallax_plains_sprite.modulate.a = 1.0
-			var w := float(bg_tex.get_width())
-			var h := float(bg_tex.get_height())
-			parallax_plains_sprite.scale = Vector2.ONE
-			parallax_plains_sprite.position = Vector2(w * 0.5, 595.0 - h * 0.5)
-
-	# Crossfade Midground Layer smoothly (kill previous tween so older zones never overwrite newer ones)
-	var mid_layer: ParallaxLayer = parallax_bg.get_node_or_null("MidgroundLayer")
+	if is_instance_valid(_horizon_haze_rect):
+		_horizon_haze_rect.modulate = _horizon_haze_col
+	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer")
 	if is_instance_valid(mid_layer):
-		if is_instance_valid(_ker_tw_mid):
-			_ker_tw_mid.kill()
-		_ker_tw_mid = create_tween()
-		if is_instance_valid(_ker_tw_mid):
-			_ker_tw_mid.tween_property(mid_layer, "modulate:a", 0.22, 0.20)
-			_ker_tw_mid.tween_callback(func():
-				if not is_instance_valid(self) or active_route == null or active_route.state_id != "kerala": return
-				_setup_midground_layer(mid_path)
-				var ml: ParallaxLayer = parallax_bg.get_node_or_null("MidgroundLayer") if is_instance_valid(parallax_bg) else null
-				if is_instance_valid(ml):
-					ml.modulate.a = 0.22
-					_ker_tw_mid = create_tween()
-					if is_instance_valid(_ker_tw_mid):
-						_ker_tw_mid.tween_property(ml, "modulate:a", 1.0, 0.35)
-			)
+		parallax_bg.move_child(_horizon_haze_layer, maxi(0, mid_layer.get_index()))
+
+func _get_or_create_fade_layer(layer_name: String, spr_name: String, base_layer: ParallaxLayer, ref_spr: Sprite2D, tex_w: float) -> Sprite2D:
+	if not is_instance_valid(parallax_bg) or not is_instance_valid(base_layer) or not is_instance_valid(ref_spr):
+		return null
+	var fl := parallax_bg.get_node_or_null(layer_name) as ParallaxLayer
+	if fl == null:
+		fl = ParallaxLayer.new()
+		fl.name = layer_name
+		parallax_bg.add_child(fl)
+	fl.motion_scale = base_layer.motion_scale
+	fl.motion_mirroring = Vector2(tex_w, 0.0)
+	fl.visible = true
+	parallax_bg.move_child(fl, mini(parallax_bg.get_child_count() - 1, base_layer.get_index() + 1))
+	var fs := fl.get_node_or_null(spr_name) as Sprite2D
+	if fs == null:
+		fs = Sprite2D.new()
+		fs.name = spr_name
+		fl.add_child(fs)
+	fs.centered = ref_spr.centered
+	fs.flip_h = ref_spr.flip_h
+	fs.scale = Vector2.ONE
+	fs.visible = true
+	return fs
+
+func _reset_multi_zone_blend() -> void:
+	_multi_blend_active = false
+	_multi_blend_state = ""
+	_multi_blend_zone = ""
+	_multi_blend_cfg = {}
+	_multi_blend_start_m = 0.0
+	_multi_blend_elapsed_s = 0.0
+	_multi_blend_alpha = 0.0
+	_multi_blend_badge_shown = false
+	_multi_blend_has_shoulder = false
+	if not is_instance_valid(parallax_bg):
+		return
+	for pair in [
+		["SkyLayer", "SkyFadeSprite"],
+		["CloudsLayer", "CloudsFadeSprite"],
+		["PlainsLayer", "PlainsFadeSprite"],
+		["MidgroundLayer", "MidgroundFadeSprite"]
+	]:
+		var l := parallax_bg.get_node_or_null(pair[0])
+		if is_instance_valid(l):
+			var fs := l.get_node_or_null(pair[1]) as Sprite2D
+			if is_instance_valid(fs):
+				fs.visible = false
+				fs.modulate.a = 0.0
+	for lpair in [
+		["PlainsFadeLayer", "PlainsFadeLayerSprite"],
+		["MidgroundFadeLayer", "MidgroundFadeLayerSprite"]
+	]:
+		var fl := parallax_bg.get_node_or_null(lpair[0]) as ParallaxLayer
+		if is_instance_valid(fl):
+			fl.visible = false
+			var fs2 := fl.get_node_or_null(lpair[1]) as Sprite2D
+			if is_instance_valid(fs2):
+				fs2.visible = false
+				fs2.modulate.a = 0.0
+
+func _announce_state_zone_hud(state_id: String, cfg: Dictionary) -> void:
+	var zone: String = cfg.get("id", "")
+	if not is_instance_valid(hud) or zone == "":
+		return
+	if hud.has_method("set_section_badge"):
+		hud.set_section_badge(str(cfg.get("badge", "")))
+	var announced := _get_state_announced_dict(state_id)
+	if not announced.has(zone):
+		announced[zone] = true
+		if hud.has_method("show_announcement_toast"):
+			hud.show_announcement_toast(str(cfg.get("title", "")), str(cfg.get("sub", "")))
+
+func _begin_multi_zone_crossfade(state_id: String, mgr: RefCounted, cfg: Dictionary, dist_m: float) -> void:
+	_multi_blend_active = true
+	_multi_blend_state = state_id
+	_multi_blend_zone = str(cfg.get("id", ""))
+	_multi_blend_cfg = cfg
+	_multi_blend_start_m = clampf(float(cfg.get("min_m", dist_m)), dist_m - 6.0, dist_m)
+	_multi_blend_elapsed_s = 0.0
+	_multi_blend_alpha = 0.0
+	_multi_blend_badge_shown = false
+
+	_multi_blend_has_shoulder = cfg.has("shoulder") and is_instance_valid(active_terrain) and ("shoulder_color" in active_terrain)
+	if _multi_blend_has_shoulder:
+		_multi_blend_shoulder_from = active_terrain.shoulder_color
+		_multi_blend_shoulder_to = cfg["shoulder"]
+
+	var sky_tex: Texture2D = mgr.call("get_texture", str(cfg.get("sky", "")))
+	var dist_tex: Texture2D = mgr.call("get_texture", str(cfg.get("dist", "")))
+	var mid_tex: Texture2D = mgr.call("get_texture", str(cfg.get("mid", "")))
+	for tex: Texture2D in [dist_tex, mid_tex]:
+		if tex:
+			_bg_art_info(tex)
+
+	var sky_layer := parallax_bg.get_node_or_null("SkyLayer") as ParallaxLayer
+	if is_instance_valid(parallax_sky_sprite) and sky_tex and parallax_sky_sprite.texture != sky_tex:
+		var sf := _get_or_create_fade_sprite(sky_layer, "SkyFadeSprite", parallax_sky_sprite)
+		if sf:
+			sf.texture = sky_tex
+			var sw := float(sky_tex.get_width())
+			var sh := float(sky_tex.get_height())
+			sf.scale = Vector2.ONE
+			sf.position = Vector2(sw * 0.5, sh * 0.5)
+			sf.visible = true
+			sf.modulate = Color(parallax_sky_sprite.modulate.r, parallax_sky_sprite.modulate.g, parallax_sky_sprite.modulate.b, 0.0)
+
+	var plains_layer := parallax_bg.get_node_or_null("PlainsLayer") as ParallaxLayer
+	if is_instance_valid(plains_layer) and is_instance_valid(parallax_plains_sprite) and dist_tex and parallax_plains_sprite.texture != dist_tex:
+		var dw := float(dist_tex.get_width())
+		var base_dw := float(parallax_plains_sprite.texture.get_width()) if parallax_plains_sprite.texture else dw
+		var pf: Sprite2D
+		if absf(dw - base_dw) <= 2.0:
+			pf = _get_or_create_fade_sprite(plains_layer, "PlainsFadeSprite", parallax_plains_sprite)
 		else:
-			_setup_midground_layer(mid_path)
-			mid_layer.modulate.a = 1.0
-	else:
+			pf = _get_or_create_fade_layer("PlainsFadeLayer", "PlainsFadeLayerSprite", plains_layer, parallax_plains_sprite, dw)
+		if pf:
+			pf.texture = dist_tex
+			pf.scale = Vector2.ONE
+			pf.position = Vector2(dw * 0.5, parallax_plains_sprite.position.y)
+			pf.visible = true
+			pf.modulate = Color(parallax_plains_sprite.modulate.r, parallax_plains_sprite.modulate.g, parallax_plains_sprite.modulate.b, 0.0)
+
+	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer") as ParallaxLayer
+	var mid_base := mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D if is_instance_valid(mid_layer) else null
+	if is_instance_valid(mid_layer) and is_instance_valid(mid_base) and mid_tex and mid_base.texture != mid_tex:
+		var mw := float(mid_tex.get_width())
+		var base_mw := float(mid_base.texture.get_width()) if mid_base.texture else mw
+		var mf: Sprite2D
+		if absf(mw - base_mw) <= 2.0:
+			mf = _get_or_create_fade_sprite(mid_layer, "MidgroundFadeSprite", mid_base)
+		else:
+			mf = _get_or_create_fade_layer("MidgroundFadeLayer", "MidgroundFadeLayerSprite", mid_layer, mid_base, mw)
+		if mf:
+			mf.texture = mid_tex
+			mf.scale = Vector2.ONE
+			mf.position = Vector2(mw * 0.5, mid_base.position.y)
+			mf.visible = true
+			mf.modulate = Color(mid_base.modulate.r, mid_base.modulate.g, mid_base.modulate.b, 0.0)
+
+func _apply_multi_blend_modulates() -> void:
+	if not _multi_blend_active or not is_instance_valid(parallax_bg):
+		return
+	var a := _multi_blend_alpha
+	var sky_layer := parallax_bg.get_node_or_null("SkyLayer")
+	if is_instance_valid(sky_layer) and is_instance_valid(parallax_sky_sprite):
+		var sf := sky_layer.get_node_or_null("SkyFadeSprite") as Sprite2D
+		if is_instance_valid(sf) and sf.visible:
+			var bm := parallax_sky_sprite.modulate
+			sf.modulate = Color(bm.r, bm.g, bm.b, a)
+	var plains_layer := parallax_bg.get_node_or_null("PlainsLayer")
+	if is_instance_valid(plains_layer) and is_instance_valid(parallax_plains_sprite):
+		var pm := parallax_plains_sprite.modulate
+		var pf := plains_layer.get_node_or_null("PlainsFadeSprite") as Sprite2D
+		if is_instance_valid(pf) and pf.visible:
+			pf.modulate = Color(pm.r, pm.g, pm.b, a)
+		var pf2 := parallax_bg.get_node_or_null("PlainsFadeLayer/PlainsFadeLayerSprite") as Sprite2D
+		if is_instance_valid(pf2) and pf2.visible:
+			pf2.modulate = Color(pm.r, pm.g, pm.b, a)
+	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer")
+	if is_instance_valid(mid_layer):
+		var mb := mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D
+		if is_instance_valid(mb):
+			var mm := mb.modulate
+			var mf := mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D
+			if is_instance_valid(mf) and mf.visible:
+				mf.modulate = Color(mm.r, mm.g, mm.b, a * 0.98)
+			var mf2 := parallax_bg.get_node_or_null("MidgroundFadeLayer/MidgroundFadeLayerSprite") as Sprite2D
+			if is_instance_valid(mf2) and mf2.visible:
+				mf2.modulate = Color(mm.r, mm.g, mm.b, a * 0.98)
+	if _multi_blend_has_shoulder and is_instance_valid(active_terrain):
+		active_terrain.shoulder_color = _multi_blend_shoulder_from.lerp(_multi_blend_shoulder_to, a)
+
+func _commit_multi_zone_crossfade() -> void:
+	if not _multi_blend_active:
+		return
+	var state_id := _multi_blend_state
+	var mgr := _get_active_location_manager(state_id)
+	var cfg := _multi_blend_cfg
+	var zone: String = str(cfg.get("id", ""))
+	if mgr == null or zone == "":
+		_reset_multi_zone_blend()
+		return
+	_set_state_env_zone(state_id, zone)
+
+	if not _multi_blend_badge_shown:
+		_announce_state_zone_hud(state_id, cfg)
+		_multi_blend_badge_shown = true
+
+	var sky_tex: Texture2D = mgr.call("get_texture", str(cfg.get("sky", "")))
+	if is_instance_valid(parallax_sky_sprite) and sky_tex:
+		parallax_sky_sprite.texture = sky_tex
+		var sw := float(sky_tex.get_width())
+		var sh := float(sky_tex.get_height())
+		parallax_sky_sprite.scale = Vector2.ONE
+		parallax_sky_sprite.position = Vector2(sw * 0.5, sh * 0.5)
+		var sky_layer := parallax_bg.get_node_or_null("SkyLayer") as ParallaxLayer
+		if is_instance_valid(sky_layer):
+			sky_layer.motion_mirroring = Vector2(sw, 0)
+
+	var dist_tex: Texture2D = mgr.call("get_texture", str(cfg.get("dist", "")))
+	if is_instance_valid(parallax_plains_sprite) and dist_tex:
+		parallax_plains_sprite.texture = dist_tex
+		var dw := float(dist_tex.get_width())
+		var dh := float(dist_tex.get_height())
+		parallax_plains_sprite.scale = Vector2.ONE
+		parallax_plains_sprite.position = Vector2(dw * 0.5, 595.0 - dh * 0.5)
+		var plains_layer := parallax_bg.get_node_or_null("PlainsLayer") as ParallaxLayer
+		if is_instance_valid(plains_layer):
+			plains_layer.motion_mirroring = Vector2(dw, 0)
+
+	var mid_path: String = str(cfg.get("mid", ""))
+	if mid_path != "":
 		_setup_midground_layer(mid_path)
 
-func _update_rajasthan_environment_zones() -> void:
-	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "rajasthan" or not is_instance_valid(parallax_bg):
+	if _multi_blend_has_shoulder and is_instance_valid(active_terrain):
+		active_terrain.shoulder_color = _multi_blend_shoulder_to
+		active_terrain.queue_redraw()
+
+	_reset_multi_zone_blend()
+
+func _update_state_environment_zones(delta: float) -> void:
+	if current_state != ModeState.PLAYING or active_route == null or not is_instance_valid(parallax_bg):
+		return
+	var state_id := active_route.state_id
+	if state_id == "tamil_nadu":
+		return
+	var mgr := _get_active_location_manager(state_id)
+	if mgr == null or not mgr.has_method("get_zone_index"):
 		return
 
-	var rj_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
-	var zone_idx := _rj_loc_mgr.get_zone_index(rj_dist_m)
-	var cfg := _rj_loc_mgr.get_zone_config(zone_idx)
-	var zone: String = cfg["id"]
-	if zone == _rj_env_zone:
-		return
-	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
-	if not _zone_textures_ready(_rj_loc_mgr, zone_idx, "rajasthan:" + zone):
-		return
-	_rj_env_zone = zone
+	var dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
+	var zone_idx: int = int(mgr.call("get_zone_index", dist_m))
+	var cfg: Dictionary = mgr.call("get_zone_config", zone_idx)
+	var zone: String = str(cfg.get("id", ""))
 
-	if is_instance_valid(hud):
-		if hud.has_method("set_section_badge"):
-			hud.set_section_badge(cfg["badge"])
-		if not _rj_announced_zones.has(zone):
-			_rj_announced_zones[zone] = true
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast(cfg["title"], cfg["sub"])
+	if _multi_blend_active and (_multi_blend_state != state_id or zone != _multi_blend_zone):
+		_commit_multi_zone_crossfade()
 
-	_apply_v3_zone_visuals(
-		_rj_loc_mgr.get_texture(cfg["sky"]),
-		_rj_loc_mgr.get_texture(cfg["dist"]),
-		cfg["mid"],
-		"rajasthan"
-	)
+	if not _multi_blend_active:
+		if zone == _get_state_env_zone(state_id):
+			return
+		if not _zone_textures_ready(mgr, zone_idx, state_id + ":" + zone):
+			return
+		_begin_multi_zone_crossfade(state_id, mgr, cfg, dist_m)
 
-func _update_gujarat_environment_zones() -> void:
-	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "gujarat" or not is_instance_valid(parallax_bg):
-		return
-
-	var gj_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
-	var zone_idx := _gujarat_loc_mgr.get_zone_index(gj_dist_m)
-	var cfg := _gujarat_loc_mgr.get_zone_config(zone_idx)
-	var zone: String = cfg["id"]
-	if zone == _gujarat_env_zone:
-		return
-	if not _zone_textures_ready(_gujarat_loc_mgr, zone_idx, "gujarat:" + zone):
-		return
-	_gujarat_env_zone = zone
-
-	if is_instance_valid(hud):
-		if hud.has_method("set_section_badge"):
-			hud.set_section_badge(cfg["badge"])
-		if not _gujarat_announced_zones.has(zone):
-			_gujarat_announced_zones[zone] = true
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast(cfg["title"], cfg["sub"])
-
-	_apply_v3_zone_visuals(
-		_gujarat_loc_mgr.get_texture(cfg["sky"]),
-		_gujarat_loc_mgr.get_texture(cfg["dist"]),
-		cfg["mid"],
-		"gujarat"
-	)
-
-func _update_telangana_environment_zones() -> void:
-	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "telangana" or not is_instance_valid(parallax_bg):
-		return
-
-	var tg_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
-	var zone_idx := _tg_loc_mgr.get_zone_index(tg_dist_m)
-	var cfg := _tg_loc_mgr.get_zone_config(zone_idx)
-	var zone: String = cfg["id"]
-	if zone == _tg_env_zone:
-		return
-	# PERF (#3): don't swap until the zone's textures finished loading on the background thread
-	if not _zone_textures_ready(_tg_loc_mgr, zone_idx, "telangana:" + zone):
-		return
-	_tg_env_zone = zone
-
-	if is_instance_valid(hud):
-		if hud.has_method("set_section_badge"):
-			hud.set_section_badge(cfg["badge"])
-		if not _tg_announced_zones.has(zone):
-			_tg_announced_zones[zone] = true
-			if hud.has_method("show_announcement_toast"):
-				hud.show_announcement_toast(cfg["title"], cfg["sub"])
-
-	_apply_v3_zone_visuals(
-		_tg_loc_mgr.get_texture(cfg["sky"]),
-		_tg_loc_mgr.get_texture(cfg["dist"]),
-		cfg["mid"],
-		"telangana"
-	)
-
-func _apply_v3_zone_visuals(sky_tex: Texture2D, bg_tex: Texture2D, mid_path: String, expected_state_id: String = "rajasthan") -> void:
-	if is_instance_valid(parallax_sky_sprite) and sky_tex and parallax_sky_sprite.texture != sky_tex:
-		var tws := create_tween()
-		if is_instance_valid(tws):
-			tws.tween_property(parallax_sky_sprite, "modulate:a", 0.55, 0.30)
-			tws.tween_callback(func():
-				if active_route == null or active_route.state_id != expected_state_id: return
-				if not is_instance_valid(parallax_sky_sprite): return
-				parallax_sky_sprite.texture = sky_tex
-				var w := float(sky_tex.get_width())
-				var h := float(sky_tex.get_height())
-				parallax_sky_sprite.scale = Vector2.ONE
-				parallax_sky_sprite.position = Vector2(w * 0.5, h * 0.5)
-				var sky_layer: ParallaxLayer = parallax_bg.get_node_or_null("SkyLayer")
-				if is_instance_valid(sky_layer):
-					sky_layer.motion_mirroring = Vector2(w, 0)
-			)
-			tws.tween_property(parallax_sky_sprite, "modulate:a", 1.0, 0.45)
-
-	if is_instance_valid(parallax_plains_sprite) and bg_tex and parallax_plains_sprite.texture != bg_tex:
-		var old_mod := parallax_plains_sprite.modulate
-		var twp := create_tween()
-		if is_instance_valid(twp):
-			twp.tween_property(parallax_plains_sprite, "modulate:a", 0.25, 0.28)
-			twp.tween_callback(func():
-				if active_route == null or active_route.state_id != expected_state_id: return
-				if not is_instance_valid(parallax_plains_sprite): return
-				parallax_plains_sprite.texture = bg_tex
-				var w := float(bg_tex.get_width())
-				var h := float(bg_tex.get_height())
-				parallax_plains_sprite.scale = Vector2.ONE
-				parallax_plains_sprite.position = Vector2(w * 0.5, 595.0 - h * 0.5)
-				var plains_layer: ParallaxLayer = parallax_bg.get_node_or_null("PlainsLayer")
-				if is_instance_valid(plains_layer):
-					plains_layer.motion_mirroring = Vector2(w, 0)
-			)
-			twp.tween_property(parallax_plains_sprite, "modulate:a", old_mod.a, 0.40)
-		else:
-			parallax_plains_sprite.texture = bg_tex
-			var w := float(bg_tex.get_width())
-			var h := float(bg_tex.get_height())
-			parallax_plains_sprite.scale = Vector2.ONE
-			parallax_plains_sprite.position = Vector2(w * 0.5, 595.0 - h * 0.5)
-
-	var mid_layer: ParallaxLayer = parallax_bg.get_node_or_null("MidgroundLayer")
-	if is_instance_valid(mid_layer):
-		var twm := create_tween()
-		if is_instance_valid(twm):
-			twm.tween_property(mid_layer, "modulate:a", 0.22, 0.24)
-			twm.tween_callback(func():
-				if not is_instance_valid(self) or active_route == null or active_route.state_id != expected_state_id: return
-				_setup_midground_layer(mid_path)
-				var ml: ParallaxLayer = parallax_bg.get_node_or_null("MidgroundLayer") if is_instance_valid(parallax_bg) else null
-				if is_instance_valid(ml):
-					ml.modulate.a = 0.22
-					var tw2 := create_tween()
-					if is_instance_valid(tw2):
-						tw2.tween_property(ml, "modulate:a", 1.0, 0.42)
-			)
-		else:
-			_setup_midground_layer(mid_path)
-	else:
-		_setup_midground_layer(mid_path)
+	if _multi_blend_active:
+		_multi_blend_elapsed_s += delta
+		var dist_u := clampf((dist_m - _multi_blend_start_m) / MULTI_ZONE_BLEND_M, 0.0, 1.0)
+		var time_u := clampf(_multi_blend_elapsed_s / 1.45, 0.0, 1.0)
+		var u := maxf(dist_u, time_u)
+		_multi_blend_alpha = smoothstep(0.0, 1.0, u)
+		if _multi_blend_alpha >= MULTI_BADGE_TRIGGER_ALPHA and not _multi_blend_badge_shown:
+			_multi_blend_badge_shown = true
+			_announce_state_zone_hud(state_id, _multi_blend_cfg)
+		if u >= 1.0:
+			_commit_multi_zone_crossfade()
 
 func _setup_clouds_layer(cloud_path: String) -> void:
 	if not is_instance_valid(parallax_bg):

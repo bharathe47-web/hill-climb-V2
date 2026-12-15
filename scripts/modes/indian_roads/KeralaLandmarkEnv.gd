@@ -14,6 +14,7 @@ const VALARA_CLIFF_PATH := "res://assets/backgrounds/kerala/waterfalls/valara_cl
 const CHEEYAPPARA_CLIFF_PATH := "res://assets/backgrounds/kerala/waterfalls/cheeyappara_cliff_backdrop.png"
 const FERN_PATH := "res://assets/backgrounds/kerala/props/fg_fern_tuft.png"
 const BOULDER_PATH := "res://assets/backgrounds/kerala/props/fg_wet_boulders.png"
+const KShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 
 @export var env_kind: EnvKind = EnvKind.VALARA_WATERFALLS
 
@@ -52,9 +53,12 @@ func _make_feathered_material() -> ShaderMaterial:
 shader_type canvas_item;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	float fx = smoothstep(0.0, 0.14, UV.x) * smoothstep(1.0, 0.86, UV.x);
-	float fy_top = smoothstep(0.0, 0.16, UV.y);
-	float fy_bot = smoothstep(1.0, 0.90, UV.y);
+	// Organic mountain-ridge silhouette + deep horizontal mist feather (zero rectangular cutout corners)
+	float ridge = 0.08 + 0.08 * sin(UV.x * 7.5 + 0.6) + 0.05 * cos(UV.x * 16.0);
+	float side_taper = pow(clamp((UV.x - 0.5) * 2.0, -1.0, 1.0), 2.0) * 0.30;
+	float fy_top = smoothstep(ridge + side_taper, ridge + side_taper + 0.24, UV.y);
+	float fx = smoothstep(0.0, 0.34, UV.x) * smoothstep(1.0, 0.66, UV.x);
+	float fy_bot = smoothstep(1.0, 0.86, UV.y);
 	c.a *= fx * fy_top * fy_bot;
 	COLOR = c;
 }
@@ -133,6 +137,8 @@ func _build_layers() -> void:
 			bs.scale = Vector2(s, s)
 			bs.flip_h = cfg["flip"]
 			bs.position = Vector2(cfg["x"], 14.0 - float(cfg["h"]) * 0.42)
+			bs.material = KShadowHelper.get_shared_prop_depth_material()
+			KShadowHelper.attach_shadow(_fg_layer, Vector2(float(cfg["x"]) + 2.5, 16.0), 76.0, 14.0, 0.36, -1, false, false)
 			_fg_layer.add_child(bs)
 	if fern_tex:
 		for cfg in [
@@ -147,6 +153,8 @@ func _build_layers() -> void:
 			fs.scale = Vector2(s, s)
 			fs.flip_h = cfg["flip"]
 			fs.position = Vector2(cfg["x"], 16.0 - float(cfg["h"]) * 0.45)
+			fs.material = KShadowHelper.get_shared_foliage_wind_material()
+			KShadowHelper.attach_shadow(_fg_layer, Vector2(float(cfg["x"]) + 2.0, 17.0), 58.0, 11.0, 0.28, -1, false, false)
 			_fg_layer.add_child(fs)
 
 

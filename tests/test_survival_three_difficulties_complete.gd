@@ -109,7 +109,7 @@ func _test_easy_mode_rules(win: Window) -> void:
 
 	assert(surv.selected_difficulty == SurvivalDifficultyConfig.Difficulty.EASY, "Selected difficulty is EASY")
 	assert(surv.difficulty_config.get("food_obstacles", false) == true, "Food obstacles must be enabled in Easy")
-	assert(surv.difficulty_config.get("food_warnings", false) == true, "Warning indicators enabled for food")
+	assert(surv.difficulty_config.get("food_warnings", true) == false, "Warning indicators disabled for food")
 	assert(surv.difficulty_config.get("unburned_asteroids", true) == false, "Unburned asteroids MUST be disabled in Easy")
 	assert(surv.difficulty_config.get("burning_asteroids", true) == false, "Burning asteroids MUST be disabled in Easy")
 	assert(surv.difficulty_config.get("potholes", true) == false, "Potholes MUST be disabled in Easy")
@@ -117,7 +117,7 @@ func _test_easy_mode_rules(win: Window) -> void:
 	# 1. All eight food obstacle scenes registered
 	assert(surv.obstacle_scenes.size() == 8, "All 8 Indian food obstacle scenes registered")
 
-	# 2 & 3. Normal obstacle spawn triggers warning indicator
+	# 2 & 3. Normal obstacle spawn suppresses upcoming warning indicators
 	var warning_state := {"caught": false, "target": Vector2.ZERO}
 	surv.warning_requested.connect(func(pos: Vector2, _dur: float):
 		warning_state["caught"] = true
@@ -125,8 +125,7 @@ func _test_easy_mode_rules(win: Window) -> void:
 	)
 
 	surv._trigger_obstacle_spawn()
-	assert(warning_state["caught"] == true, "Normal food obstacle MUST trigger warning indicator")
-	assert(warning_state["target"] != Vector2.ZERO, "Warning indicator target pos must be set")
+	assert(warning_state["caught"] == false, "Normal food obstacle MUST NOT emit upcoming warning indicator")
 
 	# Check children in obstacle_container
 	var container_children = surv.obstacle_container.get_children()
@@ -164,19 +163,19 @@ func _test_medium_mode_rules(win: Window) -> void:
 
 	assert(surv.selected_difficulty == SurvivalDifficultyConfig.Difficulty.MEDIUM, "Selected difficulty is MEDIUM")
 	assert(surv.difficulty_config.get("food_obstacles", false) == true, "Food obstacles enabled in Medium")
-	assert(surv.difficulty_config.get("food_warnings", false) == true, "Food warnings enabled in Medium")
+	assert(surv.difficulty_config.get("food_warnings", true) == false, "Food warnings disabled in Medium")
 	assert(surv.difficulty_config.get("unburned_asteroids", false) == true, "Unburned asteroids ENABLED in Medium")
 	assert(surv.difficulty_config.get("burning_asteroids", true) == false, "Burning asteroids DISABLED in Medium")
 	assert(surv.difficulty_config.get("potholes", true) == false, "Potholes DISABLED in Medium")
 
-	# 1 & 2. Food obstacles still spawn and have warnings
+	# 1 & 2. Food obstacles spawn without warning indicators
 	var warning_state := {"count": 0}
 	surv.warning_requested.connect(func(_pos: Vector2, _dur: float):
 		warning_state["count"] += 1
 	)
 
 	surv._trigger_obstacle_spawn()
-	assert(warning_state["count"] == 1, "Food obstacle in Medium MUST emit warning sign")
+	assert(warning_state["count"] == 0, "Food obstacle in Medium MUST NOT emit warning sign")
 
 	# 3 & 4. Unburned asteroids spawn and DO NOT trigger warning indicators
 	var prev_warning_count: int = warning_state["count"]
@@ -220,22 +219,22 @@ func _test_hard_mode_rules(win: Window) -> void:
 	assert(surv.difficulty_config.get("burning_asteroids", false) == true, "Burning asteroids enabled in Hard")
 	assert(surv.difficulty_config.get("potholes", false) == true, "Potholes enabled in Hard")
 
-	# 1 & 2. Food obstacle has warning
+	# 1 & 2. Food obstacle has no warning indicator
 	var warning_state := {"count": 0}
 	surv.warning_requested.connect(func(_pos: Vector2, _dur: float):
 		warning_state["count"] += 1
 	)
 	surv._trigger_obstacle_spawn()
-	assert(warning_state["count"] == 1, "Food obstacle in Hard emits warning")
+	assert(warning_state["count"] == 0, "Food obstacle in Hard does NOT emit warning")
 
 	# 3 & 4 & 5. Unburned and Burning asteroids spawn with NO warnings
 	var ast_unburned := surv._trigger_unburned_asteroid_spawn()
 	assert(ast_unburned != null and ast_unburned is UnburnedAsteroid, "Unburned asteroid spawned")
-	assert(warning_state["count"] == 1, "Unburned asteroid MUST NOT emit warning")
+	assert(warning_state["count"] == 0, "Unburned asteroid MUST NOT emit warning")
 
 	var ast_burning := surv._trigger_burning_asteroid_spawn()
 	assert(ast_burning != null and ast_burning is BurningAsteroid, "Burning asteroid spawned")
-	assert(warning_state["count"] == 1, "Burning asteroid MUST NOT emit warning")
+	assert(warning_state["count"] == 0, "Burning asteroid MUST NOT emit warning")
 
 	# 6 & 7. Burning asteroid impact creates a pothole at impact position
 	var impact_pos := Vector2(450.0, surv.get_terrain_surface_y(450.0))
