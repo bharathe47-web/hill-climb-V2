@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://coin_pickup_001"]
+[gd_scene load_steps=16 format=3 uid="uid://coin_pickup_001"]
 
 [ext_resource type="Script" path="res://scripts/pickups/Coin.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/survival/collectibles/coins/coin_rotate_01.png" id="2_frame1"]
@@ -12,6 +12,17 @@
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_coin"]
 radius = 20.0
+
+[sub_resource type="Gradient" id="Gradient_coin_aura"]
+colors = PackedColorArray(1, 0.88, 0.25, 0.36, 1, 0.78, 0.15, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_coin_aura"]
+gradient = SubResource("Gradient_coin_aura")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
 
 [sub_resource type="Gradient" id="Gradient_sparkle"]
 colors = PackedColorArray(1, 0.9, 0.3, 1, 1, 0.65, 0.1, 0)
@@ -52,9 +63,8 @@ shape = SubResource("CircleShape2D_coin")
 
 [node name="Visual" type="Node2D" parent="."]
 
-[node name="GlowAura" type="Polygon2D" parent="Visual"]
-color = Color(1, 0.88, 0.25, 0.22)
-polygon = PackedVector2Array(0, -20, 14, -14, 20, 0, 14, 14, 0, 20, -14, 14, -20, 0, -14, -14)
+[node name="GlowAura" type="Sprite2D" parent="Visual"]
+texture = SubResource("GradientTexture2D_coin_aura")
 
 [node name="CoinAnimatedSprite" type="AnimatedSprite2D" parent="Visual"]
 scale = Vector2(0.16, 0.16)

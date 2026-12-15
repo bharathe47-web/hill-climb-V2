@@ -134,23 +134,33 @@ func _draw_ocean_water() -> void:
 	var water_surface_y := 396.0
 	var water_bottom_y := 1100.0
 
-	# Deep ocean basin polygon
-	var ocean_poly := PackedVector2Array([
-		Vector2(water_start, water_surface_y),
-		Vector2(water_end, water_surface_y),
-		Vector2(water_end, water_bottom_y),
-		Vector2(water_start, water_bottom_y)
-	])
-	_ocean_node.draw_colored_polygon(ocean_poly, ocean_deep_color)
-
-	# Ocean surface gradient layer (top 160px)
-	var surf_poly := PackedVector2Array([
-		Vector2(water_start, water_surface_y),
-		Vector2(water_end, water_surface_y),
-		Vector2(water_end, water_surface_y + 160.0),
-		Vector2(water_start, water_surface_y + 160.0)
-	])
-	_ocean_node.draw_colored_polygon(surf_poly, ocean_surface_color)
+	# Multi-stop vertex-colored Indian Ocean depth gradient (no flat rectangular block!)
+	var ocean_mid_col := Color(0.06, 0.30, 0.44, 1.0)
+	_ocean_node.draw_polygon(
+		PackedVector2Array([
+			Vector2(water_start, water_surface_y),
+			Vector2(water_end, water_surface_y),
+			Vector2(water_end, water_surface_y + 185.0),
+			Vector2(water_start, water_surface_y + 185.0),
+		]),
+		PackedColorArray([ocean_surface_color, ocean_surface_color, ocean_mid_col, ocean_mid_col])
+	)
+	_ocean_node.draw_polygon(
+		PackedVector2Array([
+			Vector2(water_start, water_surface_y + 184.0),
+			Vector2(water_end, water_surface_y + 184.0),
+			Vector2(water_end, water_bottom_y),
+			Vector2(water_start, water_bottom_y),
+		]),
+		PackedColorArray([ocean_mid_col, ocean_mid_col, ocean_deep_color, ocean_deep_color])
+	)
+	# Sunlit caustic streaks near sea surface
+	for si in range(3):
+		var sy0 := water_surface_y + 4.0 + float(si) * 18.0
+		_ocean_node.draw_colored_polygon(PackedVector2Array([
+			Vector2(water_start, sy0), Vector2(water_end, sy0),
+			Vector2(water_end, sy0 + 7.0), Vector2(water_start, sy0 + 7.0),
+		]), Color(0.55, 0.92, 0.98, 0.20 - float(si) * 0.05))
 
 	# Animated / layered surface wave ribbons
 	var wave_step := 80.0
@@ -305,32 +315,53 @@ func _draw_pylons_and_trusses() -> void:
 
 	for px in pylon_positions:
 		var deck_y := _get_road_y(px)
-		var pylon_base_y := 440.0
+		var water_y := 396.0
+		var seabed_y := 1100.0
 		var pier_w := 64.0
 
-		# Reinforced concrete twin pier
-		var pylon_rect := Rect2(px - pier_w * 0.5, deck_y + 14.0, pier_w, pylon_base_y - deck_y - 14.0)
-		_pylons_node.draw_rect(pylon_rect, steel_pylon_color)
+		# Submerged marine caisson pier extending cleanly all the way down to ocean seabed
+		_pylons_node.draw_polygon(
+			PackedVector2Array([
+				Vector2(px - pier_w * 0.56, water_y), Vector2(px + pier_w * 0.56, water_y),
+				Vector2(px + pier_w * 0.68, seabed_y), Vector2(px - pier_w * 0.68, seabed_y),
+			]),
+			PackedColorArray([
+				Color(0.24, 0.34, 0.42, 0.90), Color(0.14, 0.22, 0.30, 0.90),
+				Color(0.03, 0.11, 0.19, 0.96), Color(0.04, 0.13, 0.22, 0.96),
+			])
+		)
+		# Upper sunlit concrete column (left lit face + right shaded face)
+		var col_h := maxf(10.0, water_y - (deck_y + 14.0))
+		_pylons_node.draw_rect(Rect2(px - pier_w * 0.5, deck_y + 14.0, pier_w * 0.55, col_h + 6.0), steel_pylon_color.lightened(0.06))
+		_pylons_node.draw_rect(Rect2(px + pier_w * 0.05, deck_y + 14.0, pier_w * 0.45, col_h + 6.0), steel_pylon_color.darkened(0.24))
 
 		# Flared concrete pier capital (deck support head)
 		var cap_poly := PackedVector2Array([
-			Vector2(px - pier_w * 0.75, deck_y + 12.0),
-			Vector2(px + pier_w * 0.75, deck_y + 12.0),
+			Vector2(px - pier_w * 0.78, deck_y + 12.0),
+			Vector2(px + pier_w * 0.78, deck_y + 12.0),
 			Vector2(px + pier_w * 0.5, deck_y + 36.0),
 			Vector2(px - pier_w * 0.5, deck_y + 36.0)
 		])
-		_pylons_node.draw_colored_polygon(cap_poly, steel_pylon_color.lightened(0.15))
+		_pylons_node.draw_colored_polygon(cap_poly, steel_pylon_color.lightened(0.16))
 
-		# Underwater footing collar
-		_pylons_node.draw_rect(Rect2(px - pier_w * 0.7, 390.0, pier_w * 1.4, 30.0), steel_pylon_color.darkened(0.3))
+		# Splash-zone tidal jacket & sea foam collar
+		_pylons_node.draw_rect(Rect2(px - pier_w * 0.66, water_y - 10.0, pier_w * 1.32, 24.0), Color(0.26, 0.32, 0.34, 0.88))
+		_pylons_node.draw_rect(Rect2(px - pier_w * 0.74, water_y - 3.0, pier_w * 1.48, 6.0), Color(0.86, 0.97, 1.0, 0.72))
 
-	# Under-deck structural steel box girders & architectural support trusses
-	# Concrete bridge abutments at 25m and 85m so glass deck meets coastal highway seamlessly
+	# Concrete bridge abutments at 25m and 85m extending cleanly to seabed
 	for ab_x in [bridge_start_x, bridge_end_x]:
 		var ay := _get_road_y(ab_x)
-		var ab_rect := Rect2(ab_x - 28.0, ay + 1.0, 56.0, 440.0 - ay)
-		_pylons_node.draw_rect(ab_rect, steel_pylon_color.darkened(0.22))
-		_pylons_node.draw_rect(Rect2(ab_x - 32.0, ay - 2.0, 64.0, 14.0), steel_pylon_color.lightened(0.08))
+		_pylons_node.draw_polygon(
+			PackedVector2Array([
+				Vector2(ab_x - 30.0, ay + 1.0), Vector2(ab_x + 30.0, ay + 1.0),
+				Vector2(ab_x + 38.0, 1100.0), Vector2(ab_x - 38.0, 1100.0),
+			]),
+			PackedColorArray([
+				steel_pylon_color.darkened(0.16), steel_pylon_color.darkened(0.28),
+				Color(0.04, 0.12, 0.20, 0.96), Color(0.04, 0.12, 0.20, 0.96),
+			])
+		)
+		_pylons_node.draw_rect(Rect2(ab_x - 34.0, ay - 2.0, 68.0, 14.0), steel_pylon_color.lightened(0.08))
 
 	var step := 120.0
 	var cur_x := bridge_start_x

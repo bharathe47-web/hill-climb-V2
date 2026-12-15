@@ -10,6 +10,7 @@ const MIN_WORLD_X := -1200.0
 
 const ProfileData = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
 const SignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
+const ShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 
 static var _soft_glow_tex: Texture2D = null
 
@@ -21,6 +22,7 @@ class RhythmRoadChunk:
 	var stone_dark_col: Color = Color(0.32, 0.25, 0.20, 0.85)
 	var stone_light_col: Color = Color(0.54, 0.44, 0.36, 0.70)
 	var pothole_patches: Array[Dictionary] = []
+	var storm_gap_walls: Array[Dictionary] = []
 	var speed_breakers: Array[float] = []
 	var terrain_ref: IndianRoadTerrainV2 = null
 
@@ -88,6 +90,50 @@ class RhythmRoadChunk:
 			var peb_col: Color = p_dict.get("peb_col", Color(0.55, 0.50, 0.44, 0.95))
 			for pb in pebbles:
 				draw_colored_polygon(pb, peb_col)
+			var storm_cracks: Array = p_dict.get("storm_cracks", [])
+			for cr in storm_cracks:
+				draw_polyline(cr, Color(0.03, 0.03, 0.05, 0.92), 2.1, true)
+
+		for gw in storm_gap_walls:
+			var sc_l: PackedVector2Array = gw.get("scorch_l", PackedVector2Array())
+			var sc_r: PackedVector2Array = gw.get("scorch_r", PackedVector2Array())
+			if sc_l.size() >= 3:
+				draw_colored_polygon(sc_l, gw.get("scorch_col", Color(0.06, 0.06, 0.08, 0.55)))
+			if sc_r.size() >= 3:
+				draw_colored_polygon(sc_r, gw.get("scorch_col", Color(0.06, 0.06, 0.08, 0.55)))
+			var lw: PackedVector2Array = gw["left_wall"]
+			var rw: PackedVector2Array = gw["right_wall"]
+			if lw.size() >= 3:
+				draw_colored_polygon(lw, gw["wall_col"])
+			if rw.size() >= 3:
+				draw_colored_polygon(rw, gw["wall_col"])
+			var ltop: PackedVector2Array = gw["left_top"]
+			var rtop: PackedVector2Array = gw["right_top"]
+			if ltop.size() >= 3:
+				draw_colored_polygon(ltop, gw["top_col"])
+			if rtop.size() >= 3:
+				draw_colored_polygon(rtop, gw["top_col"])
+			var lslab: PackedVector2Array = gw.get("left_slab", PackedVector2Array())
+			var rslab: PackedVector2Array = gw.get("right_slab", PackedVector2Array())
+			if lslab.size() >= 3:
+				draw_colored_polygon(lslab, gw.get("slab_col", Color(0.18, 0.20, 0.23)))
+			if rslab.size() >= 3:
+				draw_colored_polygon(rslab, gw.get("slab_col", Color(0.18, 0.20, 0.23)))
+			# Optional makeshift prop ramp variant (planks + bolted steel + sandbags) or broken-road heave seams
+			for prop_poly_dict in gw.get("prop_polys", []):
+				var ppts: PackedVector2Array = prop_poly_dict["pts"]
+				if ppts.size() >= 3:
+					draw_colored_polygon(ppts, prop_poly_dict["col"])
+					if prop_poly_dict.has("rim"):
+						draw_polyline(ppts, prop_poly_dict["rim"], 1.5, true)
+			for lc in gw["cracks"]:
+				draw_polyline(lc, gw["crack_col"], 2.4, true)
+			for st in gw["rubble"]:
+				draw_colored_polygon(st, gw["rubble_col"])
+			if gw["left_rim"].size() >= 2:
+				draw_polyline(gw["left_rim"], gw["rim_col"], 3.2, true)
+			if gw["right_rim"].size() >= 2:
+				draw_polyline(gw["right_rim"], gw["rim_col"], 3.2, true)
 
 		if terrain_ref:
 			for sb_x in speed_breakers:
@@ -244,6 +290,8 @@ static func spawn_chunked_world(
 
 	terrain.set_meta("_" + meta_prefix + "_road_chunks", road_chunks)
 	terrain.set_meta("_" + meta_prefix + "_prop_chunks", prop_chunks)
+	terrain.set_meta("_" + meta_prefix + "_chunk_opts", chunk_opts)
+	terrain.set_meta("_active_rhythm_meta_prefix", meta_prefix)
 	terrain.set_meta("_" + meta_prefix + "_last_chunk", -999)
 
 	var get_prop_chunk := func(x: float) -> Node2D:
@@ -263,21 +311,7 @@ static func spawn_chunked_world(
 					return false
 		return true
 
-	# Pothole advance warning signboards (seated on calm pads)
-	var pt_warnings: Array = terrain.get_meta("terrain_pothole_warnings", [])
-	for w_raw in pt_warnings:
-		var w: Dictionary = w_raw
-		var wx: float = float(w.get("x", 0.0))
-		if wx < 300.0 or wx > terrain.total_length_px - 300.0:
-			continue
-		if has_bridge and wx >= bridge_min_x - 200.0 and wx <= bridge_max_x + 200.0:
-			continue
-		var wb := SignBoardScript.new()
-		var cnt := int(w.get("count", 1))
-		var title := "POTHOLES AHEAD" if cnt > 1 else "POTHOLE AHEAD"
-		wb.configure(SignBoardScript.SignType.WARNING, title, "", "", "", SignBoardScript.WarningKind.POTHOLE, false, -88.0, 0.0)
-		wb.position = Vector2(wx, terrain.get_height_at(wx))
-		get_prop_chunk.call(wx).add_child(wb)
+	# Pothole advance warning signboards removed per gameplay update
 
 	# Road work / construction zones
 	var tex_barricade := load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
@@ -376,6 +410,66 @@ static func update_visible_chunks(
 		if is_instance_valid(bridge_canvas):
 			bridge_canvas.visible = (cam_x >= bridge_min_x - 4500.0 and cam_x <= bridge_max_x + 4500.0)
 
+## Prebuilds replacement RhythmRoadChunk objects off-tree without touching live visuals.
+static func prepare_overlapping_chunks(
+	terrain: IndianRoadTerrainV2,
+	state_id: String,
+	meta_prefix: String,
+	x_min_px: float,
+	x_max_px: float,
+	storm_gaps_override: Array = []
+) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not is_instance_valid(terrain) or meta_prefix == "":
+		return out
+	var road_meta := "_" + meta_prefix + "_road_chunks"
+	if not terrain.has_meta(road_meta):
+		return out
+	var road_chunks: Array = terrain.get_meta(road_meta)
+	var chunk_opts: Dictionary = terrain.get_meta("_" + meta_prefix + "_chunk_opts", {}).duplicate()
+	if not storm_gaps_override.is_empty():
+		chunk_opts["storm_gaps_override"] = storm_gaps_override
+	for c in range(road_chunks.size()):
+		var c_min := MIN_WORLD_X + float(c) * CHUNK_WIDTH
+		var c_max := c_min + CHUNK_WIDTH
+		if c_max >= x_min_px and c_min <= x_max_px:
+			var rc := road_chunks[c] as RhythmRoadChunk
+			if is_instance_valid(rc):
+				var fresh := build_road_chunk(terrain, state_id, c_min, c_max, chunk_opts)
+				out.append({"rc": rc, "fresh": fresh})
+	return out
+
+## Copies precomputed visual chunk data onto live RhythmRoadChunk nodes and queues redraw (<0.05ms).
+static func commit_prepared_visual_chunks(pre_visuals: Array[Dictionary]) -> int:
+	var rebuilt := 0
+	for item in pre_visuals:
+		var rc := item.get("rc") as RhythmRoadChunk
+		var fresh := item.get("fresh") as RhythmRoadChunk
+		if is_instance_valid(rc) and is_instance_valid(fresh):
+			rc.ribbons = fresh.ribbons
+			rc.stones_dark = fresh.stones_dark
+			rc.stones_light = fresh.stones_light
+			rc.stone_dark_col = fresh.stone_dark_col
+			rc.stone_light_col = fresh.stone_light_col
+			rc.pothole_patches = fresh.pothole_patches
+			rc.storm_gap_walls = fresh.storm_gap_walls
+			rc.speed_breakers = fresh.speed_breakers
+			rc.terrain_ref = fresh.terrain_ref
+			rc.queue_redraw()
+			rebuilt += 1
+	return rebuilt
+
+## Rebuilds ONLY the RhythmRoadChunk visuals overlapping [x_min_px, x_max_px] after a runtime terrain mutation.
+static func rebuild_overlapping_chunks(
+	terrain: IndianRoadTerrainV2,
+	state_id: String,
+	meta_prefix: String,
+	x_min_px: float,
+	x_max_px: float
+) -> int:
+	var pre := prepare_overlapping_chunks(terrain, state_id, meta_prefix, x_min_px, x_max_px)
+	return commit_prepared_visual_chunks(pre)
+
 ## Builds one exact-boundary chunk from terrain.road_points (zero overlap, 0.00px boundary seam).
 static func build_road_chunk(
 	terrain: IndianRoadTerrainV2,
@@ -400,6 +494,7 @@ static func build_road_chunk(
 	var b_min := float(opts.get("bridge_min_x", 0.0))
 	var b_max := float(opts.get("bridge_max_x", -1.0))
 	var has_bridge := b_max > b_min
+	var storm_gaps: Array = opts.get("storm_gaps_override", terrain.get_meta("storm_gaps", []))
 
 	var step_px := maxf(10.0, rpts[1].x - rpts[0].x)
 	var min_x := rpts[0].x
@@ -411,6 +506,12 @@ static func build_road_chunk(
 	for i in range(i0, i1 + 1):
 		var px := rpts[i].x
 		var on_road := (not has_bridge) or (px <= b_min + 0.5) or (px >= b_max - 0.5)
+		if on_road:
+			for g_raw in storm_gaps:
+				var g: Dictionary = g_raw
+				if px > float(g.get("x_start", 0.0)) + 0.5 and px < float(g.get("x_end", 0.0)) - 0.5:
+					on_road = false
+					break
 		if on_road:
 			if cur_start == -1:
 				cur_start = i
@@ -427,11 +528,18 @@ static func build_road_chunk(
 		if pts.size() >= 2:
 			rc.ribbons.append(build_ribbon_dict(terrain, state_id, pts, norms, opts))
 
-	# Sparse subsurface rocks following soil depth
+	# Sparse subsurface rocks following soil depth (outside bridges & open storm gaps)
 	var rock_step := float(opts.get("rock_step", 340.0))
 	var rx := ceilf(c_min / rock_step) * rock_step
 	while rx < c_max - 80.0:
-		if (not has_bridge) or rx < b_min or rx > b_max:
+		var skip_rock := has_bridge and rx >= b_min and rx <= b_max
+		if not skip_rock:
+			for g_raw in storm_gaps:
+				var g: Dictionary = g_raw
+				if rx >= float(g.get("x_start", 0.0)) - 60.0 and rx <= float(g.get("x_end", 0.0)) + 60.0:
+					skip_rock = true
+					break
+		if not skip_rock:
 			var base_ry := terrain.get_height_at(rx)
 			var sv := absf(sin(rx * 0.0173))
 			var sv2 := absf(cos(rx * 0.0291))
@@ -440,9 +548,211 @@ static func build_road_chunk(
 		rx += rock_step
 
 	var profile: Dictionary = ProfileData.get_state_profile(state_id)
+	# Broken chasm edges, scorch marks & variant crack/slab/rubble decoration for storm road gaps
+	var bottom_y_wall := terrain.base_y + terrain.bottom_depth + 400.0
+	for g_raw in storm_gaps:
+		var g: Dictionary = g_raw
+		var gx0 := float(g.get("x_start", 0.0))
+		var gx1 := float(g.get("x_end", 0.0))
+		var ramp_x0 := float(g.get("ramp_start_x", gx0 - 520.0))
+		if gx1 < c_min or ramp_x0 > c_max:
+			continue
+		var variant := int(g.get("variant", 0))
+		var ramp_style := String(g.get("ramp_style", "broken_road"))
+		var bseed := int(g.get("bolt_seed", int(roundf(gx0))))
+		var g_rng := RandomNumberGenerator.new()
+		g_rng.seed = absi(bseed * 17 + variant * 131 + 41)
+
+		var gy0 := terrain.get_height_at(gx0)
+		var gy1 := terrain.get_height_at(gx1)
+		var pal_l := ProfileData.eval_palette_at(profile, gx0 * 0.01)
+		var top_col: Color = pal_l.get("soil_top", Color(0.6, 0.4, 0.25))
+		var wall_col: Color = pal_l.get("soil_mid", Color(0.35, 0.22, 0.14)).darkened(0.38)
+		var asp_col: Color = pal_l.get("asphalt", Color(0.18, 0.20, 0.23))
+		var rim_col: Color = Color(0.95, 0.72, 0.22, 0.95)
+		var left_wall := PackedVector2Array([
+			Vector2(gx0, gy0),
+			Vector2(gx0 + g_rng.randf_range(8.0, 15.0), gy0 + 26.0),
+			Vector2(gx0 + g_rng.randf_range(2.0, 9.0), gy0 + 70.0),
+			Vector2(gx0 + g_rng.randf_range(10.0, 18.0), gy0 + 130.0),
+			Vector2(gx0 + g_rng.randf_range(3.0, 10.0), gy0 + 220.0),
+			Vector2(gx0 + 10.0, bottom_y_wall),
+			Vector2(gx0 - 14.0, bottom_y_wall),
+			Vector2(gx0 - 10.0, gy0 + 28.0),
+		])
+		var right_wall := PackedVector2Array([
+			Vector2(gx1, gy1),
+			Vector2(gx1 + 10.0, gy1 + 28.0),
+			Vector2(gx1 + 14.0, bottom_y_wall),
+			Vector2(gx1 - 10.0, bottom_y_wall),
+			Vector2(gx1 - g_rng.randf_range(3.0, 10.0), gy1 + 220.0),
+			Vector2(gx1 - g_rng.randf_range(10.0, 18.0), gy1 + 130.0),
+			Vector2(gx1 - g_rng.randf_range(2.0, 9.0), gy1 + 70.0),
+			Vector2(gx1 - g_rng.randf_range(8.0, 15.0), gy1 + 26.0),
+		])
+		var lip_drop := 22.0 + float(variant) * 3.0
+		var left_top := PackedVector2Array([
+			Vector2(gx0 - 52.0, terrain.get_height_at(gx0 - 52.0)),
+			Vector2(gx0, gy0),
+			Vector2(gx0 + 10.0, gy0 + lip_drop),
+			Vector2(gx0 - 42.0, terrain.get_height_at(gx0 - 42.0) + lip_drop + 2.0),
+		])
+		var right_top := PackedVector2Array([
+			Vector2(gx1, gy1),
+			Vector2(gx1 + 42.0, terrain.get_height_at(gx1 + 42.0)),
+			Vector2(gx1 + 32.0, terrain.get_height_at(gx1 + 32.0) + lip_drop + 2.0),
+			Vector2(gx1 - 10.0, gy1 + lip_drop),
+		])
+
+		# Charred/fractured asphalt scorch wedge following the raised broken ramp up to lip
+		var scorch_reach := 72.0 + float(variant) * 18.0
+		var scorch_l := PackedVector2Array([
+			Vector2(gx0 - scorch_reach, terrain.get_height_at(gx0 - scorch_reach) - 1.0),
+			Vector2(gx0, gy0 - 1.0),
+			Vector2(gx0 + 3.0, gy0 + 10.0),
+			Vector2(gx0 - scorch_reach * 0.72, terrain.get_height_at(gx0 - scorch_reach * 0.72) + 8.0),
+		])
+		var scorch_r := PackedVector2Array([
+			Vector2(gx1, gy1 - 1.0),
+			Vector2(gx1 + scorch_reach, terrain.get_height_at(gx1 + scorch_reach) - 1.0),
+			Vector2(gx1 + scorch_reach * 0.72, terrain.get_height_at(gx1 + scorch_reach * 0.72) + 8.0),
+			Vector2(gx1 - 3.0, gy1 + 10.0),
+		])
+
+		# Default "broken_road": tilted upturned fracture lip slab & base heave joint along ramp incline
+		var left_slab := PackedVector2Array()
+		var right_slab := PackedVector2Array()
+		var prop_polys: Array[Dictionary] = []
+		if ramp_style == "makeshift_prop":
+			# Optional makeshift timber/sheet-metal plank overlay anchored along upper 3.4m of ramp + 3 sandbags
+			var deck_x0 := maxf(ramp_x0 + 160.0, gx0 - 340.0)
+			var deck_x1 := gx0 + 6.0
+			var deck_top := PackedVector2Array()
+			var deck_bot := PackedVector2Array()
+			for pi in range(9):
+				var px_d := lerpf(deck_x0, deck_x1, float(pi) / 8.0)
+				var py_d := terrain.get_height_at(px_d)
+				var dny := maxf(0.55, normal_at(terrain, px_d).y)
+				deck_top.append(Vector2(px_d, py_d - 2.0 / dny))
+				deck_bot.append(Vector2(px_d, py_d + 12.0 / dny))
+			var plank_poly := PackedVector2Array()
+			plank_poly.append_array(deck_top)
+			for bi in range(deck_bot.size() - 1, -1, -1):
+				plank_poly.append(deck_bot[bi])
+			prop_polys.append({"pts": plank_poly, "col": Color(0.56, 0.38, 0.21, 0.96), "rim": Color(0.28, 0.18, 0.09, 0.95)})
+			# Steel takeoff plate + hazard chevrons on upper lip
+			var lip_px0 := gx0 - 95.0
+			var lip_ny0 := maxf(0.55, normal_at(terrain, lip_px0).y)
+			var lip_ny1 := maxf(0.55, normal_at(terrain, deck_x1).y)
+			prop_polys.append({
+				"pts": PackedVector2Array([
+					Vector2(lip_px0, terrain.get_height_at(lip_px0) - 2.5 / lip_ny0),
+					Vector2(deck_x1, gy0 - 2.5 / lip_ny1),
+					Vector2(deck_x1, gy0 + 11.0 / lip_ny1),
+					Vector2(lip_px0, terrain.get_height_at(lip_px0) + 11.0 / lip_ny0),
+				]),
+				"col": Color(0.90, 0.62, 0.14, 0.96),
+				"rim": Color(0.18, 0.14, 0.10, 0.95),
+			})
+			# Stacked burlap sandbags wedged underneath the ramp lip
+			for sb_i in range(3):
+				var sx_b := gx0 - 28.0 - float(sb_i % 2) * 18.0
+				var sy_b := gy0 + 18.0 + float(sb_i) * 14.0
+				prop_polys.append({
+					"pts": PackedVector2Array([
+						Vector2(sx_b - 18.0, sy_b - 6.0),
+						Vector2(sx_b + 16.0, sy_b - 6.0),
+						Vector2(sx_b + 19.0, sy_b + 7.0),
+						Vector2(sx_b - 20.0, sy_b + 7.0),
+					]),
+					"col": Color(0.68, 0.58, 0.42, 0.98),
+					"rim": Color(0.36, 0.30, 0.20, 0.95),
+				})
+		else:
+			# Default broken/tilted road surface: lifted cracked asphalt slabs & buckled shoulder chunks
+			left_slab = PackedVector2Array([
+				Vector2(gx0 - 44.0, terrain.get_height_at(gx0 - 44.0) - 2.0),
+				Vector2(gx0 + 10.0, gy0 - 1.0),
+				Vector2(gx0 + 8.0, gy0 + 14.0),
+				Vector2(gx0 - 46.0, terrain.get_height_at(gx0 - 46.0) + 12.0),
+			])
+			if variant >= 1:
+				right_slab = PackedVector2Array([
+					Vector2(gx1 - 12.0, gy1 + 8.0),
+					Vector2(gx1 + 26.0, terrain.get_height_at(gx1 + 26.0) - 2.0),
+					Vector2(gx1 + 28.0, terrain.get_height_at(gx1 + 28.0) + 10.0),
+					Vector2(gx1 - 9.0, gy1 + 19.0),
+				])
+
+		var cracks: Array[PackedVector2Array] = []
+		var crack_count := 3 + variant
+		for ci in range(crack_count):
+			var reach_l := g_rng.randf_range(50.0, 140.0 + float(variant) * 35.0)
+			var cx_l := gx0 - reach_l
+			var cy_l := terrain.get_height_at(cx_l)
+			var n_l := normal_at(terrain, cx_l)
+			cracks.append(PackedVector2Array([
+				Vector2(cx_l, cy_l) + n_l * 2.0,
+				Vector2(cx_l - g_rng.randf_range(12.0, 26.0), cy_l) + n_l * g_rng.randf_range(10.0, 18.0),
+				Vector2(cx_l - g_rng.randf_range(28.0, 52.0), cy_l) + n_l * g_rng.randf_range(18.0, 32.0),
+			]))
+			var reach_r := g_rng.randf_range(36.0, 62.0 + float(variant) * 16.0)
+			var y_off_r := 3.0 + float(ci) * 8.0
+			cracks.append(PackedVector2Array([
+				Vector2(gx1 + 6.0, gy1 + y_off_r),
+				Vector2(gx1 + reach_r * 0.52, gy1 + y_off_r + g_rng.randf_range(5.0, 14.0)),
+				Vector2(gx1 + reach_r, gy1 + y_off_r + g_rng.randf_range(2.0, 18.0)),
+			]))
+
+		# Buckled road crack seam near ramp inflection point (~ramp_x0 + 200px)
+		var inflect_x := ramp_x0 + float(g.get("ramp_ease_px", 200.0))
+		if inflect_x >= c_min and inflect_x <= c_max:
+			var iy := terrain.get_height_at(inflect_x)
+			var inf_n := normal_at(terrain, inflect_x)
+			cracks.append(PackedVector2Array([
+				Vector2(inflect_x - 16.0, iy) + inf_n * 2.0,
+				Vector2(inflect_x, iy) + inf_n * 16.0,
+				Vector2(inflect_x + 14.0, iy) + inf_n * 28.0,
+			]))
+
+		var rubble: Array[PackedVector2Array] = []
+		var rub_count := 3 + variant * 2
+		for ri in range(rub_count):
+			var lx := gx0 - 20.0 - float(ri) * g_rng.randf_range(14.0, 22.0)
+			var ly := terrain.get_height_at(lx)
+			var rw_s := g_rng.randf_range(5.0, 8.5)
+			rubble.append(PackedVector2Array([Vector2(lx - rw_s, ly + 1.0), Vector2(lx - rw_s * 0.4, ly - 5.0 - float(variant)), Vector2(lx + rw_s * 0.7, ly - 4.0), Vector2(lx + rw_s, ly + 1.0)]))
+			var rx_r := gx1 + 16.0 + float(ri) * g_rng.randf_range(12.0, 19.0)
+			var ry_r := terrain.get_height_at(rx_r)
+			rubble.append(PackedVector2Array([Vector2(rx_r - rw_s, ry_r + 1.0), Vector2(rx_r - rw_s * 0.4, ry_r - 5.0 - float(variant)), Vector2(rx_r + rw_s * 0.7, ry_r - 4.0), Vector2(rx_r + rw_s, ry_r + 1.0)]))
+		rc.storm_gap_walls.append({
+			"left_wall": left_wall,
+			"right_wall": right_wall,
+			"left_top": left_top,
+			"right_top": right_top,
+			"scorch_l": scorch_l,
+			"scorch_r": scorch_r,
+			"scorch_col": asp_col.darkened(0.68) * Color(1.0, 1.0, 1.0, 0.78),
+			"left_slab": left_slab,
+			"right_slab": right_slab,
+			"slab_col": asp_col.darkened(0.14),
+			"prop_polys": prop_polys,
+			"wall_col": wall_col,
+			"top_col": top_col.lerp(asp_col, 0.35),
+			"crack_col": Color(0.05, 0.05, 0.07, 0.94),
+			"cracks": cracks,
+			"rubble": rubble,
+			"rubble_col": asp_col.darkened(0.25),
+			"left_rim": PackedVector2Array([Vector2(gx0 - 52.0, terrain.get_height_at(gx0 - 52.0)), Vector2(gx0, gy0), Vector2(gx0 + 10.0, gy0 + 22.0)]),
+			"right_rim": PackedVector2Array([Vector2(gx1 - 10.0, gy1 + 22.0), Vector2(gx1, gy1), Vector2(gx1 + 44.0, terrain.get_height_at(gx1 + 44.0))]),
+			"rim_col": rim_col,
+		})
+
 	var terrain_pts: Array = terrain.get_meta("terrain_potholes", [])
 	for pt_raw in terrain_pts:
 		var pt: Dictionary = pt_raw
+		if bool(pt.get("gap", false)):
+			continue
 		var px_c: float = float(pt.get("x", 0.0))
 		var x0: float = float(pt.get("x_start", px_c - 200.0))
 		var x1: float = float(pt.get("x_lip", px_c + 180.0))
@@ -480,27 +790,46 @@ static func build_road_chunk(
 			var lx := lerpf(lip_lx0, lip_lx1, lu)
 			lip_line.append(Vector2(lx, terrain.get_height_at(lx)) + normal_at(terrain, lx) * 2.0)
 
+		var is_storm := bool(pt.get("storm", false)) or String(pt.get("patch_style", "")) == "storm_crater"
 		var pebbles: Array[PackedVector2Array] = []
 		var xb1 := float(pt.get("x_bot_end", px_c + 70.0))
-		for pi in range(5):
-			var pu := (float(pi) + 0.5) / 5.0
-			var sx_p := lerpf(xb1 - 35.0, x1 + 25.0, pu)
+		var peb_count := 8 if is_storm else 5
+		for pi in range(peb_count):
+			var pu := (float(pi) + 0.5) / float(peb_count)
+			var peb_from := x0 + 24.0 if is_storm else xb1 - 35.0
+			var sx_p := lerpf(peb_from, x1 + 28.0, pu)
 			var sy_p := terrain.get_height_at(sx_p)
-			var rad := 3.5 + fmod(absf(sin(sx_p * 0.13)), 1.0) * 3.0
+			var rad := (4.8 if is_storm else 3.5) + fmod(absf(sin(sx_p * 0.13)), 1.0) * (4.0 if is_storm else 3.0)
 			pebbles.append(PackedVector2Array([
-				Vector2(sx_p - rad * 1.2, sy_p + 0.5),
-				Vector2(sx_p - rad * 0.4, sy_p - rad * 0.75),
-				Vector2(sx_p + rad * 0.6, sy_p - rad * 0.65),
-				Vector2(sx_p + rad * 1.15, sy_p + 0.5),
+				Vector2(sx_p - rad * 1.25, sy_p + 0.8),
+				Vector2(sx_p - rad * 0.45, sy_p - rad * 0.85),
+				Vector2(sx_p + rad * 0.55, sy_p - rad * 0.70),
+				Vector2(sx_p + rad * 1.20, sy_p + 0.8),
 			]))
 
-		var style: String = String(pt.get("patch_style", "cracked_rim"))
+		var storm_cracks: Array[PackedVector2Array] = []
+		if is_storm:
+			for ci in range(4):
+				var frac := 0.14 + float(ci) * 0.22
+				var cx_cr := lerpf(patch_x0, patch_x1, frac)
+				var cy_cr := terrain.get_height_at(cx_cr)
+				var n_cr := normal_at(terrain, cx_cr)
+				var jag := -10.0 if ci % 2 == 0 else 10.0
+				storm_cracks.append(PackedVector2Array([
+					Vector2(cx_cr, cy_cr) + n_cr * 1.5,
+					Vector2(cx_cr + jag, cy_cr) + n_cr * 11.0,
+					Vector2(cx_cr + jag * 0.3, cy_cr) + n_cr * 22.0,
+					Vector2(cx_cr + jag * 1.6, cy_cr) + n_cr * 32.0,
+				]))
+
+		var style: String = "storm_crater" if is_storm else String(pt.get("patch_style", "cracked_rim"))
 		var style_cols := _pothole_style_colors(style)
 		rc.pothole_patches.append({
 			"bowl": bowl_poly,
 			"rim": top_arc,
 			"lip": lip_line,
 			"pebbles": pebbles,
+			"storm_cracks": storm_cracks,
 			"bowl_col": style_cols["bowl"],
 			"rim_col": style_cols["rim"],
 			"lip_col": style_cols["lip"],
@@ -605,13 +934,15 @@ static func build_ribbon_dict(
 	var col_verge := PackedColorArray()
 	var verge_line := PackedVector2Array()
 	for i in range(n):
-		var v_off := asphalt_ws[i] + 2.5
-		poly_verge.append(pts[i] + norms[i] * v_off)
+		var ny := maxf(0.55, norms[i].y)
+		var v_off := (asphalt_ws[i] + 2.5) / ny
+		poly_verge.append(Vector2(pts[i].x, pts[i].y + v_off))
 		col_verge.append(verge_cols_pts[i])
-		verge_line.append(pts[i] + norms[i] * (v_off + 1.5))
+		verge_line.append(Vector2(pts[i].x, pts[i].y + v_off + 1.5))
 	for i in range(n - 1, -1, -1):
-		var v_off := asphalt_ws[i] + 2.5 + 12.0 + sin(pts[i].x * 0.015) * 3.5
-		poly_verge.append(pts[i] + norms[i] * v_off)
+		var ny := maxf(0.55, norms[i].y)
+		var v_off := (asphalt_ws[i] + 2.5 + 12.0 + sin(pts[i].x * 0.015) * 3.5) / ny
+		poly_verge.append(Vector2(pts[i].x, pts[i].y + v_off))
 		col_verge.append(verge_cols_pts[i])
 
 	var curb_poly := PackedVector2Array()
@@ -624,23 +955,25 @@ static func build_ribbon_dict(
 	var edge_b_poly := PackedVector2Array()
 
 	for i in range(n):
-		curb_poly.append(pts[i] + norms[i] * 2.0)
+		var ny := maxf(0.55, norms[i].y)
+		curb_poly.append(Vector2(pts[i].x, pts[i].y + 2.0 / ny))
 		curb_cols.append(curb_cols_pts[i])
 		asphalt_poly.append(pts[i])
 		asphalt_cols.append(asphalt_cols_pts[i])
-		sheen_poly.append(pts[i] + norms[i] * 2.0)
+		sheen_poly.append(Vector2(pts[i].x, pts[i].y + 2.0 / ny))
 		sheen_cols.append(sheen_cols_pts[i])
-		edge_t_poly.append(pts[i] + norms[i] * 0.6)
-		edge_b_poly.append(pts[i] + norms[i] * (asphalt_ws[i] - 2.2))
+		edge_t_poly.append(Vector2(pts[i].x, pts[i].y + 0.6 / ny))
+		edge_b_poly.append(Vector2(pts[i].x, pts[i].y + (asphalt_ws[i] - 2.2) / ny))
 	for i in range(n - 1, -1, -1):
-		curb_poly.append(pts[i] + norms[i] * curb_ws[i])
+		var ny := maxf(0.55, norms[i].y)
+		curb_poly.append(Vector2(pts[i].x, pts[i].y + curb_ws[i] / ny))
 		curb_cols.append(curb_cols_pts[i])
-		asphalt_poly.append(pts[i] + norms[i] * asphalt_ws[i])
+		asphalt_poly.append(Vector2(pts[i].x, pts[i].y + asphalt_ws[i] / ny))
 		asphalt_cols.append(asphalt_cols_pts[i])
-		sheen_poly.append(pts[i] + norms[i] * 6.5)
+		sheen_poly.append(Vector2(pts[i].x, pts[i].y + 6.5 / ny))
 		sheen_cols.append(sheen_cols_pts[i])
-		edge_t_poly.append(pts[i] + norms[i] * 2.8)
-		edge_b_poly.append(pts[i] + norms[i] * (asphalt_ws[i] - 0.2))
+		edge_t_poly.append(Vector2(pts[i].x, pts[i].y + 2.8 / ny))
+		edge_b_poly.append(Vector2(pts[i].x, pts[i].y + (asphalt_ws[i] - 0.2) / ny))
 
 	var dash_quads: Array = []
 	var dash_cols: Array = []
@@ -712,6 +1045,8 @@ static func _pothole_style_colors(style: String) -> Dictionary:
 			return {"bowl": Color(0.10, 0.10, 0.12, 0.95), "rim": Color(0.66, 0.40, 0.28, 0.90), "lip": Color(0.72, 0.48, 0.35, 0.70), "peb": Color(0.52, 0.38, 0.28, 0.95)}
 		"patched_tar":
 			return {"bowl": Color(0.08, 0.09, 0.11, 0.96), "rim": Color(0.58, 0.57, 0.53, 0.88), "lip": Color(0.49, 0.50, 0.52, 0.72), "peb": Color(0.48, 0.48, 0.46, 0.95)}
+		"storm_crater":
+			return {"bowl": Color(0.05, 0.05, 0.07, 0.98), "rim": Color(0.95, 0.72, 0.25, 0.92), "lip": Color(0.75, 0.62, 0.42, 0.90), "peb": Color(0.38, 0.34, 0.30, 0.98)}
 		_:
 			return {"bowl": Color(0.08, 0.09, 0.11, 0.96), "rim": Color(0.70, 0.67, 0.62, 0.90), "lip": Color(0.54, 0.55, 0.58, 0.74), "peb": Color(0.52, 0.50, 0.48, 0.95)}
 
@@ -798,18 +1133,47 @@ static func pick_non_repeat(rng: RandomNumberGenerator, size: int, last_idx: int
 		idx = (idx + 1) % size
 	return idx
 
+static func _is_foliage_tree_texture(tex: Texture2D, target_height: float) -> bool:
+	if tex == null or target_height < 110.0:
+		return false
+	var p := tex.resource_path.to_lower()
+	return ("tree_" in p) or ("palm" in p) or ("banyan" in p) or ("neem" in p) or ("babul" in p) or ("gulmohar" in p) or ("coconut" in p) or ("banana" in p) or ("acacia" in p)
+
 static func add_sprite(parent: Node2D, tex: Texture2D, target_height: float, pos_x: float, road_y: float, z_idx: int) -> Sprite2D:
 	if not tex or not is_instance_valid(parent):
 		return null
 	var spr := Sprite2D.new()
 	spr.texture = tex
+	var s := 1.0
 	var th := float(tex.get_height())
 	if th > 0.0:
-		var s := target_height / th
+		s = target_height / th
 		spr.scale = Vector2(s, s)
+	var vis_w := maxf(20.0, float(tex.get_width()) * s)
+	var sh_w := clampf(vis_w * 0.84, 24.0, 195.0)
+	var sh_h := clampf(vis_w * 0.16, 6.5, 22.0)
+	var sh_alpha := 0.36 if target_height <= 125.0 else 0.32
+	ShadowHelper.attach_shadow(parent, Vector2(pos_x + 4.0, road_y + 2.5), sh_w, sh_h, sh_alpha, z_idx, false, false)
 	spr.centered = true
 	spr.position = Vector2(pos_x, road_y + 3.0 - (target_height * 0.5))
 	spr.z_index = z_idx
+
+	if _is_foliage_tree_texture(tex, target_height):
+		spr.material = ShadowHelper.get_shared_foliage_wind_material()
+		# 2.5D rear depth canopy crown (shifted slightly away from upper-left sun for rich foliage volume)
+		var rear_canopy := Sprite2D.new()
+		rear_canopy.name = "DepthCanopyRear"
+		rear_canopy.texture = tex
+		rear_canopy.centered = true
+		rear_canopy.flip_h = true
+		rear_canopy.scale = Vector2(1.06, 0.94)
+		rear_canopy.position = Vector2(10.0 / maxf(0.1, s), 6.0 / maxf(0.1, s))
+		rear_canopy.modulate = Color(0.54, 0.61, 0.66, 0.78)
+		rear_canopy.show_behind_parent = true
+		rear_canopy.material = ShadowHelper.get_shared_foliage_wind_material()
+		spr.add_child(rear_canopy)
+	elif target_height <= 125.0:
+		spr.material = ShadowHelper.get_shared_prop_depth_material()
 	parent.add_child(spr)
 	return spr
 
@@ -847,15 +1211,21 @@ static func spawn_foreground_verge(
 			if tex != null:
 				var fy := terrain.get_height_at(fg_x) + 21.0
 				var fg_h := rng.randf_range(height_range.x, height_range.y)
-				var spr := Sprite2D.new()
-				spr.texture = tex
+				var s := 1.0
 				var th := float(tex.get_height())
 				if th > 0.0:
-					var s := fg_h / th
+					s = fg_h / th
+				var vis_w := maxf(18.0, float(tex.get_width()) * s)
+				var chunk_node: Node2D = get_prop_chunk.call(fg_x)
+				ShadowHelper.attach_shadow(chunk_node, Vector2(fg_x + 2.5, fy + fg_h * 0.22), clampf(vis_w * 0.85, 22.0, 74.0), 8.5, 0.30, 2, false, false)
+				var spr := Sprite2D.new()
+				spr.texture = tex
+				if th > 0.0:
 					spr.scale = Vector2(s, s)
 				spr.centered = true
 				spr.flip_h = (rng.randf() < 0.5)
 				spr.position = Vector2(fg_x, fy - fg_h * 0.25)
 				spr.z_index = 2
-				get_prop_chunk.call(fg_x).add_child(spr)
+				spr.material = ShadowHelper.get_shared_prop_depth_material()
+				chunk_node.add_child(spr)
 		fg_x += rng.randf_range(step_range.x, step_range.y)

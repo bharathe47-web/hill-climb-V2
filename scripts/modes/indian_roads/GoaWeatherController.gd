@@ -7,6 +7,7 @@ extends CanvasLayer
 ## - East Goa (620-900m): Western Ghats rainforest humidity, monsoon cloud deck, drifting mist & gentle rain near Dudhsagar
 ## - South Goa (900-1200m): Clearing golden coastal light, warm sunset glow & Arabian Sea horizon shimmer
 
+const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
 const MONSOON_CLOUDS_PATH := "res://assets/backgrounds/goa/sky/clouds_goa_monsoon.png"
 
 var _overlay: Node2D = null
@@ -174,15 +175,18 @@ func _draw_weather() -> void:
 	if vp.x < 10.0 or vp.y < 10.0:
 		return
 
-	# 1. Soft tropical top-right coastal sun warmth (North & South Goa)
+	# 1. Soft tropical top-right coastal sun warmth (radial glow texture, zero hard ring seams)
 	if _sunlight_intensity > 0.02 or _sunset_intensity > 0.05:
+		var glow_tex := RendererScript.get_soft_glow_texture()
 		var sun_c := Color(1.0, 0.95, 0.80).lerp(Color(1.0, 0.74, 0.42), _sunset_intensity)
 		var sun_pos := Vector2(vp.x * (0.80 - 0.10 * _sunset_intensity), vp.y * (0.16 + 0.10 * _sunset_intensity))
 		var pulse := 1.0 + 0.05 * sin(_time * 1.4)
 		var r_outer := vp.x * 0.30 * pulse
-		var a_base := clampf((_sunlight_intensity * 0.18 + _sunset_intensity * 0.24), 0.0, 0.26)
-		_overlay.draw_circle(sun_pos, r_outer, Color(sun_c.r, sun_c.g, sun_c.b, a_base * 0.28))
-		_overlay.draw_circle(sun_pos, r_outer * 0.52, Color(sun_c.r, sun_c.g, sun_c.b, a_base * 0.45))
+		var a_base := clampf((_sunlight_intensity * 0.20 + _sunset_intensity * 0.24), 0.0, 0.28)
+		if glow_tex:
+			_overlay.draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r_outer, r_outer), Vector2(r_outer * 2.0, r_outer * 2.0)), false, Color(sun_c.r, sun_c.g, sun_c.b, a_base * 0.55))
+			var r_core := r_outer * 0.48
+			_overlay.draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r_core, r_core), Vector2(r_core * 2.0, r_core * 2.0)), false, Color(sun_c.r, sun_c.g, sun_c.b, a_base * 0.65))
 
 	# 2. Central Goa / coastal warm Mandovi haze (smooth vertical fade)
 	if _haze_intensity > 0.02:

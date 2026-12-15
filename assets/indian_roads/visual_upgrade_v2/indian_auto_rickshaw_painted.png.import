@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqbyt3mo3vx5c"
-path="res://.godot/imported/house_coastal_kerala.png-16feca4bf896e26fab1676d1940c9487.ctex"
+uid="uid://wcrqhx1qlkum"
+path="res://.godot/imported/indian_auto_rickshaw_painted.png-fd5cb5eb52b74121fa5eb51fc5e552fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/kerala/props/house_coastal_kerala.png"
-dest_files=["res://.godot/imported/house_coastal_kerala.png-16feca4bf896e26fab1676d1940c9487.ctex"]
+source_file="res://assets/indian_roads/visual_upgrade_v2/indian_auto_rickshaw_painted.png"
+dest_files=["res://.godot/imported/indian_auto_rickshaw_painted.png-fd5cb5eb52b74121fa5eb51fc5e552fc.ctex"]
 
 [params]
 

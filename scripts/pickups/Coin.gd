@@ -23,7 +23,7 @@ signal collected(value: int)
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var popup_label: Label = $PopupLabel
 @onready var sparkle_particles: CPUParticles2D = get_node_or_null("SparkleParticles")
-@onready var glow_aura: Polygon2D = get_node_or_null("Visual/GlowAura")
+@onready var glow_aura: Node2D = get_node_or_null("Visual/GlowAura")
 @onready var audio_player: AudioStreamPlayer2D = get_node_or_null("AudioStreamPlayer2D")
 
 var is_collected: bool = false
@@ -195,28 +195,33 @@ func reset_pickup() -> void:
 		sparkle_particles.emitting = false
 	apply_biome_theme(biome_theme)
 
+func _set_glow_color(col: Color) -> void:
+	if not is_instance_valid(glow_aura):
+		return
+	if glow_aura is Polygon2D:
+		(glow_aura as Polygon2D).color = col
+	else:
+		glow_aura.modulate = Color(col.r, col.g, col.b, clampf(col.a * 2.0, 0.25, 0.90))
+
 ## Applies optional thematic visual styling per biome without changing collision or reward logic
 func apply_biome_theme(theme_name: String) -> void:
 	if biome_theme != theme_name:
 		biome_theme = theme_name
 	match theme_name.to_lower():
 		"heaven":
-			if is_instance_valid(glow_aura):
-				glow_aura.color = Color(1.0, 0.96, 0.8, 0.38)
+			_set_glow_color(Color(1.0, 0.96, 0.8, 0.38))
 			if is_instance_valid(sparkle_particles):
 				sparkle_particles.color = Color(1.0, 0.98, 0.85, 1.0)
 			if is_instance_valid(visual):
 				visual.modulate = Color(1.05, 1.05, 0.95, 1.0)
 		"hell":
-			if is_instance_valid(glow_aura):
-				glow_aura.color = Color(1.0, 0.35, 0.1, 0.42)
+			_set_glow_color(Color(1.0, 0.35, 0.1, 0.42))
 			if is_instance_valid(sparkle_particles):
 				sparkle_particles.color = Color(1.0, 0.5, 0.12, 1.0)
 			if is_instance_valid(visual):
 				visual.modulate = Color(1.0, 0.85, 0.75, 1.0)
 		_:
-			if is_instance_valid(glow_aura):
-				glow_aura.color = Color(1.0, 0.88, 0.25, 0.22)
+			_set_glow_color(Color(1.0, 0.88, 0.25, 0.22))
 			if is_instance_valid(sparkle_particles):
 				sparkle_particles.color = Color(1.0, 0.88, 0.2, 1.0)
 			if is_instance_valid(visual):

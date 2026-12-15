@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Hussain Sagar clear afternoon shimmer, dry Deccan plateau dust motes, and Golconda sunset glow.
 ## Synchronizes sky/cloud/horizon modulation plus reversible SunsetCloudLayer crossfade.
 
+const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
 const DUST_COUNT := 64
 const VIEW_W := 1280.0
 const VIEW_H := 720.0
@@ -205,12 +206,16 @@ class _DeccanWeatherOverlay extends Node2D:
 		var su := controller.sunset_intensity
 		var du := controller.dust_intensity
 
-		# 1. Deccan golden sun bloom & Golconda sunset horizon wash (vertex-alpha gradients, zero hard seams)
+		# 1. Deccan golden sun bloom & Golconda sunset horizon wash (radial glow texture, zero hard circles)
 		if si > 0.05:
+			var glow_tex := RendererScript.get_soft_glow_texture()
 			var sun_pos := Vector2(VIEW_W * (0.24 if su < 0.35 else 0.72), VIEW_H * (0.19 + su * 0.08))
 			var pulse := 1.0 + sin(controller._time * 0.9) * 0.04
-			draw_circle(sun_pos, 110.0 * pulse, Color(1.0, 0.94, 0.78, 0.08 * si))
-			draw_circle(sun_pos, 48.0 * pulse, Color(1.0, 0.97, 0.86, 0.14 * si))
+			if glow_tex:
+				var r1 := 140.0 * pulse
+				var r2 := 62.0 * pulse
+				draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r1, r1), Vector2(r1 * 2.0, r1 * 2.0)), false, Color(1.0, 0.94, 0.78, 0.14 * si))
+				draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r2, r2), Vector2(r2 * 2.0, r2 * 2.0)), false, Color(1.0, 0.97, 0.86, 0.20 * si))
 
 		if ov > 0.02:
 			var top_ov := Color(0.28, 0.34, 0.44, 0.34 * ov)

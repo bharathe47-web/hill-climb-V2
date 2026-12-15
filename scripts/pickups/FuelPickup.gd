@@ -8,7 +8,7 @@ signal collected(amount: float)
 
 @export var fuel_amount: float = 35.0
 @export var is_nitro_pickup: bool = false
-@export var nitro_amount: float = 50.0
+@export var nitro_amount: float = 25.0
 @export var bob_height: float = 5.0
 @export var bob_frequency: float = 3.5
 @export var biome_theme: String = "normal":
@@ -22,7 +22,7 @@ signal collected(amount: float)
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var popup_label: Label = $PopupLabel
 @onready var vapor_particles: CPUParticles2D = get_node_or_null("VaporParticles")
-@onready var glow_aura: Polygon2D = get_node_or_null("Visual/GlowAura")
+@onready var glow_aura: Node2D = get_node_or_null("Visual/GlowAura")
 @onready var audio_player: AudioStreamPlayer2D = get_node_or_null("AudioStreamPlayer2D")
 
 var is_collected: bool = false
@@ -69,8 +69,7 @@ func _ready() -> void:
 	if is_instance_valid(vapor_particles):
 		vapor_particles.emitting = false
 	if is_nitro_pickup:
-		if is_instance_valid(glow_aura):
-			glow_aura.color = Color(0.1, 0.75, 1.0, 0.40)
+		_set_glow_color(Color(0.1, 0.75, 1.0, 0.40))
 		if is_instance_valid(vapor_particles):
 			vapor_particles.color = Color(0.2, 0.85, 1.0, 1.0)
 	# PERF: disable _process when fuel pickup is not on screen
@@ -184,12 +183,19 @@ func reset_pickup() -> void:
 	if is_instance_valid(vapor_particles):
 		vapor_particles.emitting = false
 	if is_nitro_pickup:
-		if is_instance_valid(glow_aura):
-			glow_aura.color = Color(0.1, 0.75, 1.0, 0.40)
+		_set_glow_color(Color(0.1, 0.75, 1.0, 0.40))
 		if is_instance_valid(vapor_particles):
 			vapor_particles.color = Color(0.2, 0.85, 1.0, 1.0)
 	else:
 		apply_biome_theme(biome_theme)
+
+func _set_glow_color(col: Color) -> void:
+	if not is_instance_valid(glow_aura):
+		return
+	if glow_aura is Polygon2D:
+		(glow_aura as Polygon2D).color = col
+	else:
+		glow_aura.modulate = Color(1.0, 1.0, 1.0, clampf(col.a * 2.0, 0.25, 0.90))
 
 ## Applies optional thematic visual styling per biome without changing collision or fuel replenishment
 func apply_biome_theme(theme_name: String) -> void:
@@ -197,11 +203,8 @@ func apply_biome_theme(theme_name: String) -> void:
 		biome_theme = theme_name
 	match theme_name.to_lower():
 		"heaven":
-			if is_instance_valid(glow_aura):
-				glow_aura.color = Color(0.85, 0.95, 1.0, 0.35)
+			_set_glow_color(Color(0.85, 0.95, 1.0, 0.35))
 		"hell":
-			if is_instance_valid(glow_aura):
-				glow_aura.color = Color(1.0, 0.4, 0.1, 0.35)
+			_set_glow_color(Color(1.0, 0.4, 0.1, 0.35))
 		_:
-			if is_instance_valid(glow_aura):
-				glow_aura.color = Color(0.2, 0.8, 0.3, 0.22)
+			_set_glow_color(Color(0.2, 0.8, 0.3, 0.22))

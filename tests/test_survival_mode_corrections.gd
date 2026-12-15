@@ -183,25 +183,24 @@ func _test_issue_7_and_8_food_obstacles_and_movements(root: Window) -> void:
 	print("  ✓ All 8 Indian foods present with correct identities (no nitro bottle or rocks)!")
 
 func _test_issue_9_warning_indicator_alignment(root: Window) -> void:
-	print("-> [Issue 9] Verifying Warning Indicator Alignment & Lead-Time Signal on Uneven Terrain...")
+	print("-> [Issue 9] Verifying Warning Indicators Are Removed On Uneven Terrain...")
 	var surv: SurvivalController = SurvivalScene.instantiate()
 	surv.enable_obstacle_spawning = true
 	surv.load_default_obstacles()
 	root.add_child(surv)
 
-	var warning_fired := {"pos": Vector2.ZERO, "fired": false}
-	surv.warning_requested.connect(func(pos, _dur):
-		warning_fired["pos"] = pos
+	var warning_fired := {"fired": false}
+	surv.warning_requested.connect(func(_pos, _dur):
 		warning_fired["fired"] = true
 	)
 
 	surv._trigger_obstacle_spawn()
-	assert(warning_fired["fired"] == true, "warning_requested signal must fire on obstacle spawn")
-	var expected_surface_y := surv.get_terrain_surface_y(warning_fired["pos"].x)
-	assert(absf(warning_fired["pos"].y - expected_surface_y) < 1.0, "Warning indicator must target the actual terrain surface height at obstacle X")
+	assert(warning_fired["fired"] == false, "warning_requested signal must stay disabled per warning-removal update")
+	for child in surv.get_children():
+		assert(not (child is ObstacleWarning), "No ObstacleWarning node may spawn on obstacle creation")
 
 	surv.queue_free()
-	print("  ✓ Ground warning ring perfectly aligned to actual terrain surface height!")
+	print("  ✓ Ground warning indicators cleanly removed from Survival spawning!")
 
 func _test_issue_10_pedal_controls_styling(root: Window) -> void:
 	print("-> [Issue 10] Verifying Accelerator and Brake Pedals Distinct Visual Styling...")
