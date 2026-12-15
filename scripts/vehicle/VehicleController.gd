@@ -1649,10 +1649,10 @@ func reset_vehicle(at_position: Vector2) -> void:
 
 @export_group("Visual Suspension (render only)")
 ## Max sideways offset (px) of a drawn wheel from its mount.
-@export var visual_wheel_slide: float = 0.8
+@export var visual_wheel_slide: float = 3.5
 ## Visible suspension travel (px): how far a drawn wheel may move up into / down away from the body.
-@export var visual_travel_up: float = 0.5
-@export var visual_travel_down: float = 2.5
+@export var visual_travel_up: float = 12.0
+@export var visual_travel_down: float = 10.0
 ## Max distance (px) the drawn body may be lifted/lowered to keep the wheels attached.
 @export var visual_body_max_offset: float = 20.0
 
