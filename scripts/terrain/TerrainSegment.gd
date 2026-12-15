@@ -491,10 +491,13 @@ func _generate_surface_points() -> void:
 	generated_surface_points = pts
 
 # Preloaded ground and subsurface textures
+const SegmentShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_soil_strata_rich.png")
 const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
 const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png")
 const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_subsoil_v2.png")
+const TEX_HELL_DECK: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png")
+const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png")
 
 # Preloaded Destroyed City terrain textures
 const TEX_SURVIVAL_GROUND: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_ground_seamless.png")
@@ -504,26 +507,17 @@ const TEX_SURVIVAL_ROAD_RIBBON: Texture2D = preload("res://assets/environment/su
 # Preloaded countryside scenery textures
 const TEX_BUSHES: Array = [
 	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
-	preload("res://assets/environment/countryside/bushes/bush_berry.png"),
-	preload("res://assets/environment/countryside/bushes/bush_lavender.png"),
-	preload("res://assets/environment/countryside/bushes/bush_round_green.png")
+	preload("res://assets/environment/countryside/bushes/bush_berry.png")
 ]
 const TEX_FLOWERS: Array = [
 	preload("res://assets/environment/countryside/plants/fern_wild.png"),
 	preload("res://assets/environment/countryside/plants/grass_clump_dense.png"),
-	preload("res://assets/environment/countryside/plants/flower_yellow.png"),
-	preload("res://assets/environment/countryside/plants/flower_purple.png"),
-	preload("res://assets/environment/countryside/plants/grass_tuft_01.png")
+	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png")
 ]
 const TEX_HEAVEN_FLOWERS: Array = [
-	preload("res://assets/environments/heaven/decorations/flowers/flower_01.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_02.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_03.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_04.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_06.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_07.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_08.png")
+	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
+	preload("res://assets/environment/countryside/plants/fern_wild.png"),
+	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
 ]
 const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.png")
 const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.png")
@@ -543,29 +537,24 @@ const TEX_LANDSLIDE_ROCKS: Array = [
 	preload("res://assets/terrain/landslide/falling_rock_02.png")
 ]
 const TEX_ROCKS: Array = [
-	preload("res://assets/terrain/rocks/small_stones_pebbles.png"),
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png")
+	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
+	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
 ]
 const TEX_HELL_ROCKS: Array = [
-	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png"),
-	preload("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
+	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
 ]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
 const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.png")
 const TEX_PROPS: Array = [
-	preload("res://assets/environment/countryside/fences/wooden_fence_01.png"),
-	preload("res://assets/environment/countryside/fences/wooden_fence_broken.png"),
-	preload("res://assets/environment/countryside/props/fallen_log_01.png"),
-	preload("res://assets/environment/countryside/props/tree_stump_mossy.png"),
-	preload("res://assets/environment/countryside/props/stone_cluster_small.png"),
-	preload("res://assets/environment/countryside/props/hay_bale_round.png"),
-	preload("res://assets/environment/countryside/signs/wooden_signpost.png")
+	preload("res://assets/environment/countryside/signs/wooden_signpost.png"),
+	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
+	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
 ]
 
-# Preloaded Destroyed City decorations (Authentic apocalyptic rubble & props only)
+# Preloaded Destroyed City decorations (Clean 2.5D rubble, barriers, stones — zero pixel slab boxes)
 const TEX_CITY_RUBBLE: Array = [
-	preload("res://assets/environment/survival/destroyed_city/terrain/rubble/concrete_debris_chunk_01.png"),
-	preload("res://assets/environment/survival/destroyed_city/terrain/rubble/concrete_debris_chunk_02.png")
+	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
+	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_01.png")
 ]
 const TEX_CITY_ROCKS: Array = [
 	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_01.png"),
@@ -573,16 +562,10 @@ const TEX_CITY_ROCKS: Array = [
 	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_03.png")
 ]
 const TEX_CITY_PROPS: Array = [
-	preload("res://assets/environment/survival/destroyed_city/props/fallen_branches/fallen_tree_branch_01.png"),
-	preload("res://assets/environment/survival/destroyed_city/props/fallen_branches/fallen_tree_branch_02.png"),
-	preload("res://assets/environment/survival/destroyed_city/props/dead_trees/dead_tree_01.png"),
 	preload("res://assets/environment/survival/destroyed_city/props/barriers_and_fences/concrete_road_barrier_single.png"),
-	preload("res://assets/environment/survival/destroyed_city/props/electric_poles/broken_electric_pole.png")
+	preload("res://assets/terrain/rocks/large_rock_boulder_01.png")
 ]
-const TEX_CITY_ROADS: Array = [
-	preload("res://assets/environment/survival/destroyed_city/terrain/cracks/ground_crack_detail_01.png"),
-	preload("res://assets/environment/survival/destroyed_city/terrain/cracks/ground_crack_detail_02.png")
-]
+const TEX_CITY_ROADS: Array = []
 
 func _apply_geometry() -> void:
 	if generated_surface_points.size() < 2:
@@ -659,8 +642,13 @@ func _apply_geometry() -> void:
 		active_ground_tex_scale = Vector2(0.45, 0.75)
 		if terrain_profile and "ground_texture" in terrain_profile and terrain_profile.ground_texture:
 			active_ground_tex = terrain_profile.ground_texture
+		else:
+			active_ground_tex = TEX_HELL_DECK
 		if terrain_profile and "subsoil_texture" in terrain_profile and terrain_profile.subsoil_texture:
 			active_subsoil_tex = terrain_profile.subsoil_texture
+		else:
+			active_subsoil_tex = TEX_HELL_SUBSOIL
+			active_subsoil_col = Color(0.24, 0.13, 0.11, 1.0)
 	if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN and not is_heaven:
 		# Dedicated golden-edged stone & timber launch ramp deck
 		active_ground_col = Color(1.0, 1.0, 1.0, 1.0)
@@ -1430,6 +1418,28 @@ const HELL_SUBSOIL_GRADIENT_COLORS: Array[Color] = [
 ]
 const HELL_SUBSOIL_STRATA_VAR: Array[float] = [0.05, 0.08, 0.09, 0.07, 0.04, 0.0]
 
+func _attach_prop_25d_grounding(spr: Sprite2D, ground_pt: Vector2, is_foliage: bool, shadow_alpha: float = 0.34) -> void:
+	if not is_instance_valid(spr) or spr.texture == null:
+		return
+	spr.material = SegmentShadowHelper.get_shared_foliage_wind_material() if is_foliage else SegmentShadowHelper.get_shared_prop_depth_material()
+	if not is_instance_valid(decorations_root):
+		return
+	var visual_w := float(spr.texture.get_width()) * absf(spr.scale.x)
+	var shadow_w := clampf(visual_w * 0.68, 22.0, 140.0)
+	var shadow_h := clampf(shadow_w * 0.22, 6.0, 26.0)
+	var sh := SegmentShadowHelper.attach_shadow(
+		decorations_root,
+		ground_pt + Vector2(2.5, 2.0),
+		shadow_w,
+		shadow_h,
+		shadow_alpha,
+		spr.z_index - 1,
+		false,
+		false
+	)
+	if sh and not spr.get_groups().is_empty():
+		sh.add_to_group(spr.get_groups()[0])
+
 func _build_decorations() -> void:
 	if not decorations_root:
 		return
@@ -1468,6 +1478,7 @@ func _build_decorations() -> void:
 			sign_spr.position = sign_pt
 			sign_spr.z_index = -1
 			decorations_root.add_child(sign_spr)
+			_attach_prop_25d_grounding(sign_spr, sign_pt, false, 0.34)
 
 			# 2. Timber & bronze support beams supporting the rising ramp deck
 			var beam_fracs: Array[float] = [0.42, 0.68, 0.92]
@@ -1506,6 +1517,7 @@ func _build_decorations() -> void:
 				post.rotation = clampf(p_ang * 0.65, -0.55, 0.25)
 				post.z_index = -1
 				decorations_root.add_child(post)
+				_attach_prop_25d_grounding(post, p_pt, false, 0.30)
 		return
 
 	if segment_type == SegmentType.RAMP_NORMAL_TO_HELL:
@@ -1587,10 +1599,9 @@ func _build_decorations() -> void:
 		var slope_angle := _surface_slope_angle_from_normal(normal)
 		var slope_deg := absf(rad_to_deg(slope_angle))
 
+		var is_heaven_flora := false
 		if is_heaven:
-			# Heaven celestial gardens, planters & flowering beds: restrained and manicured,
-			# but with the full flower variety already in the project (previously loaded and
-			# never actually used anywhere) now in the rotation for more roadside life.
+			# Heaven celestial gardens, planters & flowering beds
 			if slope_deg < 18.0 and rng.randf() < 0.72:
 				var spr := Sprite2D.new()
 				spr.z_index = -1
@@ -1607,16 +1618,20 @@ func _build_decorations() -> void:
 					spr.scale = Vector2(sc, sc)
 					spr.offset = Vector2(0, -spr.texture.get_height() * 0.5 + 4)
 				else:
+					is_heaven_flora = true
 					var flower_tex: Texture2D = TEX_HEAVEN_FLOWERS[rng.randi() % TEX_HEAVEN_FLOWERS.size()]
 					spr.texture = flower_tex
-					var sc := rng.randf_range(0.5, 0.68)
+					spr.flip_h = rng.randf() < 0.5
+					spr.modulate = Color(1.06, 1.04, 0.96, 1.0)
+					var sc := rng.randf_range(0.22, 0.30) if flower_tex.get_height() > 160 else rng.randf_range(0.34, 0.44)
 					spr.scale = Vector2(sc, sc)
 					spr.offset = Vector2(0, -flower_tex.get_height() * 0.5 + 3)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.25, -0.2, 0.2)
 				decorations_root.add_child(spr)
+				_attach_prop_25d_grounding(spr, pt, is_heaven_flora, 0.26)
 		elif is_hell:
-			# Dark-fantasy volcanic dressing: authentic skull/bone remains only (NO dotted obstacle blocks)
+			# Dark-fantasy volcanic dressing: 2.5D volcanic obsidian/bone clusters (zero pixel art)
 			var hell_choice := rng.randf()
 			if hell_choice < 0.65:
 				var pick_idx: int = rng.randi() % TEX_HELL_ROCKS.size()
@@ -1624,66 +1639,65 @@ func _build_decorations() -> void:
 				var spr := Sprite2D.new()
 				spr.add_to_group(vis_group)
 				spr.texture = rock_tex
-				spr.region_enabled = true
-				spr.modulate = Color(0.92, 0.86, 0.82, 1.0)
+				spr.flip_h = rng.randf() < 0.5
+				spr.modulate = Color(0.96, 0.91, 0.86, 1.0)
 				spr.z_index = -1 # Background decorative placement, not on top of driving road
-				if pick_idx == 0:
-					spr.region_rect = Rect2(float((rng.randi() % 4) * 32), 0.0, 32.0, 32.0)
-					var sc := rng.randf_range(0.60, 0.76)
-					spr.scale = Vector2(sc, sc)
-					spr.offset = Vector2(0, -22)
-				else:
-					spr.region_rect = Rect2(float((rng.randi() % 2) * 64), 0.0, 64.0, 96.0)
-					var sc := rng.randf_range(0.28, 0.35)
-					spr.scale = Vector2(sc, sc)
-					spr.offset = Vector2(0, -44)
-				spr.modulate = Color(0.86, 0.78, 0.72, 0.94)
+				var sc := rng.randf_range(0.24, 0.34)
+				spr.scale = Vector2(sc, sc)
+				spr.offset = Vector2(0, -rock_tex.get_height() * 0.5 + 3)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.25, -0.22, 0.22)
 				decorations_root.add_child(spr)
+				_attach_prop_25d_grounding(spr, pt, false, 0.40)
 		else:
 			# Normal Land Countryside: balanced blend of flora, props, and bushes
 			var choice := rng.randf()
 			if slope_deg < 24.0 and choice < 0.35:
-				# Countryside wooden fence, broken fence, signpost, stump, stones, hay bale, or log
+				# Countryside 2.5D signpost, mossy granite boulder, or stone cluster
 				var prop_tex: Texture2D = TEX_PROPS[rng.randi() % TEX_PROPS.size()]
 				var spr := Sprite2D.new()
 				spr.add_to_group(vis_group)
 				spr.texture = prop_tex
+				spr.flip_h = rng.randf() < 0.5
 				spr.z_index = -2 # Behind car and flora
-				var sc := rng.randf_range(0.48, 0.62)
+				var sc := rng.randf_range(0.32, 0.44)
 				spr.scale = Vector2(sc, sc)
 				spr.offset = Vector2(0, -prop_tex.get_height() * 0.5 + 2)
 				spr.position = pt
-				# Keep fences and structures upright with gentle terrain tilt
+				# Keep upright with gentle terrain tilt
 				spr.rotation = clampf(slope_angle * 0.22, -0.18, 0.18)
 				decorations_root.add_child(spr)
+				_attach_prop_25d_grounding(spr, pt, false, 0.36)
 			elif choice < 0.70:
-				# Rounded green bush, berry bush, or lavender shrub
+				# Rounded flowering bush or berry shrub
 				var bush_tex: Texture2D = TEX_BUSHES[rng.randi() % TEX_BUSHES.size()]
 				var spr := Sprite2D.new()
 				spr.add_to_group(vis_group)
 				spr.texture = bush_tex
+				spr.flip_h = rng.randf() < 0.5
 				spr.z_index = -1
-				var sc := rng.randf_range(0.38, 0.52) if bush_tex.get_height() > 180 else rng.randf_range(0.55, 0.70)
+				var sc := rng.randf_range(0.28, 0.38) if bush_tex.get_height() > 160 else rng.randf_range(0.45, 0.60)
 				spr.scale = Vector2(sc, sc)
 				spr.offset = Vector2(0, -bush_tex.get_height() * 0.5 + 2)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.30, -0.25, 0.25)
 				decorations_root.add_child(spr)
+				_attach_prop_25d_grounding(spr, pt, true, 0.32)
 			else:
-				# Wild ferns, grass clumps, yellow/purple flowers, or small tufts
+				# Wild ferns, dense grass clumps, or flowering rosebushes
 				var flora_tex: Texture2D = TEX_FLOWERS[rng.randi() % TEX_FLOWERS.size()]
 				var spr := Sprite2D.new()
 				spr.add_to_group(vis_group)
 				spr.texture = flora_tex
+				spr.flip_h = rng.randf() < 0.5
 				spr.z_index = -1
-				var sc := rng.randf_range(0.42, 0.58) if flora_tex.get_width() > 180 else rng.randf_range(0.58, 0.76)
+				var sc := rng.randf_range(0.24, 0.34) if flora_tex.get_height() > 160 else rng.randf_range(0.40, 0.54)
 				spr.scale = Vector2(sc, sc)
 				spr.offset = Vector2(0, -flora_tex.get_height() * 0.5 + 2)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.30, -0.25, 0.25)
 				decorations_root.add_child(spr)
+				_attach_prop_25d_grounding(spr, pt, true, 0.28)
 
 func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
 	# 1. Ground cracks along the road surface (subtle, aligned, never a separate road)
@@ -1703,7 +1717,7 @@ func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
 		road_sprite.rotation = clampf(r_dir.angle() * 0.35, -0.3, 0.3)
 		decorations_root.add_child(road_sprite)
 
-	# 2. Concrete debris chunks (authentic small broken concrete pieces, never full scenes)
+	# 2. Concrete debris / boulders (crisp 2.5D stones only)
 	var num_rubble := rng.randi_range(2, 3)
 	for i in range(num_rubble):
 		var rub_idx := rng.randi_range(2, generated_surface_points.size() - 3)
@@ -1713,15 +1727,18 @@ func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
 		var rub_tex: Texture2D = TEX_CITY_RUBBLE[rng.randi() % TEX_CITY_RUBBLE.size()]
 		var rub_sprite := Sprite2D.new()
 		rub_sprite.texture = rub_tex
+		rub_sprite.flip_h = rng.randf() < 0.5
+		rub_sprite.modulate = Color(0.84, 0.78, 0.72, 1.0)
 		rub_sprite.z_index = -2
-		var rub_scale := rng.randf_range(0.14, 0.20)
+		var rub_scale := rng.randf_range(0.28, 0.38)
 		rub_sprite.scale = Vector2(rub_scale, rub_scale)
 		rub_sprite.offset = Vector2(0, -rub_tex.get_height() * 0.45)
-		rub_sprite.position = rub_pt + Vector2(0, 10)
+		rub_sprite.position = rub_pt + Vector2(0, 8)
 		rub_sprite.rotation = clampf(rub_dir.angle() * 0.35, -0.3, 0.3)
 		decorations_root.add_child(rub_sprite)
+		_attach_prop_25d_grounding(rub_sprite, rub_pt + Vector2(0, 6), false, 0.36)
 
-	# 3. Destroyed city props (dead branches, broken poles, barriers)
+	# 3. Destroyed city props (weathered Jersey barrier & cracked granite boulders)
 	if rng.randf() < 0.65 and not TEX_CITY_PROPS.is_empty():
 		var p_idx := rng.randi_range(2, generated_surface_points.size() - 3)
 		var p_pt := generated_surface_points[p_idx]
@@ -1730,13 +1747,15 @@ func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
 		var prop_tex: Texture2D = TEX_CITY_PROPS[rng.randi() % TEX_CITY_PROPS.size()]
 		var prop_sprite := Sprite2D.new()
 		prop_sprite.texture = prop_tex
+		prop_sprite.flip_h = rng.randf() < 0.5
 		prop_sprite.z_index = -2
-		var p_scale := rng.randf_range(0.25, 0.35)
+		var p_scale := rng.randf_range(0.32, 0.42)
 		prop_sprite.scale = Vector2(p_scale, p_scale)
-		prop_sprite.offset = Vector2(0, -prop_tex.get_height() * 0.5)
-		prop_sprite.position = p_pt + Vector2(0, 8)
+		prop_sprite.offset = Vector2(0, -prop_tex.get_height() * 0.5 + 2)
+		prop_sprite.position = p_pt + Vector2(0, 4)
 		prop_sprite.rotation = clampf(p_dir.angle() * 0.35, -0.3, 0.3)
 		decorations_root.add_child(prop_sprite)
+		_attach_prop_25d_grounding(prop_sprite, p_pt + Vector2(0, 4), false, 0.38)
 
 	# 4. Small rocks & stones scattered along surface edge (compact pebbles only)
 	var num_rocks := rng.randi_range(2, 4)
@@ -1755,6 +1774,7 @@ func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
 		rock_sprite.position = s_pt + Vector2(0, 4)
 		rock_sprite.rotation = clampf(s_dir.angle() * 0.4, -0.35, 0.35)
 		decorations_root.add_child(rock_sprite)
+		_attach_prop_25d_grounding(rock_sprite, s_pt + Vector2(0, 3), false, 0.34)
 
 func _build_foreboding_runway_decorations() -> void:
 	if generated_surface_points.size() < 4:
@@ -1776,6 +1796,7 @@ func _build_foreboding_runway_decorations() -> void:
 		rock.rotation = (next_pt - pt).angle()
 		rock.add_to_group("biome_normal_visual")
 		decorations_root.add_child(rock)
+		_attach_prop_25d_grounding(rock, pt, false, 0.35)
 
 func _build_landslide_decorations() -> void:
 	if generated_surface_points.size() < 4:
@@ -1797,6 +1818,7 @@ func _build_landslide_decorations() -> void:
 		rock.rotation = (next_pt - pt).angle() + rng.randf_range(-0.4, 0.4)
 		rock.add_to_group("biome_normal_visual")
 		decorations_root.add_child(rock)
+		_attach_prop_25d_grounding(rock, pt, false, 0.35)
 
 	# Tumbling gravel & dust emitter along the collapsing face
 	var mid_pt := generated_surface_points[int(generated_surface_points.size() * 0.42)]

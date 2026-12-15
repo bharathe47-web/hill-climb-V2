@@ -58,11 +58,12 @@ static func plan_scenery_slots(
 					pads.append({"x": snappedf(lx, 1.0), "flat_half": 90.0, "ease": 70.0})
 			adv = rng.randf_range(640.0, 940.0)
 		else:
-			var bs: Texture2D = tex["bush_scrub"] if (d_m >= 685.0 and tex["bush_scrub"]) else tex["bush_bougain"]
+			var bs: Texture2D = tex["boulder_tor"] if (d_m >= 685.0 and tex["boulder_tor"]) else tex["bush_scrub"]
 			if bs:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": bs, "h": rng.randf_range(50.0, 72.0), "z": -2})
+				var bh := rng.randf_range(68.0, 92.0) if bs == tex["boulder_tor"] else rng.randf_range(46.0, 68.0)
+				slots.append({"x": snappedf(cursor, 1.0), "tex": bs, "h": bh, "z": -2, "flip_h": rng.randf() < 0.5})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
-			adv = rng.randf_range(580.0, 860.0)
+			adv = rng.randf_range(640.0, 960.0)
 
 		return {"slots": slots, "pads": pads, "advance": adv}
 

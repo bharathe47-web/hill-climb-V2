@@ -19,63 +19,149 @@ class GoaBridgeCanvas:
 		if not is_instance_valid(terrain_ref):
 			return
 		var t := terrain_ref
-		var bottom_y := t.base_y + t.bottom_depth + 400.0
-		var stream_y := t.base_y + 20.0
+		var bottom_y := t.base_y + t.bottom_depth + 420.0
+		var stream_y := t.base_y + 22.0
+		var water_l := BRIDGE_START_X - 180.0
+		var water_r := BRIDGE_END_X + 180.0
 
-		# Mollem Forest Ravine & Stream underneath bridge span (748m - 782m)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(BRIDGE_START_X - 100.0, t.base_y - 45.0),
-			Vector2(BRIDGE_END_X + 100.0, t.base_y - 45.0),
-			Vector2(BRIDGE_END_X + 100.0, stream_y + 4.0),
-			Vector2(BRIDGE_START_X - 100.0, stream_y + 4.0),
-		]), Color(0.14, 0.32, 0.22, 1.0))
-
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(BRIDGE_START_X - 80.0, stream_y),
-			Vector2(BRIDGE_END_X + 80.0, stream_y),
-			Vector2(BRIDGE_END_X + 80.0, bottom_y),
-			Vector2(BRIDGE_START_X - 80.0, bottom_y),
-		]), Color(0.11, 0.52, 0.68, 1.0))
-
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(BRIDGE_START_X - 80.0, stream_y),
-			Vector2(BRIDGE_END_X + 80.0, stream_y),
-			Vector2(BRIDGE_END_X + 80.0, stream_y + 24.0),
-			Vector2(BRIDGE_START_X - 80.0, stream_y + 24.0),
-		]), Color(0.20, 0.72, 0.84, 1.0))
-
-		for wx in range(int(BRIDGE_START_X) + 120, int(BRIDGE_END_X) - 120, 260):
-			draw_line(Vector2(float(wx), stream_y + 10.0), Vector2(float(wx) + 95.0, stream_y + 10.0), Color(0.78, 0.96, 1.0, 0.75), 2.5, true)
-
-		# Stone laterite bridge piers standing in the stream
-		for px: float in [BRIDGE_START_X + 320.0, BRIDGE_START_X + 1150.0, BRIDGE_START_X + 2050.0, BRIDGE_END_X - 320.0]:
-			var py := t.get_height_at(px) + 18.0
+		# 1. Realistic Mollem Rainforest River Gorge (multi-depth emerald water gradient + reflections)
+		var w_surf := Color(0.14, 0.52, 0.58, 1.0)
+		var w_mid := Color(0.08, 0.32, 0.39, 1.0)
+		var w_deep := Color(0.03, 0.13, 0.18, 1.0)
+		draw_polygon(
+			PackedVector2Array([
+				Vector2(water_l, stream_y), Vector2(water_r, stream_y),
+				Vector2(water_r, stream_y + 145.0), Vector2(water_l, stream_y + 145.0),
+			]),
+			PackedColorArray([w_surf, w_surf, w_mid, w_mid])
+		)
+		draw_polygon(
+			PackedVector2Array([
+				Vector2(water_l, stream_y + 144.0), Vector2(water_r, stream_y + 144.0),
+				Vector2(water_r, bottom_y), Vector2(water_l, bottom_y),
+			]),
+			PackedColorArray([w_mid, w_mid, w_deep, w_deep])
+		)
+		# Sunlight caustic bands near water surface
+		for bi in range(3):
+			var by0 := stream_y + 3.0 + float(bi) * 14.0
 			draw_colored_polygon(PackedVector2Array([
-				Vector2(px - 36.0, py), Vector2(px + 36.0, py),
-				Vector2(px + 48.0, bottom_y), Vector2(px - 48.0, bottom_y),
-			]), Color(0.56, 0.31, 0.21, 1.0))
-			draw_rect(Rect2(px - 42.0, stream_y - 6.0, 84.0, 12.0), Color(0.26, 0.45, 0.26, 0.7))
+				Vector2(water_l, by0), Vector2(water_r, by0),
+				Vector2(water_r, by0 + 5.0), Vector2(water_l, by0 + 5.0),
+			]), Color(0.68, 0.90, 0.88, 0.18 - float(bi) * 0.04))
 
-		# Under-deck girder + stone balustrade posts
-		var deck_pts := PackedVector2Array()
-		var rail_pts := PackedVector2Array()
-		var bx := BRIDGE_START_X - 40.0
-		while bx <= BRIDGE_END_X + 40.0:
-			deck_pts.append(Vector2(bx, t.get_height_at(bx) + 22.0))
-			bx += 40.0
-		if deck_pts.size() >= 2:
-			draw_polyline(deck_pts, Color(0.52, 0.28, 0.19, 1.0), 14.0, true)
-			draw_polyline(Renderer.offset_pts(deck_pts, -6.0), Color(0.76, 0.52, 0.36, 1.0), 3.0, true)
+		# 2. Tapered Laterite & Basalt Wing-Wall Abutments framing both riverbanks seamlessly
+		for ab_side: float in [-1.0, 1.0]:
+			var ab_x := BRIDGE_START_X + 35.0 if ab_side < 0.0 else BRIDGE_END_X - 35.0
+			var ab_y := t.get_height_at(ab_x) + 12.0
+			var out_x := ab_x + ab_side * 220.0
+			draw_polygon(
+				PackedVector2Array([
+					Vector2(out_x, t.get_height_at(clampf(out_x, 0.0, t.total_length_px)) + 10.0),
+					Vector2(ab_x, ab_y),
+					Vector2(ab_x - ab_side * 85.0, bottom_y),
+					Vector2(out_x, bottom_y),
+				]),
+				PackedColorArray([
+					Color(0.42, 0.25, 0.17, 1.0),
+					Color(0.54, 0.32, 0.22, 1.0),
+					Color(0.18, 0.12, 0.10, 1.0),
+					Color(0.20, 0.13, 0.10, 1.0),
+				])
+			)
+			for b_i in range(4):
+				var bx := ab_x - ab_side * float(b_i * 42)
+				var by := stream_y + 5.0 + float(b_i) * 7.0
+				var rx := 20.0 - float(b_i) * 2.5
+				var ry := rx * 0.60
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(bx - rx, by + 2.0), Vector2(bx - rx * 0.70, by - ry * 0.76),
+					Vector2(bx - rx * 0.10, by - ry), Vector2(bx + rx * 0.68, by - ry * 0.66),
+					Vector2(bx + rx, by + 2.0),
+				]), Color(0.32, 0.25, 0.20, 0.94))
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(bx - rx * 0.64, by - ry * 0.72), Vector2(bx - rx * 0.10, by - ry),
+					Vector2(bx + rx * 0.34, by - ry * 0.50), Vector2(bx - rx * 0.20, by - ry * 0.22),
+				]), Color(0.30, 0.45, 0.26, 0.88))
 
-		var post_x := BRIDGE_START_X + 80.0
-		while post_x <= BRIDGE_END_X - 80.0:
+		# 3. 3D-Beveled Goan Red-Laterite Masonry Piers + Submerged Footings + Water Reflections
+		var pier_xs: Array[float] = [BRIDGE_START_X + 360.0, BRIDGE_START_X + 1180.0, BRIDGE_START_X + 2040.0, BRIDGE_END_X - 360.0]
+		for px in pier_xs:
+			var py := t.get_height_at(px) + 18.0
+			# Submerged reflection / underwater column down to bed
+			draw_polygon(
+				PackedVector2Array([
+					Vector2(px - 42.0, stream_y), Vector2(px + 42.0, stream_y),
+					Vector2(px + 52.0, bottom_y), Vector2(px - 52.0, bottom_y),
+				]),
+				PackedColorArray([
+					Color(0.24, 0.20, 0.18, 0.90), Color(0.16, 0.15, 0.15, 0.90),
+					Color(0.04, 0.08, 0.11, 0.96), Color(0.05, 0.09, 0.12, 0.96),
+				])
+			)
+			# Above-water shaded laterite stone pier (lit left face + shadowed right face)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(px - 36.0, py), Vector2(px + 4.0, py),
+				Vector2(px + 4.0, stream_y + 4.0), Vector2(px - 42.0, stream_y + 4.0),
+			]), Color(0.64, 0.37, 0.25, 1.0))
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(px + 4.0, py), Vector2(px + 36.0, py),
+				Vector2(px + 42.0, stream_y + 4.0), Vector2(px + 4.0, stream_y + 4.0),
+			]), Color(0.42, 0.23, 0.16, 1.0))
+			# Horizontal stone mortar joint bands + concrete pier bearing cap
+			var my := py + 28.0
+			while my < stream_y - 12.0:
+				draw_line(Vector2(px - 38.0, my), Vector2(px + 38.0, my), Color(0.28, 0.16, 0.12, 0.55), 1.6)
+				my += 22.0
+			draw_rect(Rect2(px - 44.0, py - 2.0, 88.0, 10.0), Color(0.74, 0.72, 0.67, 1.0))
+			draw_rect(Rect2(px - 44.0, stream_y - 10.0, 88.0, 12.0), Color(0.22, 0.36, 0.22, 0.78))
+			draw_rect(Rect2(px - 48.0, stream_y - 3.0, 96.0, 6.0), Color(0.82, 0.96, 0.98, 0.68))
+
+		# Rippling stream glints across water
+		for wx in range(int(water_l) + 90, int(water_r) - 90, 190):
+			var wob := cos(float(wx) * 0.022) * 3.5
+			draw_line(Vector2(float(wx), stream_y + 9.0 + wob), Vector2(float(wx) + 75.0, stream_y + 9.0 + wob), Color(0.82, 0.96, 1.0, 0.52), 2.0, true)
+
+		# 4. Structural Steel Plate-Girder & Cross-Bracing Truss Under-Deck (no flat brown strip!)
+		var deck_top := PackedVector2Array()
+		var deck_bot := PackedVector2Array()
+		var bx := BRIDGE_START_X - 20.0
+		while bx <= BRIDGE_END_X + 20.0:
+			var by := t.get_height_at(bx)
+			deck_top.append(Vector2(bx, by + 13.0))
+			deck_bot.append(Vector2(bx, by + 31.0))
+			bx += 80.0
+		if deck_top.size() >= 2:
+			for gi in range(deck_top.size() - 1):
+				var p0 := deck_top[gi]
+				var p1 := deck_top[gi + 1]
+				var b0 := deck_bot[gi]
+				var b1 := deck_bot[gi + 1]
+				draw_colored_polygon(PackedVector2Array([p0, p1, b1, b0]), Color(0.24, 0.27, 0.31, 0.95))
+				draw_line(p0, b1, Color(0.36, 0.41, 0.46, 0.85), 1.8)
+				draw_line(b0, p1, Color(0.36, 0.41, 0.46, 0.85), 1.8)
+				draw_line(p0, b0, Color(0.52, 0.57, 0.62, 0.95), 2.4)
+			draw_polyline(deck_top, Color(0.68, 0.72, 0.76, 1.0), 3.0, true)
+			draw_polyline(deck_bot, Color(0.16, 0.19, 0.22, 1.0), 3.0, true)
+
+		# 5. Laterite Entrance Pilasters + Tubular Steel Highway Crash Railings
+		var rail_top := PackedVector2Array()
+		var rail_mid := PackedVector2Array()
+		var post_x := BRIDGE_START_X + 40.0
+		while post_x <= BRIDGE_END_X - 40.0:
 			var py_p := t.get_height_at(post_x)
-			rail_pts.append(Vector2(post_x, py_p - 20.0))
-			draw_rect(Rect2(post_x - 6.0, py_p - 24.0, 12.0, 24.0), Color(0.68, 0.36, 0.24, 1.0))
-			draw_rect(Rect2(post_x - 8.0, py_p - 27.0, 16.0, 5.0), Color(0.86, 0.72, 0.54, 1.0))
-			post_x += 220.0
-		if rail_pts.size() >= 2:
-			draw_polyline(rail_pts, Color(0.78, 0.52, 0.36, 0.9), 4.0, true)
+			rail_top.append(Vector2(post_x, py_p - 23.0))
+			rail_mid.append(Vector2(post_x, py_p - 11.0))
+			var is_end := absf(post_x - BRIDGE_START_X) < 120.0 or absf(post_x - BRIDGE_END_X) < 120.0
+			if is_end:
+				draw_rect(Rect2(post_x - 8.0, py_p - 30.0, 16.0, 30.0), Color(0.60, 0.34, 0.22, 1.0))
+				draw_rect(Rect2(post_x - 10.0, py_p - 34.0, 20.0, 5.0), Color(0.84, 0.78, 0.66, 1.0))
+			else:
+				draw_rect(Rect2(post_x - 3.0, py_p - 25.0, 6.0, 25.0), Color(0.62, 0.66, 0.70, 1.0))
+			post_x += 180.0
+		if rail_top.size() >= 2:
+			draw_polyline(rail_top, Color(0.82, 0.85, 0.88, 0.95), 4.0, true)
+			draw_polyline(rail_mid, Color(0.62, 0.66, 0.70, 0.90), 3.0, true)
 
 		# Asphalt bridge deck seam-matched to adjacent road chunks
 		var bridge_pts := PackedVector2Array()
@@ -277,7 +363,6 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 			get_prop_chunk.call(ix).add_child(ib)
 
 	var fg_verge := Renderer.load_list([
-		"res://assets/indian_locations/goa/v3/foreground/fg_grass_flowers_1.png",
 		"res://assets/indian_locations/goa/v3/foreground/fg_grass_ferns_2.png",
 		"res://assets/indian_locations/goa/v3/foreground/fg_coastal_rocks_3.png",
 	])
@@ -312,7 +397,10 @@ static func _load_goa_textures() -> Dictionary:
 			"res://assets/indian_locations/goa/v3/props/tree_banyan_rain.png",
 			"res://assets/indian_locations/goa/v3/props/tree_cashew_gulmohar.png",
 		]),
-		"shrubs": Renderer.load_list(["res://assets/backgrounds/goa/props/bush_hibiscus_painterly.png"]),
+		"shrubs": Renderer.load_list([
+			"res://assets/indian_locations/goa/v3/foreground/fg_grass_ferns_2.png",
+			"res://assets/indian_locations/goa/v3/props/prop_coastal_cliff_rock.png",
+		]),
 		"coastal_props": Renderer.load_list([
 			"res://assets/indian_locations/goa/v3/props/prop_beach_shack.png",
 			"res://assets/indian_locations/goa/v3/props/prop_fishing_boat.png",

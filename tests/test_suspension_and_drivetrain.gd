@@ -119,7 +119,7 @@ func _test_suspension_tuning_and_impacts() -> void:
 		await process_frame
 
 func _test_drivetrain_forward_reverse_and_brake() -> void:
-	print("\n-> [2/2] Verifying FWD-primary forward drive, RWD-primary reverse drive, and unchanged braking...")
+	print("\n-> [2/2] Verifying RWD-primary rear tyre drive, RWD reverse drive, and unchanged braking...")
 	var veh: VehicleController = load("res://scenes/vehicle/BlueFlameTruck.tscn").instantiate() as VehicleController
 	root.add_child(veh)
 	await process_frame
@@ -148,11 +148,11 @@ func _test_drivetrain_forward_reverse_and_brake() -> void:
 	for _i in range(15):
 		await physics_frame
 	Input.action_release("accelerate")
-	var fwd_f_tau_est := veh.front_wheel.angular_velocity * f_inertia
 	var fwd_r_tau_est := veh.rear_wheel.angular_velocity * r_inertia
-	var fwd_ratio := fwd_f_tau_est / maxf(0.001, fwd_r_tau_est)
-	_assert(fwd_f_tau_est > fwd_r_tau_est and absf(fwd_ratio - (1.0 / 0.75)) < 0.08,
-		"Forward drive: front_wheel is primary (1.0x), rear_wheel is 0.75x assist (ratio=%.3f vs 1.333)" % fwd_ratio)
+	var fwd_f_tau_est := veh.front_wheel.angular_velocity * f_inertia
+	var fwd_ratio := fwd_r_tau_est / maxf(0.001, fwd_f_tau_est)
+	_assert(fwd_r_tau_est > fwd_f_tau_est and absf(fwd_ratio - (1.20 / 0.56)) < 0.16,
+		"Forward drive: rear_wheel is primary (1.20x), front_wheel is 0.56x assist (ratio=%.3f vs 2.143)" % fwd_ratio)
 
 	# Braking check (while moving forward, even with is_reverse_blocked = true): both wheels decelerate via brake_torque
 	veh.front_wheel.angular_velocity = 40.0

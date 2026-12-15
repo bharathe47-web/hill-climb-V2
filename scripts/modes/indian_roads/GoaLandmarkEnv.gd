@@ -14,15 +14,18 @@ const CLIFF_BACKDROP_PATH := "res://assets/backgrounds/goa/waterfalls/dudhsagar_
 const BOULDERS_TEX_PATH := "res://assets/backgrounds/kerala/props/fg_wet_boulders.png"
 const FERN_TEX_PATH := "res://assets/backgrounds/kerala/props/fg_fern_tuft.png"
 const PALM_TEX_PATH := "res://assets/backgrounds/kerala/props/tree_coconut_palm.png"
+const GShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 
 const CLIFF_FEATHER_SHADER := """
 shader_type canvas_item;
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
-	float edge_l = smoothstep(0.0, 0.06, UV.x);
-	float edge_r = smoothstep(1.0, 0.94, UV.x);
-	float edge_t = smoothstep(0.0, 0.05, UV.y);
-	float edge_b = smoothstep(1.0, 0.93, UV.y);
+	float ridge = 0.06 + 0.07 * sin(UV.x * 8.2) + 0.04 * cos(UV.x * 18.0);
+	float side_taper = pow(clamp((UV.x - 0.5) * 2.0, -1.0, 1.0), 2.0) * 0.28;
+	float edge_l = smoothstep(0.0, 0.32, UV.x);
+	float edge_r = smoothstep(1.0, 0.68, UV.x);
+	float edge_t = smoothstep(ridge + side_taper, ridge + side_taper + 0.22, UV.y);
+	float edge_b = smoothstep(1.0, 0.86, UV.y);
 	tex.a *= edge_l * edge_r * edge_t * edge_b;
 	COLOR = tex;
 }
@@ -99,6 +102,8 @@ func _build_dudhsagar_layers() -> void:
 				b.flip_h = bx > 0.0
 				b.position = Vector2(bx, 12.0)
 				b.z_index = 1
+				b.material = GShadowHelper.get_shared_prop_depth_material()
+				GShadowHelper.attach_shadow(self, Vector2(bx + 2.5, 22.0), 82.0, 14.0, 0.34, 0, false, false)
 				add_child(b)
 
 	if ResourceLoader.exists(FERN_TEX_PATH):
@@ -111,6 +116,7 @@ func _build_dudhsagar_layers() -> void:
 				f.flip_h = fx < 0.0
 				f.position = Vector2(fx, 10.0)
 				f.z_index = 1
+				f.material = GShadowHelper.get_shared_foliage_wind_material()
 				add_child(f)
 
 	# 4. Waterfall mist plume over emerald plunge pool (preserves DudhsagarMist node name!)

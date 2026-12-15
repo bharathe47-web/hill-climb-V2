@@ -130,12 +130,12 @@ static func _tn_pools_for_dist(tex: Dictionary, d_m: float) -> Dictionary:
 	var prop_pool: Array[Texture2D] = []
 	if d_m < 160.0:
 		bldg_pool = [tex["h_cottage"], tex["h_thatched"]]
-		tree_pool = [tex["t_coconut"], tex["t_banana"], tex["shrub_pink"]]
+		tree_pool = [tex["t_coconut"], tex["t_banana"]]
 		shop_pool = [tex["s_coconut"], tex["s_tea"]]
 		prop_pool = [tex["p_boats"]]
 	elif d_m < 420.0:
 		bldg_pool = [tex["h_thatched"], tex["h_temple"], tex["p_turbine"]]
-		tree_pool = [tex["t_palmyra"], tex["t_neem"], tex["shrub_pink"]]
+		tree_pool = [tex["t_palmyra"], tex["t_neem"], tex["t_banyan"]]
 		shop_pool = [tex["s_potti"], tex["s_tea"]]
 		prop_pool = [tex["p_cart"]]
 	elif d_m < 625.0:
@@ -155,7 +155,7 @@ static func _tn_pools_for_dist(tex: Dictionary, d_m: float) -> Dictionary:
 		prop_pool = [tex["p_cart"], tex["p_kolam"]]
 	else:
 		bldg_pool = [tex["h_modern"], tex["h_chettinad"]]
-		tree_pool = [tex["t_coconut"], tex["shrub_pink"], tex["t_neem"]]
+		tree_pool = [tex["t_coconut"], tex["t_palmyra"], tex["t_neem"]]
 		shop_pool = [tex["s_tea"], tex["s_flower"]]
 		prop_pool = [tex["p_signal"], tex["p_kolam"]]
 	return {"bldg": bldg_pool, "tree": tree_pool, "shop": shop_pool, "prop": prop_pool}

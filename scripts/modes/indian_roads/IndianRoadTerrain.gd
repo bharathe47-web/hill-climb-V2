@@ -320,7 +320,6 @@ func _spawn_roadside_props() -> void:
 	var tex_banyan = load("res://assets/indian_roads/tropical_roadside_banyan_tree.png") if ResourceLoader.exists("res://assets/indian_roads/tropical_roadside_banyan_tree.png") else load("res://assets/indian_roads/indian_roadside_banyan_tree.png")
 	var tex_coconut = load("res://assets/indian_roads/tropical_roadside_coconut_tree.png") if ResourceLoader.exists("res://assets/indian_roads/tropical_roadside_coconut_tree.png") else load("res://assets/indian_roads/indian_roadside_coconut_tree.png")
 	var tex_dhaba = load("res://assets/indian_roads/indian_roadside_dhaba_stall.png")
-	var tex_rickshaw = load("res://assets/indian_roads/indian_roadside_auto_rickshaw.png")
 	var tex_tea = load("res://assets/indian_roads/indian_roadside_tea_stall.png")
 	var tex_sign_nh44 = load("res://assets/indian_roads/indian_road_sign_nh44.png")
 	var tex_sign_speed = load("res://assets/indian_roads/indian_road_sign_speed_limit.png")
@@ -364,9 +363,9 @@ func _spawn_roadside_props() -> void:
 		"gujarat":
 			allowed_props = [1, 2, 4, 5, 6, 6, 7, 7]
 		"telangana":
-			allowed_props = [1, 2, 3, 3, 4, 4, 5, 7]
+			allowed_props = [1, 2, 4, 5, 7]
 		_: # tamil_nadu
-			allowed_props = [0, 0, 1, 1, 2, 3, 4] # All mark boards and milestones removed for clean view
+			allowed_props = [0, 0, 1, 1, 2, 4] # All mark boards and milestones removed for clean view
 
 	# Seeded deterministic prop placement along the highway
 	var rng := RandomNumberGenerator.new()
@@ -387,9 +386,6 @@ func _spawn_roadside_props() -> void:
 			2:
 				if tex_dhaba:
 					_add_roadside_sprite(tex_dhaba, 105.0, current_x, y, -1)
-			3:
-				if tex_rickshaw:
-					_add_roadside_sprite(tex_rickshaw, 58.0, current_x, y, -1)
 			4:
 				if tex_tea:
 					_add_roadside_sprite(tex_tea, 90.0, current_x, y, -1)

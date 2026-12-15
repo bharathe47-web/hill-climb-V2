@@ -42,30 +42,19 @@ static func create_normal_land_profile() -> Resource:
 	prof.set("decorations_enabled", true)
 
 	prof.set("props_textures", [
-		load("res://assets/environment/countryside/fences/wooden_fence_01.png"),
-		load("res://assets/environment/countryside/fences/wooden_fence_broken.png"),
-		load("res://assets/environment/countryside/props/fallen_log_01.png"),
-		load("res://assets/environment/countryside/props/tree_stump_mossy.png"),
-		load("res://assets/environment/countryside/props/stone_cluster_small.png"),
-		load("res://assets/environment/countryside/props/hay_bale_round.png"),
-		load("res://assets/environment/countryside/signs/wooden_signpost.png")
+		load("res://assets/environment/countryside/signs/wooden_signpost.png"),
+		load("res://assets/terrain/rocks/large_rock_boulder_01.png"),
+		load("res://assets/environment/countryside/props/stone_cluster_small.png")
 	])
 	prof.set("rocks_textures", [
-		load("res://assets/terrain/rocks/small_stones_pebbles.png"),
 		load("res://assets/terrain/rocks/large_rock_boulder_01.png"),
-		load("res://assets/terrain/rocks/rock_hill_slope_left.png"),
-		load("res://assets/terrain/rocks/rock_hill_slope_right.png")
+		load("res://assets/environment/countryside/props/stone_cluster_small.png")
 	])
 	prof.set("flora_textures", [
 		load("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 		load("res://assets/environment/countryside/bushes/bush_berry.png"),
-		load("res://assets/environment/countryside/bushes/bush_lavender.png"),
-		load("res://assets/environment/countryside/bushes/bush_round_green.png"),
 		load("res://assets/environment/countryside/plants/fern_wild.png"),
-		load("res://assets/environment/countryside/plants/grass_clump_dense.png"),
-		load("res://assets/environment/countryside/plants/flower_yellow.png"),
-		load("res://assets/environment/countryside/plants/flower_purple.png"),
-		load("res://assets/environment/countryside/plants/grass_tuft_01.png")
+		load("res://assets/environment/countryside/plants/grass_clump_dense.png")
 	])
 	return prof
 
@@ -93,14 +82,9 @@ static func create_heaven_profile() -> Resource:
 		load("res://assets/environments/heaven/vfx/clouds/white_puff_18.png")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environments/heaven/decorations/flowers/flower_01.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_02.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_03.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_04.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_06.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_07.png"),
-		load("res://assets/environments/heaven/decorations/flowers/flower_08.png")
+		load("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
+		load("res://assets/environment/countryside/plants/fern_wild.png"),
+		load("res://assets/environment/countryside/plants/grass_clump_dense.png")
 	])
 	return prof
 
@@ -118,18 +102,12 @@ static func create_hell_profile() -> Resource:
 	prof.set("decorations_enabled", true)
 
 	prof.set("props_textures", [
-		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png"),
-		load("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
+		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
 	])
 	prof.set("rocks_textures", [
-		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png"),
-		load("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
+		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environments/hell/decorations/skulls/skull_01.png"),
-		load("res://assets/environments/hell/decorations/skulls/skull_02.png"),
-		load("res://assets/environments/hell/decorations/skulls/skull_03.png"),
-		load("res://assets/environments/hell/decorations/skulls/skull_05.png"),
-		load("res://assets/environments/hell/decorations/skulls/skull_07.png")
+		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
 	])
 	return prof

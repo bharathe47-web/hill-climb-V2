@@ -23,8 +23,12 @@ const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/Indi
 const GoaObstacleDirectorScript = preload("res://scripts/modes/indian_roads/GoaObstacleDirector.gd")
 const IndianRoadObstacleDirectorScript = preload("res://scripts/modes/indian_roads/IndianRoadObstacleDirector.gd")
 const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
+const GroundContactShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 const CoinScene = preload("res://scenes/pickups/Coin.tscn")
 const FuelPickupScene = preload("res://scenes/pickups/FuelPickup.tscn")
+const NitroPickupScene = preload("res://scenes/pickups/NitroPickup.tscn")
+
+signal nitro_collected(amount: float)
 
 const GOA_BRIDGE_START_X := 74800.0
 const GOA_BRIDGE_END_X := 78200.0
@@ -45,6 +49,7 @@ var _height_cache_min_x: float = -1200.0
 var _height_cache_step: float = 20.0
 var _lip_flag_cache: PackedByteArray = PackedByteArray()
 var _terrain_potholes: Array[Dictionary] = []
+var _storm_gaps: Array[Dictionary] = []
 var _pothole_cluster_warnings: Array[Dictionary] = []
 var _reserved_pothole_spans: Array[Vector2] = []
 var _protected_spans_px: Array[Vector2] = []
@@ -65,6 +70,7 @@ func _clear_existing() -> void:
 	_height_cache = PackedFloat32Array()
 	_lip_flag_cache = PackedByteArray()
 	_terrain_potholes.clear()
+	_storm_gaps.clear()
 	_pothole_cluster_warnings.clear()
 	_reserved_pothole_spans.clear()
 	_protected_spans_px.clear()
@@ -75,8 +81,9 @@ func _clear_existing() -> void:
 		_debug_overlay.queue_free()
 		_debug_overlay = null
 	for k: String in [
-		"terrain_potholes", "terrain_pothole_warnings", "protected_spans_px",
+		"terrain_potholes", "storm_gaps", "terrain_pothole_warnings", "protected_spans_px",
 		"rhythm_sections", "rhythm_feature_spans", "calm_pads_px",
+		"tn_fuel_pickup_xs", "tn_nitro_pickup_xs", "_active_rhythm_meta_prefix",
 		"_tn_scenery_slots", "_goa_scenery_slots", "_kerala_scenery_slots",
 		"_rj_scenery_slots", "_gujarat_scenery_slots", "_tg_scenery_slots",
 	]:
@@ -188,6 +195,7 @@ func _plan_road_features() -> void:
 				wp_xs.append(wp.distance_m * 100.0)
 
 		var obs_seed: int = IndianRoadObstacleDirectorScript.consume_run_seed()
+		set_meta("obstacle_run_seed", obs_seed)
 		var has_profile := IndianRoadProfileDataScript.has_profile(state_id)
 		var feature_spans: Array[Vector2] = []
 		var obs_reserved: Array[Vector2] = []
@@ -809,18 +817,17 @@ func _draw_debug_height_overlay() -> void:
 		var py := get_height_at(px)
 		_debug_overlay.draw_line(Vector2(px - float(p["flat_half"]), py - 12.0), Vector2(px + float(p["flat_half"]), py - 12.0), Color(0.2, 1.0, 0.35, 0.85), 3.0)
 
-## PERF: number of road points per collision chunk (~4000px per chunk).
-const COLLISION_CHUNK_POINTS := 100
+## PERF: chunk length in px for RoadCollisionChunk_XXX (~500px / 25 pts keeps runtime swaps <20ms).
+const COLLISION_CHUNK_WIDTH_PX := 500.0
+const COLLISION_CHUNK_POINTS := 25
 
 func _build_collision() -> void:
 	if not is_instance_valid(collision_poly) or road_points.is_empty():
 		return
 
-	# PERF: The road used to be ONE CollisionPolygon2D with 3000-4500 vertices. Godot's convex
-	# decomposition of a polygon that size is super-linear (0.25s-0.9s stall at route start).
-	# We now split the exact same solid into ~4000px CollisionPolygon2D chunks on the same
-	# StaticBody2D. Neighbouring chunks share their boundary road vertex, so the top surface the
-	# wheels touch is identical, point for point, to the old single polygon.
+	# Split road collision into ~500px CollisionPolygon2D chunks on StaticBody2D.
+	# Neighbouring chunks share boundary vertices seamlessly, and small chunk size
+	# prevents Bayazit convex decomposition stalls during runtime storm mutations.
 	var static_body_node := collision_poly.get_parent()
 	for child in static_body_node.get_children():
 		if child != collision_poly and child is CollisionPolygon2D and String(child.name).begins_with("RoadCollisionChunk_"):
@@ -833,7 +840,7 @@ func _build_collision() -> void:
 	if n < 2:
 		return
 	var step_px := maxf(10.0, road_points[1].x - road_points[0].x)
-	var chunk_pts := maxi(50, int(roundf(4000.0 / step_px)))
+	var chunk_pts := maxi(20, int(roundf(COLLISION_CHUNK_WIDTH_PX / step_px)))
 	var i0 := 0
 	var chunk_idx := 0
 	while i0 < n - 1:
@@ -1329,13 +1336,127 @@ func _spawn_roadside_props() -> void:
 	if has_meta("indian_obstacle_layout"):
 		IndianRoadObstacleDirectorScript.spawn_obstacles(self, state_id, get_meta("indian_obstacle_layout"))
 
+func _is_seeded_pickup_x_clear(
+	cand_x: float,
+	state_id: String,
+	obs_xs: Array[float],
+	existing_pickups: Array[float],
+	min_sep_px: float = 280.0
+) -> bool:
+	if cand_x < 9200.0 or cand_x > total_length_px - 4500.0:
+		return false
+	if state_id == "tamil_nadu" and cand_x >= 2100.0 and cand_x <= 8900.0:
+		return false
+	for sp in _protected_spans_px:
+		if cand_x >= sp.x and cand_x <= sp.y:
+			return false
+	for lx in landmark_x_positions:
+		if absf(cand_x - lx) < 550.0:
+			return false
+	if active_route != null:
+		for wp in active_route.waypoints:
+			if absf(cand_x - wp.distance_m * 100.0) < 600.0:
+				return false
+	for ox in obs_xs:
+		if absf(cand_x - ox) < 360.0:
+			return false
+	for h_raw in _terrain_potholes:
+		var h: Dictionary = h_raw
+		if cand_x >= float(h.get("x_start", 0.0)) - 140.0 and cand_x <= float(h.get("x_end", 0.0)) + 140.0:
+			return false
+	var feature_spans_meta: Array = get_meta("rhythm_feature_spans", [])
+	for fsp in feature_spans_meta:
+		var fv: Vector2 = fsp
+		if cand_x >= fv.x - 100.0 and cand_x <= fv.y + 100.0:
+			return false
+	for px in existing_pickups:
+		if absf(cand_x - px) < min_sep_px:
+			return false
+	return true
+
+func _pick_seeded_slot_in_band(
+	band_m: Vector2,
+	state_id: String,
+	rng: RandomNumberGenerator,
+	obs_xs: Array[float],
+	existing_pickups: Array[float]
+) -> float:
+	var cands: Array[float] = []
+	var lo_px := band_m.x * 100.0
+	var hi_px := band_m.y * 100.0
+	var sx := lo_px
+	while sx <= hi_px:
+		if _is_seeded_pickup_x_clear(sx, state_id, obs_xs, existing_pickups, 280.0):
+			cands.append(sx)
+		sx += 200.0
+	# Widen ±14m around target band if landmark/protected span covered the primary band
+	if cands.is_empty():
+		var wx := maxf(9400.0, lo_px - 1400.0)
+		var whi := minf(total_length_px - 4500.0, hi_px + 1400.0)
+		while wx <= whi:
+			if _is_seeded_pickup_x_clear(wx, state_id, obs_xs, existing_pickups, 240.0):
+				cands.append(wx)
+			wx += 200.0
+	if cands.is_empty():
+		return -1.0
+	return cands[rng.randi() % cands.size()]
+
+func _spawn_tn_seeded_resources(
+	rng: RandomNumberGenerator,
+	obs_xs: Array[float],
+	spawned_pickup_xs: Array[float]
+) -> void:
+	var res_prof := IndianRoadProfileDataScript.get_resource_profile("tamil_nadu")
+	var fuel_bands: Array = res_prof.get("fuel_target_bands_m", [])
+	var nitro_bands: Array = res_prof.get("nitro_target_bands_m", [])
+	var fuel_amt := float(res_prof.get("fuel_can_amount", 35.0))
+	var nitro_amt := float(res_prof.get("nitro_refill_amount", 25.0))
+
+	var fuel_xs: Array[float] = []
+	for band_raw in fuel_bands:
+		var band: Vector2 = band_raw
+		var fx := _pick_seeded_slot_in_band(band, "tamil_nadu", rng, obs_xs, spawned_pickup_xs)
+		if fx > 0.0:
+			var fuel_inst: Area2D = FuelPickupScene.instantiate()
+			if "fuel_amount" in fuel_inst:
+				fuel_inst.fuel_amount = fuel_amt
+			fuel_inst.position = Vector2(fx, get_height_at(fx) - 24.0)
+			if fuel_inst.has_signal("collected"):
+				fuel_inst.collected.connect(func(amt): fuel_collected.emit(amt))
+			props_container.add_child(fuel_inst)
+			spawned_pickup_xs.append(fx)
+			fuel_xs.append(fx)
+
+	var nitro_xs: Array[float] = []
+	for nband_raw in nitro_bands:
+		var nband: Vector2 = nband_raw
+		var nx := _pick_seeded_slot_in_band(nband, "tamil_nadu", rng, obs_xs, spawned_pickup_xs)
+		if nx > 0.0:
+			var nitro_inst: Area2D = NitroPickupScene.instantiate()
+			if "nitro_amount" in nitro_inst:
+				nitro_inst.nitro_amount = nitro_amt
+			nitro_inst.position = Vector2(nx, get_height_at(nx) - 26.0)
+			if nitro_inst.has_signal("collected"):
+				nitro_inst.collected.connect(func(amt): nitro_collected.emit(amt))
+			props_container.add_child(nitro_inst)
+			spawned_pickup_xs.append(nx)
+			nitro_xs.append(nx)
+
+	set_meta("tn_fuel_pickup_xs", fuel_xs)
+	set_meta("tn_nitro_pickup_xs", nitro_xs)
+
 func _populate_pickups_and_coins(total_len: float, state_id: String, rng: RandomNumberGenerator) -> void:
 	var pickup_x := 1000.0
 	var next_fuel_x := 6500.0
+	var use_tn_seeded := (state_id == "tamil_nadu")
 	var obs_xs: Array[float] = []
+	var spawned_pickup_xs: Array[float] = []
 	if has_meta("indian_obstacle_layout"):
 		for obs in get_meta("indian_obstacle_layout"):
 			obs_xs.append(float(obs.get("x", -99999.0)))
+
+	if use_tn_seeded:
+		_spawn_tn_seeded_resources(rng, obs_xs, spawned_pickup_xs)
 
 	while pickup_x < total_len - 1200.0:
 		# Don't place inside ocean bridge span on Tamil Nadu
@@ -1363,14 +1484,25 @@ func _populate_pickups_and_coins(total_len: float, state_id: String, rng: Random
 			pickup_x += 450.0
 			continue
 
-		# Check if time to spawn fuel
-		if pickup_x >= next_fuel_x:
+		# Avoid overlapping seeded fuel/nitro pickups with coin clusters
+		var near_resource := false
+		for rx in spawned_pickup_xs:
+			if absf(pickup_x + 90.0 - rx) < 280.0:
+				near_resource = true
+				break
+		if near_resource:
+			pickup_x += 360.0
+			continue
+
+		# Other states retain their uniform cadence until rolled out; TN uses _spawn_tn_seeded_resources
+		if not use_tn_seeded and pickup_x >= next_fuel_x:
 			var fuel_inst: Area2D = FuelPickupScene.instantiate()
 			var fy := get_height_at(pickup_x) - 24.0
 			fuel_inst.position = Vector2(pickup_x, fy)
 			if fuel_inst.has_signal("collected"):
 				fuel_inst.collected.connect(func(amt): fuel_collected.emit(amt))
 			props_container.add_child(fuel_inst)
+			spawned_pickup_xs.append(pickup_x)
 			next_fuel_x = pickup_x + rng.randf_range(6500.0, 8500.0)
 			pickup_x += 450.0
 			continue
@@ -1393,8 +1525,392 @@ func _populate_pickups_and_coins(total_len: float, state_id: String, rng: Random
 			if coin_inst.has_signal("collected"):
 				coin_inst.collected.connect(func(val): coin_collected.emit(val))
 			props_container.add_child(coin_inst)
+			spawned_pickup_xs.append(cx)
 
 		pickup_x += rng.randf_range(1800.0, 2600.0)
+
+## Builds a real open road gap with a raised physical launch ramp (4–7 m approach rising smoothly at ~15–17 deg)
+## aligned cleanly to the road_points vertex grid.
+func build_storm_pothole_cfg(x_center: float, rng: RandomNumberGenerator, strike_index: int = 0) -> Dictionary:
+	var step := maxf(10.0, _height_cache_step)
+	var raw_w: float
+	if strike_index <= 0:
+		raw_w = rng.randf_range(310.0, 330.0)
+	elif strike_index == 1:
+		raw_w = rng.randf_range(325.0, 345.0)
+	else:
+		raw_w = rng.randf_range(335.0, 355.0)
+	var gap_w := clampf(roundf(raw_w / step) * step, 310.0, 360.0)
+	var x0 := _height_cache_min_x + roundf((x_center - gap_w * 0.5 - _height_cache_min_x) / step) * step
+	var x1 := x0 + gap_w
+
+	# Physical launch ramp geometry (C1 quadratic ease-in -> straight launch angle ending at gap lip x0)
+	var ramp_angles: Array[float] = [17.0, 17.5, 18.0]
+	var ramp_lens: Array[float] = [520.0, 540.0, 560.0]
+	var v_idx := strike_index % 3
+	var ramp_len := roundf(ramp_lens[v_idx] / step) * step
+	var ramp_ease := roundf(200.0 / step) * step
+	var ramp_angle := ramp_angles[v_idx]
+	var ramp_start_x := x0 - ramp_len
+
+	var state_id := active_route.state_id if active_route != null else "tamil_nadu"
+	var prof := IndianRoadProfileDataScript.get_state_profile(state_id)
+	var zones: Array = prof.get("zones", [])
+	var z_idx := IndianRoadProfileDataScript.get_zone_index(prof, x0 * 0.01)
+	var z_cfg: Dictionary = zones[z_idx] if (z_idx >= 0 and z_idx < zones.size()) else {}
+	var ramp_style := String(z_cfg.get("storm_ramp_style", "broken_road"))
+
+	var bolt_seed := absi(rng.randi())
+	if bolt_seed == 0:
+		bolt_seed = 2026 + strike_index * 97
+	return {
+		"kind": "storm_gap",
+		"gap": true,
+		"storm": true,
+		"patch_style": "storm_crater",
+		"ramp_style": ramp_style,
+		"strike_index": strike_index,
+		"variant": v_idx,
+		"bolt_seed": bolt_seed,
+		"branch_count": 1 + v_idx,
+		"ramp_start_x": ramp_start_x,
+		"ramp_length": ramp_len,
+		"ramp_ease_px": ramp_ease,
+		"ramp_angle_deg": ramp_angle,
+		"x_start": x0,
+		"x": snappedf((x0 + x1) * 0.5, 1.0),
+		"x_end": x1,
+		"gap_width": gap_w,
+	}
+
+## Computes world-true C1-continuous upward (-Y) ramp height from base (r0, y_r0, m_r0)
+## blending smoothly over ramp_ease_px into a steady world launch angle (17-18 deg above horizontal).
+static func _eval_physical_ramp_world_y(hole_cfg: Dictionary, x_px: float, orig_y_r0: float, m_r0: float) -> float:
+	var r0 := float(hole_cfg.get("ramp_start_x", 0.0))
+	var d := maxf(0.0, x_px - r0)
+	var ease := maxf(60.0, float(hole_cfg.get("ramp_ease_px", 200.0)))
+	var slope := -tan(deg_to_rad(float(hole_cfg.get("ramp_angle_deg", 17.0)))) # Negative Y is upward
+	# Cubic Hermite on [0..ease] matching (0, m_r0) at d=0 and steady straight slope s at d=ease
+	var y_ease_end := orig_y_r0 + (m_r0 + slope) * 0.5 * ease
+	if d <= ease:
+		var t := clampf(d / ease, 0.0, 1.0)
+		var t2 := t * t
+		var t3 := t2 * t
+		var h00 := 2.0 * t3 - 3.0 * t2 + 1.0
+		var h10 := t3 - 2.0 * t2 + t
+		var h01 := -2.0 * t3 + 3.0 * t2
+		var h11 := t3 - t2
+		return h00 * orig_y_r0 + h10 * (ease * m_r0) + h01 * y_ease_end + h11 * (ease * slope)
+	return y_ease_end + slope * (d - ease)
+
+## Precomputes off-tree split CollisionPolygon2D chunks (physical raised ramp + missing gap [x_start..x_end]),
+## prebuilds visual chunk ribbons/broken-edge walls/optional prop deck, and precomputes StormStrikeVFX
+## without altering live collision or terrain heights until commit_prepared_storm_pothole().
+func prepare_storm_pothole(hole_cfg: Dictionary) -> Dictionary:
+	if _height_cache.is_empty() or road_points.size() != _height_cache.size():
+		push_error("prepare_storm_pothole: height cache unavailable (%d vs %d)" % [_height_cache.size(), road_points.size()])
+		return {"ok": false}
+	var n := _height_cache.size()
+	var step := _height_cache_step
+	var x0 := float(hole_cfg.get("x_start", 0.0))
+	var x1 := float(hole_cfg.get("x_end", x0 + 340.0))
+	var ramp_x0 := float(hole_cfg.get("ramp_start_x", x0 - 520.0))
+	var xc := float(hole_cfg.get("x", (x0 + x1) * 0.5))
+	var min_loaded_x := _height_cache_min_x
+	var max_loaded_x := _height_cache_min_x + float(n - 1) * step
+	if is_nan(xc) or ramp_x0 < min_loaded_x or x1 > max_loaded_x or x1 <= x0 + step:
+		push_error("prepare_storm_pothole: strike x=%.1f [ramp %.1f..gap %.1f] outside loaded terrain range [%.1f..%.1f]" % [xc, ramp_x0, x1, min_loaded_x, max_loaded_x])
+		return {"ok": false}
+
+	var r_i0 := clampi(int(roundf((ramp_x0 - _height_cache_min_x) / step)), 1, n - 4)
+	var g_i0 := clampi(int(roundf((x0 - _height_cache_min_x) / step)), r_i0 + 4, n - 3)
+	var g_i1 := clampi(int(roundf((x1 - _height_cache_min_x) / step)), g_i0 + 2, n - 2)
+	var state_id := active_route.state_id if active_route != null else "tamil_nadu"
+
+	# Snapshot & temporarily patch [r_i0 - 1 .. g_i0 + 1] so off-tree collision/visuals match raised ramp geometry
+	var patch_lo := maxi(0, r_i0 - 1)
+	var patch_hi := mini(n - 1, g_i0 + 1)
+	var patch_len := patch_hi - patch_lo + 1
+	var orig_h := PackedFloat32Array()
+	var orig_pts := PackedVector2Array()
+	var orig_nrm := PackedVector2Array()
+	var patched_h := PackedFloat32Array()
+	var patched_pts := PackedVector2Array()
+	var patched_nrm := PackedVector2Array()
+	orig_h.resize(patch_len)
+	orig_pts.resize(patch_len)
+	orig_nrm.resize(patch_len)
+	patched_h.resize(patch_len)
+	patched_pts.resize(patch_len)
+	patched_nrm.resize(patch_len)
+
+	var orig_y_r0 := _height_cache[r_i0]
+	var orig_y_prev := _height_cache[maxi(0, r_i0 - 1)]
+	var m_r0 := clampf((orig_y_r0 - orig_y_prev) / step, -0.38, 0.38)
+
+	for k in range(patch_len):
+		var idx := patch_lo + k
+		orig_h[k] = _height_cache[idx]
+		orig_pts[k] = road_points[idx]
+		orig_nrm[k] = road_normals[idx] if idx < road_normals.size() else Vector2(0, 1)
+		var px := road_points[idx].x
+		var ny := orig_h[k]
+		if idx > r_i0 and idx <= g_i0:
+			ny = _eval_physical_ramp_world_y(hole_cfg, px, orig_y_r0, m_r0)
+		patched_h[k] = ny
+		patched_pts[k] = Vector2(px, ny)
+		_height_cache[idx] = ny
+		road_points[idx] = Vector2(px, ny)
+
+	for k in range(patch_len):
+		var idx := patch_lo + k
+		var p_prev := road_points[maxi(0, idx - 1)]
+		var p_next := road_points[mini(n - 1, idx + 1)]
+		var tang := (p_next - p_prev).normalized()
+		var nrm := Vector2(-tang.y, tang.x)
+		patched_nrm[k] = nrm
+		if idx < road_normals.size():
+			road_normals[idx] = nrm
+
+	var pre_chunks: Array[Dictionary] = []
+	if is_instance_valid(collision_poly):
+		var static_body_node := collision_poly.get_parent()
+		var bottom := base_y + bottom_depth + 500.0
+		var step_px := maxf(10.0, road_points[1].x - road_points[0].x)
+		var chunk_pts := maxi(20, int(roundf(COLLISION_CHUNK_WIDTH_PX / step_px)))
+		var c0 := r_i0 / chunk_pts
+		var c1 := g_i1 / chunk_pts
+		for c_idx in range(c0, c1 + 1):
+			var ci0 := c_idx * chunk_pts
+			if ci0 >= n - 1:
+				break
+			var ci1 := mini(ci0 + chunk_pts, n - 1)
+			var nodes_for_chunk: Array[Dictionary] = []
+
+			# Solid chunk fully before gap edge [ci0..ci1] or left split up to g_i0
+			if ci1 <= g_i0:
+				var poly_full := road_points.slice(ci0, ci1 + 1)
+				poly_full.append(Vector2(road_points[ci1].x, bottom))
+				poly_full.append(Vector2(road_points[ci0].x, bottom))
+				var node_f := CollisionPolygon2D.new()
+				node_f.name = "_PreparedChunk_%03d_F" % c_idx
+				node_f.disabled = true
+				node_f.polygon = poly_full
+				if is_instance_valid(static_body_node):
+					static_body_node.add_child(node_f)
+				nodes_for_chunk.append({"name": "RoadCollisionChunk_%03d" % c_idx, "node": node_f})
+			else:
+				var left_end := mini(ci1, g_i0)
+				if left_end - ci0 >= 1:
+					var poly_l := road_points.slice(ci0, left_end + 1)
+					poly_l.append(Vector2(road_points[left_end].x, bottom))
+					poly_l.append(Vector2(road_points[ci0].x, bottom))
+					var node_l := CollisionPolygon2D.new()
+					node_l.name = "_PreparedChunk_%03d_L" % c_idx
+					node_l.disabled = true
+					node_l.polygon = poly_l
+					if is_instance_valid(static_body_node):
+						static_body_node.add_child(node_l)
+					nodes_for_chunk.append({"name": "RoadCollisionChunk_%03d" % c_idx, "node": node_l})
+
+				var right_start := maxi(ci0, g_i1)
+				if ci1 - right_start >= 1:
+					var poly_r := road_points.slice(right_start, ci1 + 1)
+					poly_r.append(Vector2(road_points[ci1].x, bottom))
+					poly_r.append(Vector2(road_points[right_start].x, bottom))
+					var r_name := ("RoadCollisionChunk_%03d_R" % c_idx) if not nodes_for_chunk.is_empty() else ("RoadCollisionChunk_%03d" % c_idx)
+					var node_r := CollisionPolygon2D.new()
+					node_r.name = "_PreparedChunk_%03d_R" % c_idx
+					node_r.disabled = true
+					node_r.polygon = poly_r
+					if is_instance_valid(static_body_node):
+						static_body_node.add_child(node_r)
+					nodes_for_chunk.append({"name": r_name, "node": node_r})
+
+			pre_chunks.append({"c_idx": c_idx, "nodes": nodes_for_chunk})
+
+	var preview_gaps: Array = _storm_gaps.duplicate()
+	preview_gaps.append(hole_cfg)
+	var pre_visuals: Array[Dictionary] = []
+	var meta_prefix := String(get_meta("_active_rhythm_meta_prefix", ""))
+	if meta_prefix != "":
+		var renderer := load("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
+		if renderer != null:
+			pre_visuals = renderer.prepare_overlapping_chunks(self, state_id, meta_prefix, ramp_x0 - 140.0, x1 + 140.0, preview_gaps)
+
+	# Prebuild world lightning bolt + debris burst off-tree
+	var pre_vfx: Node2D = null
+	var vfx_script := load("res://scripts/modes/indian_roads/StormStrikeVFX.gd")
+	if vfx_script != null:
+		var vfx_inst = vfx_script.new()
+		if vfx_inst is Node2D and vfx_inst.has_method("prepare"):
+			var prof := IndianRoadProfileDataScript.get_state_profile(state_id)
+			var pal := IndianRoadProfileDataScript.eval_palette_at(prof, xc * 0.01)
+			var strike_y := get_height_at(x0)
+			vfx_inst.prepare(hole_cfg, strike_y, pal)
+			pre_vfx = vfx_inst as Node2D
+
+	# Restore original heights cleanly until strike commit fires
+	for k in range(patch_len):
+		var idx := patch_lo + k
+		_height_cache[idx] = orig_h[k]
+		road_points[idx] = orig_pts[k]
+		if idx < road_normals.size():
+			road_normals[idx] = orig_nrm[k]
+
+	return {
+		"ok": true,
+		"state_id": state_id,
+		"hole_cfg": hole_cfg,
+		"n": n,
+		"r_i0": r_i0,
+		"g_i0": g_i0,
+		"g_i1": g_i1,
+		"patch_lo": patch_lo,
+		"patched_h": patched_h,
+		"patched_pts": patched_pts,
+		"patched_nrm": patched_nrm,
+		"orig_h": orig_h,
+		"pre_chunks": pre_chunks,
+		"pre_visuals": pre_visuals,
+		"pre_vfx": pre_vfx,
+	}
+
+## Commits a precomputed storm road gap + physical terrain ramp atomically: updates _height_cache/road_points,
+## enables prebuilt CollisionPolygon2D chunks BEFORE disabling old chunks, swaps visual chunks, and re-seats props.
+func commit_prepared_storm_pothole(prepared: Dictionary) -> bool:
+	if not bool(prepared.get("ok", false)):
+		return false
+	var expected_n := int(prepared.get("n", -1))
+	if _height_cache.is_empty() or _height_cache.size() != expected_n or road_points.size() != expected_n:
+		cleanup_prepared_storm_pothole(prepared)
+		return false
+
+	var hole_cfg: Dictionary = prepared["hole_cfg"]
+	var patch_lo := int(prepared.get("patch_lo", 0))
+	var patched_h: PackedFloat32Array = prepared.get("patched_h", PackedFloat32Array())
+	var patched_pts: PackedVector2Array = prepared.get("patched_pts", PackedVector2Array())
+	var patched_nrm: PackedVector2Array = prepared.get("patched_nrm", PackedVector2Array())
+	var orig_h: PackedFloat32Array = prepared.get("orig_h", PackedFloat32Array())
+
+	for k in range(patched_h.size()):
+		var idx := patch_lo + k
+		_height_cache[idx] = patched_h[k]
+		road_points[idx] = patched_pts[k]
+		if idx < road_normals.size() and k < patched_nrm.size():
+			road_normals[idx] = patched_nrm[k]
+
+	# Re-seat any non-structural props/pickups inside the lifted ramp span so zero coins/bushes clip or float
+	var r0 := float(hole_cfg.get("ramp_start_x", 0.0))
+	var x0 := float(hole_cfg.get("x_start", 0.0))
+	if is_instance_valid(props_container) and orig_h.size() == patched_h.size():
+		for ch in props_container.get_children():
+			if ch is Node2D:
+				var cx := (ch as Node2D).position.x
+				if cx >= r0 - 10.0 and cx <= x0 + 10.0:
+					var f_off := clampf((cx - _height_cache_min_x) / _height_cache_step - float(patch_lo), 0.0, float(orig_h.size() - 1))
+					var oi := int(floorf(f_off))
+					var ot := f_off - float(oi)
+					var old_y := lerpf(orig_h[oi], orig_h[mini(oi + 1, orig_h.size() - 1)], ot)
+					var new_y := get_height_at(cx)
+					(ch as Node2D).position.y += (new_y - old_y)
+
+	_storm_gaps.append(hole_cfg)
+	set_meta("storm_gaps", _storm_gaps)
+	_terrain_potholes.append(hole_cfg)
+	set_meta("terrain_potholes", _terrain_potholes)
+
+	if is_instance_valid(collision_poly):
+		var static_body_node := collision_poly.get_parent()
+		var pre_chunks: Array = prepared.get("pre_chunks", [])
+		for entry_raw in pre_chunks:
+			var entry: Dictionary = entry_raw
+			var c_idx := int(entry["c_idx"])
+			var old_main := static_body_node.get_node_or_null("RoadCollisionChunk_%03d" % c_idx) as CollisionPolygon2D
+			var old_right := static_body_node.get_node_or_null("RoadCollisionChunk_%03d_R" % c_idx) as CollisionPolygon2D
+			if is_instance_valid(old_main):
+				old_main.name = "_ObsoleteChunk_%03d" % c_idx
+			if is_instance_valid(old_right):
+				old_right.name = "_ObsoleteChunk_%03d_R" % c_idx
+
+			var new_nodes: Array = entry.get("nodes", [])
+			for nd_raw in new_nodes:
+				var nd := nd_raw as Dictionary
+				var new_chunk := nd["node"] as CollisionPolygon2D
+				if is_instance_valid(new_chunk) and not new_chunk.polygon.is_empty():
+					new_chunk.name = String(nd["name"])
+					if new_chunk.get_parent() != static_body_node:
+						static_body_node.add_child(new_chunk)
+					new_chunk.disabled = false
+
+			for old_node in [old_main, old_right]:
+				if is_instance_valid(old_node):
+					old_node.disabled = true
+					old_node.queue_free()
+		prepared["pre_chunks"] = []
+
+	var pre_visuals: Array = prepared.get("pre_visuals", [])
+	if not pre_visuals.is_empty():
+		var renderer := load("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
+		if renderer != null:
+			var typed_vis: Array[Dictionary] = []
+			for pv in pre_visuals:
+				typed_vis.append(pv)
+			renderer.commit_prepared_visual_chunks(typed_vis)
+		prepared["pre_visuals"] = []
+	else:
+		var meta_prefix := String(get_meta("_active_rhythm_meta_prefix", ""))
+		var state_id := String(prepared.get("state_id", active_route.state_id if active_route != null else "tamil_nadu"))
+		if meta_prefix != "":
+			var renderer2 := load("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
+			if renderer2 != null:
+				renderer2.rebuild_overlapping_chunks(self, state_id, meta_prefix, r0 - 140.0, float(hole_cfg["x_end"]) + 140.0)
+
+	var pre_vfx = prepared.get("pre_vfx", null)
+	if is_instance_valid(pre_vfx):
+		var vfx_parent: Node = props_container if is_instance_valid(props_container) else self
+		vfx_parent.add_child(pre_vfx)
+		if pre_vfx.has_method("trigger"):
+			pre_vfx.trigger()
+		set_meta("_last_storm_strike_vfx", pre_vfx)
+	prepared["pre_vfx"] = null
+
+	if _debug_overlay_visible and is_instance_valid(_debug_overlay):
+		_debug_overlay.queue_redraw()
+	return true
+
+## Frees any uncommitted prebuilt collision, visual nodes, or VFX from a prepared storm gap.
+func cleanup_prepared_storm_pothole(prepared: Dictionary) -> void:
+	if prepared.is_empty():
+		return
+	for entry_raw in prepared.get("pre_chunks", []):
+		for nd_raw in (entry_raw as Dictionary).get("nodes", []):
+			var pn := (nd_raw as Dictionary).get("node") as CollisionPolygon2D
+			if is_instance_valid(pn):
+				if pn.get_parent() != null:
+					pn.queue_free()
+				else:
+					pn.free()
+	for vis_raw in prepared.get("pre_visuals", []):
+		var fr := (vis_raw as Dictionary).get("fresh") as Node
+		if is_instance_valid(fr):
+			fr.free()
+	var pv = prepared.get("pre_vfx", null)
+	if is_instance_valid(pv):
+		if pv is Node and (pv as Node).get_parent() != null:
+			(pv as Node).queue_free()
+		elif pv is Object:
+			(pv as Node).free()
+	prepared["pre_chunks"] = []
+	prepared["pre_visuals"] = []
+	prepared["pre_vfx"] = null
+
+## Immediate storm gap convenience wrapper (prepare + atomic commit).
+func apply_storm_pothole(hole_cfg: Dictionary) -> bool:
+	var prep := prepare_storm_pothole(hole_cfg)
+	if not bool(prep.get("ok", false)):
+		return false
+	return commit_prepared_storm_pothole(prep)
 
 func _load_tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
@@ -1432,13 +1948,27 @@ func _add_roadside_sprite(tex: Texture2D, target_height: float, pos_x: float, ro
 		return null
 	var spr := Sprite2D.new()
 	spr.texture = tex
+	var s := 1.0
 	var th := float(tex.get_height())
 	if th > 0.0:
-		var s := target_height / th
+		s = target_height / th
 		spr.scale = Vector2(s, s)
+	var vis_w := maxf(20.0, float(tex.get_width()) * s)
+	GroundContactShadowHelper.attach_shadow(
+		props_container,
+		Vector2(pos_x + 3.0, road_y + 2.0),
+		clampf(vis_w * 0.80, 22.0, 170.0),
+		clampf(vis_w * 0.16, 6.5, 20.0),
+		0.34 if target_height <= 125.0 else 0.28,
+		z_idx,
+		false,
+		false
+	)
 	spr.centered = true
 	spr.position = Vector2(pos_x, road_y - (target_height * 0.5))
 	spr.z_index = z_idx
+	if target_height <= 125.0:
+		spr.material = GroundContactShadowHelper.get_shared_prop_depth_material()
 	props_container.add_child(spr)
 	return spr
 

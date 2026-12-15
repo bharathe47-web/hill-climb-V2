@@ -1196,6 +1196,47 @@ const TELANGANA_PROFILE: Dictionary = {
 static func has_profile(state_id: String) -> bool:
 	return state_id in ["tamil_nadu", "goa", "kerala", "rajasthan", "gujarat", "telangana"]
 
+## Per-state fuel burn and pickup economy table (units: burn in fuel/sec while accelerating;
+## distances in meters along route). Tamil Nadu uses designed cluster placement for Fuel & Nitro.
+const STATE_RESOURCE_PROFILES: Dictionary = {
+	"tamil_nadu": {
+		"fuel_burn_per_sec": 1.10, # Tuned for <=25 km/h cruise pacing (~170-185s run -> ~190-205 fuel burned)
+		"fuel_can_amount": 35.0,
+		"nitro_max": 50.0,
+		"nitro_refill_amount": 25.0, # 50% of new 50-unit cap
+		# 7 seeded fuel cans: early warmup (135m), storm-approach pair (245m, 285m),
+		# post-storm relief (465m), rolling highland obstacle pair (660m, 765m), final reserve (955m).
+		"fuel_target_bands_m": [
+			Vector2(120.0, 155.0),
+			Vector2(232.0, 260.0),
+			Vector2(272.0, 300.0),
+			Vector2(450.0, 488.0),
+			Vector2(640.0, 682.0),
+			Vector2(745.0, 788.0),
+			Vector2(935.0, 985.0),
+		],
+		# 5 seeded nitro pickups before open speed stretches & right after zone transitions.
+		"nitro_target_bands_m": [
+			Vector2(96.0, 124.0),   # Open coastal run past Kanyakumari Glass Bridge
+			Vector2(208.0, 238.0),  # Fast Tirunelveli plains entry past Zone 2 transition
+			Vector2(428.0, 456.0),  # Post-Zone 3 Madurai Heritage straightaway
+			Vector2(640.0, 675.0),  # Post-Zone 4 Trichy plains stretch
+			Vector2(860.0, 905.0),  # Express run past Perambalur toward Chennai
+		],
+	},
+	"goa": {"fuel_burn_per_sec": 1.15, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
+	"kerala": {"fuel_burn_per_sec": 1.00, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
+	"rajasthan": {"fuel_burn_per_sec": 0.96, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
+	"gujarat": {"fuel_burn_per_sec": 1.05, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
+	"telangana": {"fuel_burn_per_sec": 1.00, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
+}
+
+static func get_resource_profile(state_id: String) -> Dictionary:
+	return STATE_RESOURCE_PROFILES.get(state_id, {"fuel_burn_per_sec": 1.30, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0})
+
+static func get_fuel_burn_rate(state_id: String) -> float:
+	return float(get_resource_profile(state_id).get("fuel_burn_per_sec", 0.0))
+
 static func get_state_profile(state_id: String) -> Dictionary:
 	match state_id:
 		"tamil_nadu":
