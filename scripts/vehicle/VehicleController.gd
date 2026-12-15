@@ -1043,10 +1043,10 @@ func _handle_input(delta: float) -> void:
 	if is_input_locked:
 		if is_landslide_sliding and not is_melting_in_lava:
 			_drive_landslide_slide(delta)
-		elif is_heaven_exit_falling and not is_grounded:
+		elif is_heaven_exit_falling:
 			var target_rot: float = 0.08
 			var rot_err: float = wrapf(target_rot - rotation, -PI, PI)
-			angular_velocity = lerpf(angular_velocity, clampf(rot_err * 5.0, -2.4, 2.4), clampf(delta * 6.5, 0.0, 1.0))
+			angular_velocity = lerpf(angular_velocity, clampf(rot_err * 6.5, -3.2, 3.2), clampf(delta * 9.0, 0.0, 1.0))
 		return
 
 	var accel_input: float = Input.get_axis("brake_reverse", "accelerate")
