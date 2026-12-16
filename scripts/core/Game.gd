@@ -221,9 +221,35 @@ func _setup_environment_host() -> void:
 		if is_instance_valid(hud) and hud.has_method("bind_progression_controller"):
 			hud.bind_progression_controller(prog_ctrl)
 
+	if use_procedural_terrain:
+		_setup_ambient_controllers()
+
 	if is_instance_valid(biome_environment_host) and biome_environment_host.has_signal("vehicle_teleported"):
 		if not biome_environment_host.is_connected("vehicle_teleported", notify_vehicle_teleported):
 			biome_environment_host.connect("vehicle_teleported", notify_vehicle_teleported)
+
+func _setup_ambient_controllers() -> void:
+	var prog_ctrl: Node = get_node_or_null("BiomeProgressionController")
+	if not is_instance_valid(prog_ctrl):
+		return
+	var gen: Node = terrain_slot.get_node_or_null("TerrainGenerator") if is_instance_valid(terrain_slot) else null
+	var specs := [
+		["LeafFallController", "res://scripts/environment/LeafFallController.gd"],
+		["HeavenFeatherController", "res://scripts/environment/HeavenFeatherController.gd"],
+		["HellEmberController", "res://scripts/environment/HellEmberController.gd"],
+	]
+	for entry in specs:
+		var ctrl_name: String = entry[0]
+		if is_instance_valid(get_node_or_null(ctrl_name)):
+			continue
+		var script_res: GDScript = load(entry[1])
+		if not script_res:
+			continue
+		var ctrl: Node2D = script_res.new()
+		ctrl.name = ctrl_name
+		add_child(ctrl)
+		if ctrl.has_method("bind"):
+			ctrl.bind(prog_ctrl, follow_camera, gen)
 
 ## Updates the 10m reverse-protection origin after mid-run teleports (e.g. Hell entry) without altering run distance start_x.
 func notify_vehicle_teleported(new_x: float) -> void:
