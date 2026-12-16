@@ -884,16 +884,7 @@ func _trigger_obstacle_spawn() -> void:
 	if obs.has_method("get_time_to_impact"):
 		impact_duration = maxf(0.3, obs.get_time_to_impact())
 
-	warning_requested.emit(landing_pos, impact_duration)
-
-	if is_instance_valid(warning_scene):
-		var w_inst := warning_scene.instantiate() as Node2D
-		if is_instance_valid(w_inst):
-			w_inst.global_position = landing_pos
-			if w_inst.has_method("start_warning"):
-				w_inst.start_warning(impact_duration)
-			add_child(w_inst)
-			play_sfx(SFX_WARNING, -4.0)
+	# Upcoming obstacle warning visual indicator & warning SFX removed per gameplay update.
 
 func _spawn_obstacle_at(target_x: float) -> Node2D:
 	if not enable_obstacle_spawning or current_state != RunState.PLAYING or obstacle_scenes.is_empty():
@@ -1091,10 +1082,6 @@ func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null
 	current_lives = maxi(0, current_lives - 1)
 	_update_heart_display()
 	lives_changed.emit(current_lives, max_lives)
-
-	# A life loss always wipes the shield timer and gem progress for the next attempt.
-	if is_instance_valid(shield):
-		shield.reset_run(true)
 
 	if current_lives <= 0:
 		_handle_lives_depleted()
@@ -1429,6 +1416,8 @@ func _on_shield_charge_ready_changed(ready: bool) -> void:
 	_sync_shield_ui()
 
 func _on_shield_state_changed(ready: bool, active: bool, remaining: float) -> void:
+	if is_instance_valid(collectible_spawner) and collectible_spawner.is_gems_suppressed() != active:
+		collectible_spawner.set_gems_suppressed(active)
 	survival_shield_state_changed.emit(ready, active, remaining)
 	if is_instance_valid(hud) and hud.has_method("set_survival_shield_state"):
 		hud.set_survival_shield_state(ready, active, remaining)
@@ -1444,6 +1433,8 @@ func _sync_shield_ui() -> void:
 		active = shield.is_active
 		remaining = shield.time_remaining
 		gems = shield.gems
+	if is_instance_valid(collectible_spawner) and collectible_spawner.is_gems_suppressed() != active:
+		collectible_spawner.set_gems_suppressed(active)
 		required = SurvivalShield.GEMS_REQUIRED
 	survival_gems_changed.emit(gems, required)
 	survival_shield_state_changed.emit(ready, active, remaining)

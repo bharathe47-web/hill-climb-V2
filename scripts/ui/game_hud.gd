@@ -141,6 +141,8 @@ var _target_nitro: float = 100.0
 var _pothole_pulse_active: bool = false
 var _pothole_pulse_timer: float = 0.0
 var _last_coins_count: int = 0
+var _keyboard_nitro_held: bool = false
+var _keyboard_shield_held: bool = false
 
 # Style boxes for dynamic fuel bar feedback
 var _fuel_style_healthy: StyleBoxFlat
@@ -175,6 +177,9 @@ func _ready() -> void:
 	# Visual press/release animation only; input stays in the button_down/button_up handlers above.
 	PedalPressAnimator.attach(gas_pedal, &"accelerate", -1.0)
 	PedalPressAnimator.attach(brake_pedal, &"brake_reverse", 1.0)
+	# Each pedal tracks its own fingers, so Gas and Brake work independently and together.
+	MultiTouchPedal.attach(gas_pedal)
+	MultiTouchPedal.attach(brake_pedal)
 	if nitro_button and not nitro_button.button_down.is_connected(_on_nitro_button_down):
 		nitro_button.button_down.connect(_on_nitro_button_down)
 		nitro_button.button_up.connect(_on_nitro_button_up)
@@ -185,23 +190,26 @@ func _ready() -> void:
 	call_deferred("_auto_discover_bindings")
 
 func _exit_tree() -> void:
+	_release_keyboard_nitro()
+	_keyboard_shield_held = false
 	unbind_game_manager()
 	unbind_vehicle()
 	unbind_survival_controller()
 	unbind_route_controller()
 
 func _auto_discover_bindings() -> void:
-	if not is_instance_valid(game_manager_ref):
+	if not is_instance_valid(game_manager_ref) and not is_instance_valid(_survival_controller_ref):
 		var tree_root := get_tree().root
 		if tree_root:
 			var gm = tree_root.find_child("GameManager", true, false)
-			if is_instance_valid(gm):
+			if is_instance_valid(gm) and not gm.is_queued_for_deletion():
 				bind_game_manager(gm)
-			var veh = tree_root.find_child("Vehicle", true, false)
-			if is_instance_valid(veh) and veh.has_method("refuel"):
-				bind_vehicle(veh)
+			if not is_instance_valid(_vehicle_ref):
+				var veh = tree_root.find_child("Vehicle", true, false)
+				if is_instance_valid(veh) and not veh.is_queued_for_deletion() and veh.has_method("refuel"):
+					bind_vehicle(veh)
 			var surv = tree_root.find_child("Survival", true, false)
-			if is_instance_valid(surv) and surv.has_signal("lives_changed"):
+			if is_instance_valid(surv) and not surv.is_queued_for_deletion() and surv.has_signal("lives_changed"):
 				bind_survival_controller(surv)
 
 func _init_fuel_styles() -> void:
@@ -283,6 +291,9 @@ func _process(delta: float) -> void:
 # =========================================================================
 
 func set_hud_mode(mode: HUDMode) -> void:
+	if mode != HUDMode.SURVIVAL:
+		_release_keyboard_nitro()
+		_keyboard_shield_held = false
 	current_mode = mode
 	_apply_mode_layout()
 
@@ -794,14 +805,19 @@ func _skin_stats_panel() -> void:
 	if is_instance_valid(stats_row):
 		stats_row.reparent(panel, false)
 		if stats_row is BoxContainer:
-			stats_row.alignment = BoxContainer.ALIGNMENT_CENTER
-			stats_row.add_theme_constant_override("separation", int(46.0 * s))
-		_skin_rect(stats_row, Vector2(40.0, 78.0) * s, Vector2(378.0, 38.0) * s)
-		for lbl in [survival_time_label, survival_dist_label]:
-			if is_instance_valid(lbl):
-				_skin_label(lbl, 20, SKIN_YELLOW, 9)
-				lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			stats_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+			stats_row.add_theme_constant_override("separation", int(12.0 * s))
+		_skin_rect(stats_row, Vector2(42.0, 78.0) * s, Vector2(374.0, 38.0) * s)
+		if is_instance_valid(survival_time_label):
+			_skin_label(survival_time_label, 15, SKIN_YELLOW, 7)
+			survival_time_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			survival_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			survival_time_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if is_instance_valid(survival_dist_label):
+			_skin_label(survival_dist_label, 15, SKIN_YELLOW, 7)
+			survival_dist_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			survival_dist_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			survival_dist_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 	if is_instance_valid(_survival_controller_ref):
 		if "current_lives" in _survival_controller_ref and "max_lives" in _survival_controller_ref:
@@ -1246,6 +1262,72 @@ func _on_brake_down() -> void:
 func _on_brake_up() -> void:
 	Input.action_release("brake_reverse")
 
+func _is_pc_platform() -> bool:
+	return not OS.has_feature("mobile") and not OS.has_feature("android") and not OS.has_feature("ios")
+
+func _can_use_pc_survival_shortcut() -> bool:
+	if not _is_pc_platform():
+		return false
+	if current_mode != HUDMode.SURVIVAL:
+		return false
+	if not is_visible_in_tree():
+		return false
+	if is_inside_tree() and get_tree().paused:
+		return false
+	if not is_instance_valid(_survival_controller_ref):
+		return false
+	if "current_state" in _survival_controller_ref and _survival_controller_ref.current_state != _survival_controller_ref.RunState.PLAYING:
+		return false
+	return true
+
+func _can_use_pc_survival_nitro_shortcut() -> bool:
+	return _can_use_pc_survival_shortcut()
+
+func _release_keyboard_nitro() -> void:
+	if not _keyboard_nitro_held:
+		return
+	_keyboard_nitro_held = false
+	_on_nitro_button_up()
+
+func _handle_pc_survival_nitro_key(key_event: InputEventKey) -> void:
+	if not key_event.pressed:
+		_release_keyboard_nitro()
+		return
+	if key_event.is_echo() or _keyboard_nitro_held:
+		return
+	if not _can_use_pc_survival_shortcut():
+		return
+	if is_instance_valid(_vehicle_ref) and bool(_vehicle_ref.get("is_nitro_active")):
+		return
+	_keyboard_nitro_held = true
+	_on_nitro_button_down()
+	if is_inside_tree() and get_viewport():
+		get_viewport().set_input_as_handled()
+
+func _handle_pc_survival_shield_key(key_event: InputEventKey) -> void:
+	if not key_event.pressed:
+		_keyboard_shield_held = false
+		return
+	if key_event.is_echo() or _keyboard_shield_held:
+		return
+	if not _can_use_pc_survival_shortcut():
+		return
+	_keyboard_shield_held = true
+	_on_survival_shield_pressed()
+	if is_inside_tree() and get_viewport():
+		get_viewport().set_input_as_handled()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if key_event.ctrl_pressed or key_event.alt_pressed or key_event.meta_pressed:
+		return
+	if key_event.keycode == KEY_N or key_event.physical_keycode == KEY_N:
+		_handle_pc_survival_nitro_key(key_event)
+	elif key_event.keycode == KEY_S or key_event.physical_keycode == KEY_S:
+		_handle_pc_survival_shield_key(key_event)
+
 func _on_nitro_button_down() -> void:
 	if current_mode == HUDMode.SURVIVAL and is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("handle_survival_nitro_button_down"):
 		if not _survival_controller_ref.handle_survival_nitro_button_down():
@@ -1371,6 +1453,7 @@ func unbind_vehicle() -> void:
 			_vehicle_ref.nitro_state_changed.disconnect(_on_nitro_state_changed)
 		if _vehicle_ref.has_signal("pothole_assist_hint") and _vehicle_ref.pothole_assist_hint.is_connected(_on_pothole_assist_hint):
 			_vehicle_ref.pothole_assist_hint.disconnect(_on_pothole_assist_hint)
+	_release_keyboard_nitro()
 	_vehicle_ref = null
 
 ## Binds to SurvivalController
@@ -1424,6 +1507,8 @@ func unbind_survival_controller() -> void:
 			_survival_controller_ref.survival_gems_changed.disconnect(set_survival_gems)
 		if _survival_controller_ref.has_signal("survival_shield_state_changed") and _survival_controller_ref.survival_shield_state_changed.is_connected(set_survival_shield_state):
 			_survival_controller_ref.survival_shield_state_changed.disconnect(set_survival_shield_state)
+	_release_keyboard_nitro()
+	_keyboard_shield_held = false
 	_survival_controller_ref = null
 
 ## Binds to Joel's RouteController (Indian Roads)
@@ -1589,6 +1674,9 @@ func _on_coins_updated(count: int) -> void:
 	_last_coins_count = count
 
 func _on_run_paused(is_paused: bool) -> void:
+	if is_paused:
+		_release_keyboard_nitro()
+		_keyboard_shield_held = false
 	if pause_banner:
 		pause_banner.visible = is_paused
 
@@ -1670,6 +1758,8 @@ func _on_survival_lives_changed(curr_l: int, max_l: int) -> void:
 	set_survival_lives(curr_l, max_l)
 
 func _on_survival_run_started() -> void:
+	_release_keyboard_nitro()
+	_keyboard_shield_held = false
 	_previous_survival_lives = 3
 	hide_message_banner()
 	hide_survival_nitro_offer()
@@ -1680,6 +1770,8 @@ func _on_survival_run_started() -> void:
 	set_survival_shield_state(false, false, 0.0)
 
 func _on_survival_run_finished(time_val: float, dist_val: float, reason: String) -> void:
+	_release_keyboard_nitro()
+	_keyboard_shield_held = false
 	set_survival_stats(time_val, dist_val)
 	show_toast("SURVIVAL ENDED", "%s (%.1fs)" % [reason, time_val], Color(0.95, 0.35, 0.35))
 

@@ -99,6 +99,9 @@ func _ready() -> void:
 	# Visual press/release animation only; input stays in the button_down/button_up handlers above.
 	PedalPressAnimator.attach(gas_pedal, &"accelerate", -1.0)
 	PedalPressAnimator.attach(brake_pedal, &"brake_reverse", 1.0)
+	# Each pedal tracks its own fingers, so Gas and Brake work independently and together.
+	MultiTouchPedal.attach(gas_pedal)
+	MultiTouchPedal.attach(brake_pedal)
 	if nitro_button and not nitro_button.button_down.is_connected(_on_nitro_button_down):
 		nitro_button.button_down.connect(_on_nitro_button_down)
 		nitro_button.button_up.connect(_on_nitro_button_up)

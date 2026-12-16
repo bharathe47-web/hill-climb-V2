@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://nitro_pickup_001"]
+[gd_scene load_steps=9 format=3 uid="uid://nitro_pickup_001"]
 
 [ext_resource type="Script" path="res://scripts/pickups/FuelPickup.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/effects/nitro/nitro_bottle.png" id="2_bottle"]
@@ -8,6 +8,17 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nitro"]
 size = Vector2(32, 36)
 
+[sub_resource type="Gradient" id="Gradient_nitro_aura"]
+colors = PackedColorArray(0.2, 0.85, 1, 0.35, 0.1, 0.7, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_nitro_aura"]
+gradient = SubResource("Gradient_nitro_aura")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
 [sub_resource type="Gradient" id="Gradient_nitro_vapor"]
 colors = PackedColorArray(0.15, 0.85, 1, 1, 0.05, 0.45, 0.85, 0)
 
@@ -16,16 +27,15 @@ collision_layer = 4
 collision_mask = 2
 script = ExtResource("1_script")
 is_nitro_pickup = true
-nitro_amount = 50.0
+nitro_amount = 25.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_nitro")
 
 [node name="Visual" type="Node2D" parent="."]
 
-[node name="GlowAura" type="Polygon2D" parent="Visual"]
-color = Color(0.1, 0.75, 1, 0.35)
-polygon = PackedVector2Array(-20, 20, 20, 20, 20, -14, 12, -22, -12, -22, -20, -14)
+[node name="GlowAura" type="Sprite2D" parent="Visual"]
+texture = SubResource("GradientTexture2D_nitro_aura")
 
 [node name="NitroSprite" type="Sprite2D" parent="Visual"]
 scale = Vector2(0.09, 0.09)
@@ -58,5 +68,5 @@ offset_right = 30.0
 offset_bottom = -2.0
 theme_override_fonts/font = ExtResource("4_font")
 theme_override_font_sizes/font_size = 14
-text = "+50 NITRO"
+text = "+25 NITRO"
 horizontal_alignment = 1

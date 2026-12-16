@@ -6,6 +6,8 @@ extends RefCounted
 ## with 42-55 m IndianRoadSignBoard warning signs and tight StaticBody2D shapes.
 
 const SignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
+const ShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
+const ConfigScript = preload("res://scripts/modes/indian_roads/ObstacleConfigRegistry.gd")
 
 enum ObstacleType {
 	SPEED_BREAKER_SMALL = 0,
@@ -99,11 +101,10 @@ static func _get_goa_region_weights(dist_m: float, tier: int) -> Array:
 	if dist_m < 310.0:
 		# North Goa coastal forts & Sinquerim
 		return [
-			[ObstacleType.SPEED_BREAKER_SMALL, 30],
-			[ObstacleType.SAND_DRIFT, 22],
-			[ObstacleType.SMALL_STONE, 22],
-			[ObstacleType.TRAFFIC_CONE, 14],
-			[ObstacleType.POTHOLE_SMALL, 12],
+			[ObstacleType.SPEED_BREAKER_SMALL, 36],
+			[ObstacleType.SAND_DRIFT, 30],
+			[ObstacleType.TRAFFIC_CONE, 18],
+			[ObstacleType.POTHOLE_SMALL, 16],
 		]
 	elif dist_m < 620.0:
 		# Central Goa urban Panaji & Old Goa heritage
@@ -117,22 +118,18 @@ static func _get_goa_region_weights(dist_m: float, tier: int) -> Array:
 	elif dist_m < 900.0:
 		# East Goa Western Ghats forest & Dudhsagar waterfall region
 		return [
-			[ObstacleType.FALLEN_BRANCH, 26],
-			[ObstacleType.MEDIUM_ROCK, 20],
-			[ObstacleType.ROCK_CLUSTER, 18],
-			[ObstacleType.POTHOLE_MEDIUM, 16],
-			[ObstacleType.GRAVEL_PATCH, 12],
-			[ObstacleType.SPEED_BREAKER_MEDIUM, 8],
+			[ObstacleType.FALLEN_BRANCH, 38],
+			[ObstacleType.POTHOLE_MEDIUM, 26],
+			[ObstacleType.GRAVEL_PATCH, 20],
+			[ObstacleType.SPEED_BREAKER_MEDIUM, 16],
 		]
 	else:
 		# South Goa Palolem Beach coastal stretch
 		return [
-			[ObstacleType.SAND_DRIFT, 26],
-			[ObstacleType.SPEED_BREAKER_MEDIUM, 22],
-			[ObstacleType.SMALL_STONE, 18],
-			[ObstacleType.GRAVEL_PATCH, 16],
-			[ObstacleType.MEDIUM_ROCK, 10],
-			[ObstacleType.ROADWORK_BARRICADE, 8],
+			[ObstacleType.SAND_DRIFT, 34],
+			[ObstacleType.SPEED_BREAKER_MEDIUM, 28],
+			[ObstacleType.GRAVEL_PATCH, 24],
+			[ObstacleType.ROADWORK_BARRICADE, 14],
 		]
 
 
@@ -143,31 +140,26 @@ static func _get_state_weights(state_id: String, tier: int, dist_m: float = 0.0)
 		"tamil_nadu":
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 32],
-					[ObstacleType.SMALL_STONE, 20],
-					[ObstacleType.POTHOLE_SMALL, 18],
-					[ObstacleType.GRAVEL_PATCH, 14],
-					[ObstacleType.TRAFFIC_CONE, 16],
+					[ObstacleType.SPEED_BREAKER_SMALL, 38],
+					[ObstacleType.POTHOLE_SMALL, 24],
+					[ObstacleType.GRAVEL_PATCH, 18],
+					[ObstacleType.TRAFFIC_CONE, 20],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 18],
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 18],
-					[ObstacleType.SMALL_STONE, 12],
-					[ObstacleType.MEDIUM_ROCK, 14],
-					[ObstacleType.POTHOLE_SMALL, 10],
-					[ObstacleType.POTHOLE_MEDIUM, 10],
-					[ObstacleType.FALLEN_BRANCH, 10],
-					[ObstacleType.ROADWORK_BARRICADE, 8],
+					[ObstacleType.SPEED_BREAKER_SMALL, 24],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 24],
+					[ObstacleType.POTHOLE_SMALL, 14],
+					[ObstacleType.POTHOLE_MEDIUM, 14],
+					[ObstacleType.FALLEN_BRANCH, 14],
+					[ObstacleType.ROADWORK_BARRICADE, 10],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 24],
-					[ObstacleType.ROCK_CLUSTER, 18],
-					[ObstacleType.MEDIUM_ROCK, 16],
-					[ObstacleType.POTHOLE_MEDIUM, 16],
-					[ObstacleType.FALLEN_BRANCH, 12],
-					[ObstacleType.ROADWORK_BARRICADE, 14],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 34],
+					[ObstacleType.POTHOLE_MEDIUM, 24],
+					[ObstacleType.FALLEN_BRANCH, 20],
+					[ObstacleType.ROADWORK_BARRICADE, 22],
 				]
 
 		"goa":
@@ -176,122 +168,105 @@ static func _get_state_weights(state_id: String, tier: int, dist_m: float = 0.0)
 		"kerala":
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 28],
-					[ObstacleType.POTHOLE_SMALL, 22],
-					[ObstacleType.FALLEN_BRANCH, 20],
-					[ObstacleType.SMALL_STONE, 16],
-					[ObstacleType.TRAFFIC_CONE, 14],
-				]
-			elif tier == 1:
-				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 14],
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 18],
-					[ObstacleType.POTHOLE_MEDIUM, 18],
-					[ObstacleType.FALLEN_BRANCH, 22],
-					[ObstacleType.MEDIUM_ROCK, 14],
-					[ObstacleType.GRAVEL_PATCH, 14],
-				]
-			else:
-				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 22],
-					[ObstacleType.POTHOLE_MEDIUM, 22],
-					[ObstacleType.FALLEN_BRANCH, 20],
-					[ObstacleType.ROCK_CLUSTER, 16],
-					[ObstacleType.ROADWORK_BARRICADE, 12],
-					[ObstacleType.MEDIUM_ROCK, 8],
-				]
-
-		"rajasthan":
-			# Arid desert & fort highways: sand drifts, gravel, desert stones, speed breakers, no tropical branches
-			if tier == 0:
-				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 26],
-					[ObstacleType.SAND_DRIFT, 26],
-					[ObstacleType.SMALL_STONE, 20],
-					[ObstacleType.GRAVEL_PATCH, 16],
-					[ObstacleType.TRAFFIC_CONE, 12],
-				]
-			elif tier == 1:
-				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 20],
-					[ObstacleType.SAND_DRIFT, 24],
-					[ObstacleType.MEDIUM_ROCK, 18],
-					[ObstacleType.GRAVEL_PATCH, 14],
-					[ObstacleType.POTHOLE_SMALL, 12],
-					[ObstacleType.ROADWORK_BARRICADE, 12],
-				]
-			else:
-				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 22],
-					[ObstacleType.SAND_DRIFT, 22],
-					[ObstacleType.ROCK_CLUSTER, 22],
-					[ObstacleType.POTHOLE_MEDIUM, 14],
-					[ObstacleType.MEDIUM_ROCK, 10],
-					[ObstacleType.ROADWORK_BARRICADE, 10],
-				]
-
-		"gujarat":
-			# Salt-flat / Saurashtra NH: speed breakers, sand/salt drifts, gravel, stones, roadwork
-			if tier == 0:
-				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 30],
-					[ObstacleType.SAND_DRIFT, 20],
-					[ObstacleType.SMALL_STONE, 18],
-					[ObstacleType.GRAVEL_PATCH, 16],
+					[ObstacleType.SPEED_BREAKER_SMALL, 34],
+					[ObstacleType.POTHOLE_SMALL, 26],
+					[ObstacleType.FALLEN_BRANCH, 24],
 					[ObstacleType.TRAFFIC_CONE, 16],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 16],
+					[ObstacleType.SPEED_BREAKER_SMALL, 18],
 					[ObstacleType.SPEED_BREAKER_MEDIUM, 22],
-					[ObstacleType.SAND_DRIFT, 18],
-					[ObstacleType.MEDIUM_ROCK, 14],
-					[ObstacleType.POTHOLE_SMALL, 14],
-					[ObstacleType.ROADWORK_BARRICADE, 16],
+					[ObstacleType.POTHOLE_MEDIUM, 22],
+					[ObstacleType.FALLEN_BRANCH, 24],
+					[ObstacleType.GRAVEL_PATCH, 14],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 26],
-					[ObstacleType.SAND_DRIFT, 18],
-					[ObstacleType.ROCK_CLUSTER, 18],
-					[ObstacleType.POTHOLE_MEDIUM, 18],
-					[ObstacleType.ROADWORK_BARRICADE, 20],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 28],
+					[ObstacleType.POTHOLE_MEDIUM, 28],
+					[ObstacleType.FALLEN_BRANCH, 26],
+					[ObstacleType.ROADWORK_BARRICADE, 18],
 				]
 
-		"telangana":
-			# Deccan plateau: granite boulders, rock clusters, speed breakers, NH44 roadwork
+		"rajasthan":
+			# Arid desert & fort highways: sand drifts, gravel, speed breakers, no stone obstacles
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 28],
-					[ObstacleType.SMALL_STONE, 24],
-					[ObstacleType.GRAVEL_PATCH, 18],
-					[ObstacleType.POTHOLE_SMALL, 16],
+					[ObstacleType.SPEED_BREAKER_SMALL, 32],
+					[ObstacleType.SAND_DRIFT, 32],
+					[ObstacleType.GRAVEL_PATCH, 22],
 					[ObstacleType.TRAFFIC_CONE, 14],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 14],
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 20],
-					[ObstacleType.MEDIUM_ROCK, 22],
-					[ObstacleType.ROCK_CLUSTER, 14],
-					[ObstacleType.POTHOLE_MEDIUM, 14],
-					[ObstacleType.ROADWORK_BARRICADE, 16],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 26],
+					[ObstacleType.SAND_DRIFT, 30],
+					[ObstacleType.GRAVEL_PATCH, 18],
+					[ObstacleType.POTHOLE_SMALL, 14],
+					[ObstacleType.ROADWORK_BARRICADE, 12],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 22],
-					[ObstacleType.ROCK_CLUSTER, 26],
-					[ObstacleType.MEDIUM_ROCK, 18],
-					[ObstacleType.POTHOLE_MEDIUM, 18],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 30],
+					[ObstacleType.SAND_DRIFT, 32],
+					[ObstacleType.POTHOLE_MEDIUM, 22],
 					[ObstacleType.ROADWORK_BARRICADE, 16],
+				]
+
+		"gujarat":
+			# Salt-flat / Saurashtra NH: speed breakers, sand/salt drifts, gravel, roadwork
+			if tier == 0:
+				return [
+					[ObstacleType.SPEED_BREAKER_SMALL, 36],
+					[ObstacleType.SAND_DRIFT, 26],
+					[ObstacleType.GRAVEL_PATCH, 20],
+					[ObstacleType.TRAFFIC_CONE, 18],
+				]
+			elif tier == 1:
+				return [
+					[ObstacleType.SPEED_BREAKER_SMALL, 20],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 26],
+					[ObstacleType.SAND_DRIFT, 22],
+					[ObstacleType.POTHOLE_SMALL, 14],
+					[ObstacleType.ROADWORK_BARRICADE, 18],
+				]
+			else:
+				return [
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 32],
+					[ObstacleType.SAND_DRIFT, 24],
+					[ObstacleType.POTHOLE_MEDIUM, 22],
+					[ObstacleType.ROADWORK_BARRICADE, 22],
+				]
+
+		"telangana":
+			# Deccan plateau: speed breakers, gravel, potholes, NH44 roadwork (no road stones)
+			if tier == 0:
+				return [
+					[ObstacleType.SPEED_BREAKER_SMALL, 36],
+					[ObstacleType.GRAVEL_PATCH, 24],
+					[ObstacleType.POTHOLE_SMALL, 22],
+					[ObstacleType.TRAFFIC_CONE, 18],
+				]
+			elif tier == 1:
+				return [
+					[ObstacleType.SPEED_BREAKER_SMALL, 24],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 30],
+					[ObstacleType.POTHOLE_MEDIUM, 22],
+					[ObstacleType.ROADWORK_BARRICADE, 24],
+				]
+			else:
+				return [
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 38],
+					[ObstacleType.POTHOLE_MEDIUM, 32],
+					[ObstacleType.ROADWORK_BARRICADE, 30],
 				]
 
 		_:
 			return [
-				[ObstacleType.SPEED_BREAKER_SMALL, 30],
-				[ObstacleType.SMALL_STONE, 25],
-				[ObstacleType.POTHOLE_SMALL, 25],
-				[ObstacleType.GRAVEL_PATCH, 20],
+				[ObstacleType.SPEED_BREAKER_SMALL, 40],
+				[ObstacleType.POTHOLE_SMALL, 32],
+				[ObstacleType.GRAVEL_PATCH, 28],
 			]
 
 
@@ -308,17 +283,9 @@ static func _pick_weighted(rng: RandomNumberGenerator, table: Array) -> int:
 	return int(table[0][0])
 
 
-static func _needs_warning(obs_type: int) -> bool:
-	return obs_type in [
-		ObstacleType.SPEED_BREAKER_SMALL,
-		ObstacleType.SPEED_BREAKER_MEDIUM,
-		ObstacleType.MEDIUM_ROCK,
-		ObstacleType.ROCK_CLUSTER,
-		ObstacleType.POTHOLE_MEDIUM,
-		ObstacleType.FALLEN_BRANCH,
-		ObstacleType.SAND_DRIFT,
-		ObstacleType.ROADWORK_BARRICADE,
-	]
+static func _needs_warning(_obs_type: int) -> bool:
+	# Upcoming obstacle warning signboards removed game-wide
+	return false
 
 
 static func _warning_kind_for(obs_type: int) -> int:
@@ -400,15 +367,25 @@ static func generate_layout(
 			continue
 
 		if true:
-			var table: Array = _get_state_weights(state_id, tier, cursor_x * 0.01)
+			var is_upgraded: bool = not ConfigScript.is_state_excluded(state_id)
+			var table: Array
+			if is_upgraded:
+				var diff_tier: int = ConfigScript.get_difficulty_for_progress(progress)
+				table = ConfigScript.get_map_weighted_pool(state_id, diff_tier, cursor_x * 0.01)
+				if table.is_empty():
+					table = _get_state_weights(state_id, tier, cursor_x * 0.01)
+			else:
+				table = _get_state_weights(state_id, tier, cursor_x * 0.01)
 			var obs_type: int = _pick_weighted(rng, table)
 			if not allow_decal_potholes and (obs_type == ObstacleType.POTHOLE_SMALL or obs_type == ObstacleType.POTHOLE_MEDIUM):
-				obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.MEDIUM_ROCK
+				obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.ROADWORK_BARRICADE
 			# Avoid repeating identical non-speed-breaker obstacle twice in a row
 			if obs_type == last_type and rng.randf() < 0.7:
 				obs_type = _pick_weighted(rng, table)
 				if not allow_decal_potholes and (obs_type == ObstacleType.POTHOLE_SMALL or obs_type == ObstacleType.POTHOLE_MEDIUM):
-					obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.MEDIUM_ROCK
+					obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.ROADWORK_BARRICADE
+			if obs_type in [ObstacleType.SMALL_STONE, ObstacleType.MEDIUM_ROCK, ObstacleType.ROCK_CLUSTER]:
+				obs_type = ObstacleType.SPEED_BREAKER_SMALL if tier == 0 else ObstacleType.ROADWORK_BARRICADE
 			if sb_count == 0 and progress >= 0.42:
 				obs_type = ObstacleType.SPEED_BREAKER_MEDIUM if tier >= 1 else ObstacleType.SPEED_BREAKER_SMALL
 			if obs_type == ObstacleType.SPEED_BREAKER_SMALL or obs_type == ObstacleType.SPEED_BREAKER_MEDIUM:
@@ -420,48 +397,12 @@ static func generate_layout(
 
 			var warn_x: float = cursor_x - rng.randf_range(4200.0, 5500.0)
 			var has_warn: bool = false
-			if state_id == "telangana":
-				# Telangana: enforce 45-60 m warning lead (4500-5500 px inside test bounds) with clear-placement validation
-				var candidate_leads: Array[float] = [
-					clampf(rng.randf_range(4500.0, 5500.0), 4500.0, 5500.0),
-					4500.0, 4800.0, 5150.0, 5480.0
-				]
-				var tg_hazards: Array[float] = [1000.0, 29500.0, 36000.0, 68200.0, 69500.0]
-				for cl in candidate_leads:
-					var cw_x: float = cursor_x - cl
-					if not _needs_warning(obs_type) or cw_x < 3200.0 or _in_bridge_span(cw_x, bridge_spans):
-						continue
-					if absf(cw_x - last_warning_x) < 2600.0:
-						continue
-					var clear_w := true
-					for lx in landmark_xs:
-						if absf(cw_x - float(lx)) < 750.0:
-							clear_w = false
-							break
-					if clear_w:
-						for wpx in waypoint_xs:
-							if absf(cw_x - float(wpx)) < 850.0:
-								clear_w = false
-								break
-					if clear_w:
-						for hx in tg_hazards:
-							if absf(cw_x - hx) < 550.0:
-								clear_w = false
-								break
-					if clear_w:
-						warn_x = cw_x
-						has_warn = true
-						last_warning_x = warn_x
-						break
-			elif _needs_warning(obs_type) and warn_x >= 3200.0 and not _in_bridge_span(warn_x, bridge_spans):
-				if absf(warn_x - last_warning_x) >= 2600.0:
-					has_warn = true
-					last_warning_x = warn_x
 
 			var entry := {
 				"x": snappedf(cursor_x, 1.0),
 				"type": obs_type,
 				"tier": tier,
+				"diff_tier": ConfigScript.get_difficulty_for_progress(progress) if is_upgraded else tier,
 				"scale": obs_scale,
 				"variant": variant,
 				"has_warning": has_warn,
@@ -536,7 +477,8 @@ static func spawn_obstacles(terrain: Node2D, state_id: String, layout: Array) ->
 				var is_med_p := (obs_type == ObstacleType.POTHOLE_MEDIUM)
 				parent_node.add_child(_build_pothole_decal(obs_x, ground_y, slope_ang, is_med_p))
 			ObstacleType.SMALL_STONE, ObstacleType.MEDIUM_ROCK, ObstacleType.ROCK_CLUSTER:
-				parent_node.add_child(_build_rock_obstacle(obs_x, ground_y, slope_ang, obs_type, obs_scale, state_id, variant))
+				# Small stone & rock obstacles removed per gameplay update
+				continue
 			ObstacleType.FALLEN_BRANCH:
 				parent_node.add_child(_build_fallen_branch(obs_x, ground_y, slope_ang, obs_scale))
 			ObstacleType.SAND_DRIFT, ObstacleType.GRAVEL_PATCH:
@@ -547,27 +489,6 @@ static func spawn_obstacles(terrain: Node2D, state_id: String, layout: Array) ->
 			ObstacleType.TRAFFIC_CONE:
 				parent_node.add_child(_build_traffic_cone(obs_x, ground_y, slope_ang, obs_scale))
 
-		if bool(item.get("has_warning", false)):
-			var warn_x: float = float(item.get("warning_x", obs_x - 4600.0))
-			var warn_parent: Node2D = _resolve_parent_container(terrain, state_id, warn_x)
-			var warn_y: float = terrain.get_terrain_y_at(warn_x) if has_terrain_y else (terrain.get_height_at(warn_x) if has_rj_height_y else ground_y)
-			var sign_node := SignBoardScript.new()
-			var txt: Dictionary = _warning_text_for(obs_type)
-			sign_node.configure(
-				SignBoardScript.SignType.WARNING,
-				txt["title"],
-				txt["sub"],
-				"",
-				"",
-				_warning_kind_for(obs_type),
-				false,
-				-90.0,
-				0.0
-			)
-			sign_node.position = Vector2(warn_x, warn_y + 4.0)
-			sign_node.z_index = -1
-			warn_parent.add_child(sign_node)
-
 
 static func _build_speed_breaker_marking(x: float, y: float, slope: float, is_medium: bool) -> Node2D:
 	var node := _SpeedBreakerVisual.new()
@@ -575,6 +496,8 @@ static func _build_speed_breaker_marking(x: float, y: float, slope: float, is_me
 	node.rotation = slope
 	node.is_medium = is_medium
 	node.z_index = 2
+	var sh_w := 112.0 if is_medium else 94.0
+	ShadowHelper.attach_shadow(node, Vector2(2.5, 4.5), sh_w, 10.5, 0.30, 0, true, true)
 	return node
 
 
@@ -605,7 +528,7 @@ static func _build_rock_obstacle(
 
 	var is_granite := state_id in ["telangana", "tamil_nadu"]
 	var is_sandstone := state_id in ["rajasthan", "gujarat"]
-	var base_color := Color(0.42, 0.41, 0.40) if is_granite else (Color(0.58, 0.44, 0.30) if is_sandstone else Color(0.36, 0.31, 0.28))
+	var base_color := Color(0.50, 0.49, 0.47) if is_granite else (Color(0.64, 0.50, 0.34) if is_sandstone else Color(0.47, 0.43, 0.40))
 
 	if obs_type == ObstacleType.SMALL_STONE:
 		var r: float = 10.0 * obs_scale
@@ -618,6 +541,7 @@ static func _build_rock_obstacle(
 
 		var vis := _RockVisual.new()
 		vis.rocks = [{"offset": Vector2(0.0, -r * 0.35), "rx": r * 1.15, "ry": r * 0.72, "color": base_color}]
+		ShadowHelper.attach_shadow(vis, Vector2(2.5, 2.5), r * 2.9, r * 0.90, 0.36, 0, true, true)
 		body.add_child(vis)
 
 	elif obs_type == ObstacleType.MEDIUM_ROCK:
@@ -634,6 +558,8 @@ static func _build_rock_obstacle(
 			{"offset": Vector2(0.0, -r_m * 0.35), "rx": r_m * 1.25, "ry": r_m * 0.78, "color": base_color},
 			{"offset": Vector2(-r_m * 0.9, -3.0), "rx": r_m * 0.52, "ry": r_m * 0.38, "color": base_color.darkened(0.12)},
 		]
+		ShadowHelper.attach_shadow(vis_m, Vector2(3.5, 2.5), r_m * 3.1, r_m * 0.92, 0.38, 0, true, true)
+		ShadowHelper.attach_shadow(vis_m, Vector2(-r_m * 0.9 + 2.0, 2.0), r_m * 1.45, r_m * 0.55, 0.32, 0, true, true)
 		body.add_child(vis_m)
 
 	else:
@@ -641,6 +567,7 @@ static func _build_rock_obstacle(
 		var offsets := [-24.0, 0.0, 26.0]
 		var radii := [9.0 * obs_scale, 13.5 * obs_scale, 10.5 * obs_scale]
 		var rock_list: Array = []
+		var vis_c := _RockVisual.new()
 		for i in range(3):
 			var ri: float = radii[i]
 			var xi: float = offsets[i] + float((variant + i) % 3 - 1) * 3.0
@@ -656,7 +583,7 @@ static func _build_rock_obstacle(
 				"ry": ri * 0.75,
 				"color": base_color.lightened(0.05 * float(i - 1)),
 			})
-		var vis_c := _RockVisual.new()
+			ShadowHelper.attach_shadow(vis_c, Vector2(xi + 2.2, 2.2), ri * 2.85, ri * 0.85, 0.35, 0, true, true)
 		vis_c.rocks = rock_list
 		body.add_child(vis_c)
 
@@ -682,6 +609,7 @@ static func _build_fallen_branch(x: float, y: float, slope: float, obs_scale: fl
 
 	var vis := _BranchVisual.new()
 	vis.branch_scale = obs_scale
+	ShadowHelper.attach_shadow(vis, Vector2(3.0, 2.5), 64.0 * obs_scale, 13.0 * obs_scale, 0.35, 0, true, true)
 	body.add_child(vis)
 	return body
 
@@ -696,21 +624,8 @@ static func _build_surface_patch(x: float, y: float, slope: float, is_sand: bool
 	vis.is_sand = is_sand
 	vis.patch_scale = obs_scale
 	vis.is_salt_sand = (state_id == "gujarat")
+	ShadowHelper.attach_shadow(vis, Vector2(4.0, 3.0), 114.0 * obs_scale, 11.5 * obs_scale, 0.24, 0, true, true)
 	root.add_child(vis)
-
-	# Small embedded bump pebbles for gravel patches so tires feel subtle texture
-	if not is_sand:
-		var bump := StaticBody2D.new()
-		bump.collision_layer = 1
-		bump.collision_mask = 0
-		for bx in [-18.0, 14.0]:
-			var col := CollisionShape2D.new()
-			var sh := CircleShape2D.new()
-			sh.radius = 6.5 * obs_scale
-			col.shape = sh
-			col.position = Vector2(bx * obs_scale, -2.5)
-			bump.add_child(col)
-		root.add_child(bump)
 
 	return root
 
@@ -733,6 +648,7 @@ static func _build_roadwork_barricade(x: float, y: float, slope: float, obs_scal
 
 	var vis := _BarricadeVisual.new()
 	vis.barricade_scale = obs_scale
+	ShadowHelper.attach_shadow(vis, Vector2(3.5, 2.5), 52.0 * obs_scale, 12.0 * obs_scale, 0.36, 0, true, true)
 	body.add_child(vis)
 	return body
 
@@ -754,6 +670,7 @@ static func _build_traffic_cone(x: float, y: float, slope: float, obs_scale: flo
 
 	var vis := _ConeVisual.new()
 	vis.cone_scale = obs_scale
+	ShadowHelper.attach_shadow(vis, Vector2(2.5, 1.5), 28.0 * obs_scale, 8.5 * obs_scale, 0.36, 0, true, true)
 	body.add_child(vis)
 	return body
 
@@ -764,18 +681,23 @@ class _SpeedBreakerVisual extends Node2D:
 	func _draw() -> void:
 		var half_w: float = 52.0 if is_medium else 44.0
 		var arch_h: float = 12.0 if is_medium else 8.0
-		var pts := PackedVector2Array()
+		var poly := PackedVector2Array()
+		var cols := PackedColorArray()
 		for i in range(13):
 			var t: float = float(i) / 12.0
 			var px: float = lerpf(-half_w, half_w, t)
 			var py: float = -arch_h * sin(t * PI)
-			pts.append(Vector2(px, py))
-		var poly := PackedVector2Array(pts)
+			poly.append(Vector2(px, py))
+			# Upper-left sun catches the left & crown; lower-right slope is shaded
+			var lit := clampf(1.0 - t * 0.85, 0.0, 1.0) * sin(t * PI * 0.85 + 0.22)
+			cols.append(Color(0.11, 0.11, 0.13).lerp(Color(0.28, 0.29, 0.32), lit))
 		poly.append(Vector2(half_w, 6.0))
+		cols.append(Color(0.08, 0.08, 0.10))
 		poly.append(Vector2(-half_w, 6.0))
-		draw_colored_polygon(poly, Color(0.16, 0.16, 0.18))
+		cols.append(Color(0.14, 0.14, 0.16))
+		draw_polygon(poly, cols)
 
-		# Yellow-and-black diagonal warning markings
+		# Yellow-and-amber directional warning stripes (lit upper-left crown -> shaded right toe)
 		var stripe_count: int = 5
 		for s in range(stripe_count):
 			if s % 2 == 0:
@@ -791,12 +713,20 @@ class _SpeedBreakerVisual extends Node2D:
 					Vector2(x1, y1 + 5.0),
 					Vector2(x0, y0 + 5.0),
 				])
-				draw_colored_polygon(strip, Color(0.98, 0.78, 0.08))
+				var sc0 := Color(1.0, 0.84, 0.16) if t0 < 0.5 else Color(0.92, 0.70, 0.06)
+				var sc1 := Color(0.96, 0.78, 0.10) if t1 < 0.65 else Color(0.76, 0.54, 0.04)
+				draw_polygon(strip, PackedColorArray([sc0, sc1, sc1.darkened(0.22), sc0.darkened(0.16)]))
 
-		# Reflective cat-eye studs along crown
+		# Subtle sunlit crown rim + base contact groove
+		draw_line(Vector2(-half_w + 6.0, -arch_h * 0.55), Vector2(0.0, -arch_h), Color(1.0, 0.96, 0.80, 0.25), 1.4, true)
+		draw_line(Vector2(-half_w, 5.5), Vector2(half_w, 5.5), Color(0.04, 0.04, 0.05, 0.55), 1.5, true)
+
+		# Reflective cat-eye studs along crown with dark sockets and specular glint
 		for cx in [-half_w * 0.55, 0.0, half_w * 0.55]:
 			var cy: float = -arch_h * sin(((cx + half_w) / (2.0 * half_w)) * PI)
-			draw_circle(Vector2(cx, cy + 1.5), 2.2, Color(1.0, 0.92, 0.55))
+			draw_circle(Vector2(cx + 0.5, cy + 2.0), 3.0, Color(0.06, 0.06, 0.08, 0.85))
+			draw_circle(Vector2(cx, cy + 1.5), 2.2, Color(0.98, 0.86, 0.38))
+			draw_circle(Vector2(cx - 0.6, cy + 0.9), 0.9, Color(1.0, 1.0, 0.95))
 
 
 class _PotholeVisual extends Node2D:
@@ -812,10 +742,18 @@ class _PotholeVisual extends Node2D:
 			var jitter: float = 1.0 + 0.12 * sin(float(i) * 2.3)
 			outer.append(Vector2(cos(a) * rx * jitter, sin(a) * ry * 0.5 + 3.0))
 			inner.append(Vector2(cos(a) * rx * 0.68, sin(a) * ry * 0.35 + 4.5))
-		draw_colored_polygon(outer, Color(0.24, 0.22, 0.20, 0.85))
-		draw_colored_polygon(inner, Color(0.11, 0.10, 0.09, 0.95))
-		# Cracked rim highlight
-		draw_polyline(outer, Color(0.45, 0.42, 0.38, 0.7), 1.5, true)
+		draw_colored_polygon(outer, Color(0.24, 0.22, 0.20, 0.88))
+		draw_colored_polygon(inner, Color(0.08, 0.08, 0.09, 0.96))
+		# Upper-left inner overhang shadow + sunlit lower-right cavity lip
+		var top_arc := PackedVector2Array()
+		var bot_arc := PackedVector2Array()
+		for i in range(9):
+			var a_top := PI + (float(i) / 8.0) * PI * 0.85
+			top_arc.append(Vector2(cos(a_top) * rx * 0.92, sin(a_top) * ry * 0.44 + 3.2))
+			var a_bot := (float(i) / 8.0) * PI * 0.85
+			bot_arc.append(Vector2(cos(a_bot) * rx * 0.94, sin(a_bot) * ry * 0.48 + 3.3))
+		draw_polyline(top_arc, Color(0.04, 0.04, 0.05, 0.85), 2.4, true)
+		draw_polyline(bot_arc, Color(0.56, 0.52, 0.46, 0.72), 1.6, true)
 
 
 class _RockVisual extends Node2D:
@@ -828,20 +766,43 @@ class _RockVisual extends Node2D:
 			var ry: float = float(rk["ry"])
 			var col: Color = rk["color"]
 			var pts := PackedVector2Array()
-			for i in range(9):
-				var a: float = (float(i) / 9.0) * TAU
-				var jag: float = 0.86 + 0.22 * absf(sin(float(i) * 1.9))
-				pts.append(off + Vector2(cos(a) * rx * jag, sin(a) * ry * jag))
-			draw_colored_polygon(pts, col)
-			# Top highlight facet
-			var hi := PackedVector2Array([
-				off + Vector2(-rx * 0.5, -ry * 0.2),
-				off + Vector2(0.0, -ry * 0.85),
-				off + Vector2(rx * 0.45, -ry * 0.25),
-				off + Vector2(0.0, 0.0),
+			var vcols := PackedColorArray()
+			var facets := 7
+			for i in range(facets):
+				var a: float = PI + (float(i) / float(facets - 1)) * PI
+				var jag: float = 0.88 + 0.18 * absf(sin(float(i) * 2.1 + rx * 0.1))
+				var pt := off + Vector2(cos(a) * rx * jag, sin(a) * ry * 1.25 * jag)
+				if i == 0:
+					pt = off + Vector2(-rx * 0.96, ry * 0.56)
+				elif i == facets - 1:
+					pt = off + Vector2(rx * 0.96, ry * 0.56)
+				pts.append(pt)
+				var light_dot := clampf((-cos(a) * 0.65 - sin(a) * 0.76) * 0.5 + 0.5, 0.0, 1.0)
+				vcols.append(col.darkened(0.24).lerp(col.lightened(0.26), light_dot))
+			pts.append(off + Vector2(rx * 0.55, ry * 0.66))
+			vcols.append(col.darkened(0.26))
+			pts.append(off + Vector2(-rx * 0.55, ry * 0.66))
+			vcols.append(col.darkened(0.22))
+			draw_polygon(pts, vcols)
+			# Angular shaded right fracture plane
+			var shade_plane := PackedVector2Array([
+				off + Vector2(rx * 0.04, -ry * 0.18),
+				off + Vector2(rx * 0.86, ry * 0.06),
+				off + Vector2(rx * 0.55, ry * 0.66),
+				off + Vector2(-rx * 0.18, ry * 0.62),
 			])
-			draw_colored_polygon(hi, col.lightened(0.20))
-			draw_polyline(pts, col.darkened(0.35), 1.4, true)
+			draw_colored_polygon(shade_plane, col.darkened(0.25))
+			# Crisp sunlit upper-left bevel facet + ridge highlight
+			var hi := PackedVector2Array([
+				off + Vector2(-rx * 0.78, -ry * 0.02),
+				off + Vector2(-rx * 0.24, -ry * 0.98),
+				off + Vector2(rx * 0.34, -ry * 0.52),
+				off + Vector2(-rx * 0.04, -ry * 0.16),
+			])
+			draw_colored_polygon(hi, col.lightened(0.32))
+			draw_line(off + Vector2(-rx * 0.62, -ry * 0.12), off + Vector2(-rx * 0.18, -ry * 0.86), col.lightened(0.45), 1.4, true)
+			draw_line(off + Vector2(-rx * 0.10, -ry * 0.18), off + Vector2(rx * 0.34, ry * 0.28), col.darkened(0.36), 1.1, true)
+			draw_line(off + Vector2(-rx * 0.65, ry * 0.60), off + Vector2(rx * 0.68, ry * 0.60), Color(0.05, 0.04, 0.03, 0.36), 1.4, true)
 
 
 class _BranchVisual extends Node2D:
@@ -849,18 +810,33 @@ class _BranchVisual extends Node2D:
 
 	func _draw() -> void:
 		var s: float = branch_scale
+		# Cylindrical log trunk with sunlit top ridge and shaded underside
 		var trunk := PackedVector2Array([
 			Vector2(-28.0 * s, 2.0),
 			Vector2(-24.0 * s, -7.0 * s),
 			Vector2(26.0 * s, -9.0 * s),
 			Vector2(30.0 * s, 1.0),
 		])
-		draw_colored_polygon(trunk, Color(0.35, 0.22, 0.12))
-		draw_line(Vector2(-20.0 * s, -4.0 * s), Vector2(22.0 * s, -5.0 * s), Color(0.48, 0.32, 0.18), 2.0)
-		# Small side twigs & leaves
-		draw_line(Vector2(6.0 * s, -6.0 * s), Vector2(18.0 * s, -17.0 * s), Color(0.32, 0.20, 0.10), 2.5)
-		draw_circle(Vector2(19.0 * s, -18.0 * s), 6.0 * s, Color(0.22, 0.48, 0.18))
-		draw_circle(Vector2(13.0 * s, -15.0 * s), 5.0 * s, Color(0.28, 0.56, 0.22))
+		draw_polygon(trunk, PackedColorArray([
+			Color(0.20, 0.12, 0.06),
+			Color(0.42, 0.28, 0.15),
+			Color(0.44, 0.29, 0.16),
+			Color(0.18, 0.10, 0.05),
+		]))
+		# Bark highlight ridge + shaded underside groove + dark right end-cut oval
+		draw_line(Vector2(-22.0 * s, -5.5 * s), Vector2(24.0 * s, -7.5 * s), Color(0.56, 0.40, 0.22), 2.0, true)
+		draw_line(Vector2(-18.0 * s, -2.0 * s), Vector2(18.0 * s, -3.0 * s), Color(0.24, 0.14, 0.07), 1.4, true)
+		draw_line(Vector2(-27.0 * s, 1.5), Vector2(29.0 * s, 1.0), Color(0.06, 0.04, 0.02, 0.50), 1.5, true)
+		draw_circle(Vector2(28.0 * s, -4.0 * s), 3.6 * s, Color(0.62, 0.47, 0.28))
+		draw_circle(Vector2(28.0 * s, -4.0 * s), 1.8 * s, Color(0.38, 0.25, 0.14))
+		# Small side twig with 3-tone shaded leaves (shaded bottom -> mid -> upper-left highlight)
+		draw_line(Vector2(6.0 * s, -6.0 * s), Vector2(18.0 * s, -17.0 * s), Color(0.28, 0.17, 0.08), 2.6, true)
+		draw_line(Vector2(5.5 * s, -6.5 * s), Vector2(17.5 * s, -17.5 * s), Color(0.46, 0.31, 0.17), 1.1, true)
+		draw_circle(Vector2(19.5 * s, -16.5 * s), 6.2 * s, Color(0.13, 0.32, 0.11))
+		draw_circle(Vector2(13.0 * s, -14.5 * s), 5.2 * s, Color(0.16, 0.36, 0.13))
+		draw_circle(Vector2(18.5 * s, -18.5 * s), 5.2 * s, Color(0.24, 0.52, 0.20))
+		draw_circle(Vector2(12.2 * s, -16.0 * s), 4.2 * s, Color(0.30, 0.58, 0.23))
+		draw_circle(Vector2(16.8 * s, -20.2 * s), 2.8 * s, Color(0.44, 0.72, 0.30, 0.90))
 
 
 class _SurfacePatchVisual extends Node2D:
@@ -870,20 +846,32 @@ class _SurfacePatchVisual extends Node2D:
 
 	func _draw() -> void:
 		var w: float = 54.0 * patch_scale
-		var col: Color = Color(0.86, 0.74, 0.48, 0.88) if is_sand else Color(0.46, 0.42, 0.36, 0.85)
+		var col: Color = Color(0.86, 0.74, 0.48, 0.92) if is_sand else Color(0.46, 0.42, 0.36, 0.90)
 		if is_salt_sand and is_sand:
-			col = Color(0.90, 0.88, 0.82, 0.90)
+			col = Color(0.90, 0.88, 0.82, 0.94)
 		var pts := PackedVector2Array([
 			Vector2(-w, 4.0),
-			Vector2(-w * 0.6, -4.0),
-			Vector2(0.0, -5.0),
+			Vector2(-w * 0.6, -4.5),
+			Vector2(-w * 0.08, -6.2),
 			Vector2(w * 0.65, -3.5),
 			Vector2(w, 4.0),
 		])
-		draw_colored_polygon(pts, col)
+		draw_polygon(pts, PackedColorArray([
+			col.darkened(0.08),
+			col.lightened(0.16),
+			col.lightened(0.20),
+			col.darkened(0.16),
+			col.darkened(0.26),
+		]))
+		# Leeward right shade & sunlit upper-left ridge rim
+		draw_line(Vector2(-w * 0.82, 1.5), Vector2(-w * 0.08, -5.6), col.lightened(0.28), 1.5, true)
+		draw_line(Vector2(-w, 4.0), Vector2(w, 4.0), Color(0.06, 0.05, 0.04, 0.35), 1.4, true)
+		# 2-tone textured pebbles / sand ripples instead of flat dots
 		for i in range(-3, 4):
 			var px: float = float(i) * 12.0 * patch_scale
-			draw_circle(Vector2(px, -1.0), 2.0, col.darkened(0.22))
+			var py: float = -1.2 - (0.6 if (i % 2 == 0) else 0.0)
+			draw_circle(Vector2(px + 0.6, py + 0.6), 2.1, col.darkened(0.32))
+			draw_circle(Vector2(px, py), 1.9, col.lightened(0.14) if is_sand else col.darkened(0.12))
 
 
 class _BarricadeVisual extends Node2D:
@@ -891,15 +879,29 @@ class _BarricadeVisual extends Node2D:
 
 	func _draw() -> void:
 		var s: float = barricade_scale
-		# Two A-frame legs
-		draw_line(Vector2(-18.0 * s, 2.0), Vector2(-10.0 * s, -22.0 * s), Color(0.22, 0.22, 0.24), 3.0)
-		draw_line(Vector2(18.0 * s, 2.0), Vector2(10.0 * s, -22.0 * s), Color(0.22, 0.22, 0.24), 3.0)
-		# Horizontal orange-white striped board
+		# Rear A-frame legs (darker for spatial depth behind crossbeams)
+		draw_line(Vector2(-15.5 * s, 1.5), Vector2(-9.0 * s, -21.0 * s), Color(0.14, 0.15, 0.17), 2.5, true)
+		draw_line(Vector2(15.5 * s, 1.5), Vector2(9.0 * s, -21.0 * s), Color(0.14, 0.15, 0.17), 2.5, true)
+		# Front A-frame legs with sunlit left bevel & dark under-board cast shadow
+		draw_line(Vector2(-18.5 * s, 2.0), Vector2(-10.5 * s, -22.0 * s), Color(0.24, 0.25, 0.28), 3.2, true)
+		draw_line(Vector2(-19.2 * s, 1.5), Vector2(-11.2 * s, -22.0 * s), Color(0.42, 0.44, 0.48, 0.75), 1.1, true)
+		draw_line(Vector2(18.5 * s, 2.0), Vector2(10.5 * s, -22.0 * s), Color(0.19, 0.20, 0.23), 3.2, true)
+		draw_rect(Rect2(-15.5 * s, -12.0 * s, 5.5 * s, 3.5 * s), Color(0.04, 0.04, 0.05, 0.45))
+		draw_rect(Rect2(10.5 * s, -12.0 * s, 5.5 * s, 3.5 * s), Color(0.04, 0.04, 0.05, 0.45))
+
+		# Horizontal orange-white striped board with top sun rim and bottom dark edge
 		var board := Rect2(-22.0 * s, -22.0 * s, 44.0 * s, 10.0 * s)
+		draw_rect(Rect2(board.position + Vector2(1.5, 2.0), board.size), Color(0.03, 0.03, 0.04, 0.28))
 		draw_rect(board, Color(0.95, 0.42, 0.08))
 		draw_rect(Rect2(-11.0 * s, -22.0 * s, 11.0 * s, 10.0 * s), Color(0.96, 0.96, 0.96))
-		draw_rect(Rect2(11.0 * s, -22.0 * s, 11.0 * s, 10.0 * s), Color(0.96, 0.96, 0.96))
-		draw_rect(board, Color(0.15, 0.15, 0.15), false, 1.4)
+		draw_rect(Rect2(11.0 * s, -22.0 * s, 11.0 * s, 10.0 * s), Color(0.86, 0.87, 0.89))
+		# Top sun sheen + bottom shade gradient strip
+		draw_rect(Rect2(-22.0 * s, -22.0 * s, 44.0 * s, 2.2 * s), Color(1.0, 0.98, 0.90, 0.34))
+		draw_rect(Rect2(-22.0 * s, -14.5 * s, 44.0 * s, 2.5 * s), Color(0.06, 0.05, 0.04, 0.25))
+		draw_rect(board, Color(0.14, 0.14, 0.16), false, 1.4)
+		# Small amber hazard lamp on crown with highlight glint
+		draw_circle(Vector2(0.0, -25.0 * s), 3.0 * s, Color(0.96, 0.56, 0.08))
+		draw_circle(Vector2(-0.8 * s, -25.8 * s), 1.2 * s, Color(1.0, 0.94, 0.72))
 
 
 class _ConeVisual extends Node2D:
@@ -907,19 +909,45 @@ class _ConeVisual extends Node2D:
 
 	func _draw() -> void:
 		var s: float = cone_scale
-		draw_rect(Rect2(-11.0 * s, -3.0 * s, 22.0 * s, 4.0 * s), Color(0.16, 0.16, 0.18))
+		# Beveled dark rubber base (lit top-left edge, deep right shade)
+		var base_rect := Rect2(-11.0 * s, -3.0 * s, 22.0 * s, 4.0 * s)
+		draw_rect(base_rect, Color(0.14, 0.14, 0.16))
+		draw_rect(Rect2(-11.0 * s, -3.0 * s, 12.0 * s, 1.5 * s), Color(0.28, 0.29, 0.32))
+		draw_rect(Rect2(2.0 * s, -3.0 * s, 9.0 * s, 4.0 * s), Color(0.08, 0.08, 0.10))
+
+		# Conical 3-tone cylindrical wrap (bright left highlight -> orange mid -> deep right shade)
 		var cone := PackedVector2Array([
 			Vector2(-8.0 * s, -3.0 * s),
 			Vector2(-2.5 * s, -23.0 * s),
 			Vector2(2.5 * s, -23.0 * s),
 			Vector2(8.0 * s, -3.0 * s),
 		])
-		draw_colored_polygon(cone, Color(0.96, 0.38, 0.06))
+		draw_polygon(cone, PackedColorArray([
+			Color(1.0, 0.50, 0.12),
+			Color(1.0, 0.56, 0.18),
+			Color(0.76, 0.26, 0.04),
+			Color(0.66, 0.21, 0.03),
+		]))
+		# Cylindrical sunlit sheen band just left of center axis
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-5.4 * s, -3.0 * s),
+			Vector2(-1.8 * s, -23.0 * s),
+			Vector2(-0.3 * s, -23.0 * s),
+			Vector2(-1.4 * s, -3.0 * s),
+		]), Color(1.0, 0.68, 0.30, 0.72))
+
+		# Reflective white sleeve shaded smoothly left-to-right across the cone curvature
 		var stripe := PackedVector2Array([
 			Vector2(-5.5 * s, -11.0 * s),
 			Vector2(-4.0 * s, -16.0 * s),
 			Vector2(4.0 * s, -16.0 * s),
 			Vector2(5.5 * s, -11.0 * s),
 		])
-		draw_colored_polygon(stripe, Color(0.98, 0.98, 0.98))
-		draw_polyline(cone, Color(0.2, 0.1, 0.05), 1.2, true)
+		draw_polygon(stripe, PackedColorArray([
+			Color(0.98, 0.99, 1.0),
+			Color(1.0, 1.0, 1.0),
+			Color(0.76, 0.80, 0.86),
+			Color(0.72, 0.76, 0.82),
+		]))
+		draw_line(Vector2(-2.0 * s, -23.0 * s), Vector2(2.0 * s, -23.0 * s), Color(0.12, 0.12, 0.14), 1.6)
+		draw_polyline(cone, Color(0.18, 0.09, 0.04, 0.9), 1.2, true)

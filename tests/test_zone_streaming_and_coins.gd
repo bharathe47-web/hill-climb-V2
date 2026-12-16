@@ -100,14 +100,37 @@ func _check_zone_crossing(st: String) -> void:
 	_place(mode, boundary_px + 500.0)
 	var cross_ms: float = await _max_process_ms(90)
 
-	# The new zone's visuals must still arrive (tween swaps the distant layer ~0.3s after)
+	# Tamil Nadu uses a distance-driven 16m crossfade (HUD badge at +8m, full promote at +16m).
 	var dist_tex: Texture2D = mgr.get_texture(cfg["dist"])
 	var swapped := false
-	for i in 240:
+	if st == "tamil_nadu":
+		var fade_seen := false
+		var badge_before_mid := false
+		for i in 180:
+			await process_frame
+			var pf := mode.parallax_bg.get_node_or_null("PlainsLayer/PlainsFadeSprite") as Sprite2D
+			if is_instance_valid(pf) and pf.visible and pf.texture == dist_tex and pf.modulate.a > 0.05 and pf.modulate.a < 0.9:
+				fade_seen = true
+				badge_before_mid = mode._tn_blend_badge_shown
+				break
+		_check(fade_seen, "tamil_nadu: expected smooth cross-fade sprite active mid-blend at +5m")
+		_check(not badge_before_mid, "tamil_nadu: zone badge must wait until ~50% through blend (~+8m)")
+		_place(mode, boundary_px + 900.0) # ~56% through 16m blend -> badge should trigger cleanly
 		await process_frame
-		if mode.parallax_plains_sprite.texture == dist_tex:
-			swapped = true
-			break
+		await process_frame
+		_check(mode._tn_blend_badge_shown, "tamil_nadu: zone badge must trigger partway through blend (~50%)")
+		_place(mode, boundary_px + 1800.0) # Complete 16m distance crossfade
+		for i in 20:
+			await process_frame
+			if mode.parallax_plains_sprite.texture == dist_tex:
+				swapped = true
+				break
+	else:
+		for i in 240:
+			await process_frame
+			if mode.parallax_plains_sprite.texture == dist_tex:
+				swapped = true
+				break
 	print("  %-11s zone '%s': old sync load cost=%.1fms | worst frame: normal=%.1fms crossing=%.1fms | visuals swapped=%s" % [
 		st, cfg["id"], sync_ms, base_ms, cross_ms, swapped])
 	_check(swapped, "%s: zone %s background never swapped in" % [st, cfg["id"]])
