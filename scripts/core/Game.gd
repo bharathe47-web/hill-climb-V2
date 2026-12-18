@@ -10,6 +10,12 @@ const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 ## Reverse torque multiplier in Endless Mode so reverse is controlled without affecting braking or forward drive.
 const ENDLESS_REVERSE_TORQUE_SCALE: float = 0.45
+## Exact three scenery variants excluded from Endless Mode visuals only (kept on disk for other modes).
+const ENDLESS_EXCLUDED_SCENERY_PATHS: Array[String] = [
+	"res://assets/environment/countryside/signs/wooden_signpost.png",
+	"res://assets/terrain/rocks/large_rock_boulder_01.png",
+	"res://assets/environment/countryside/bushes/bush_cozy_green.png",
+]
 
 signal return_to_main_menu_requested
 
@@ -41,6 +47,7 @@ func _ready() -> void:
 	_setup_camera()
 	setup_terrain()
 	_setup_environment_host()
+	_prune_marked_endless_scenery()
 	_setup_ui()
 	_setup_audio()
 	
@@ -136,6 +143,25 @@ func _setup_camera() -> void:
 			follow_camera.snap_to_target()
 		else:
 			follow_camera.global_position = vehicle.global_position + Vector2(180.0, -50.0)
+
+	# Rebuild / prune Endless parallax & test track instances cleanly without modifying shared .tscn files
+	_prune_marked_endless_scenery()
+
+func _prune_marked_endless_scenery() -> void:
+	for target_node in [get_node_or_null("ParallaxEnvironment"), biome_environment_host, terrain_slot]:
+		if is_instance_valid(target_node):
+			_prune_excluded_sprites_recursive(target_node)
+
+func _prune_excluded_sprites_recursive(root_node: Node) -> void:
+	for child in root_node.get_children():
+		if child is Sprite2D:
+			var sp := child as Sprite2D
+			if sp.texture != null and sp.texture.resource_path in ENDLESS_EXCLUDED_SCENERY_PATHS:
+				root_node.remove_child(sp)
+				sp.queue_free()
+				continue
+		if child.get_child_count() > 0:
+			_prune_excluded_sprites_recursive(child)
 
 func _setup_ui() -> void:
 	if is_instance_valid(hud):
@@ -403,6 +429,7 @@ func execute_restart_transaction() -> void:
 	# PHASE 5: REBUILD TERRAIN
 	if is_instance_valid(gen):
 		gen.reset_generator(spawn_position + Vector2(-1200.0, 38.0))
+	_prune_marked_endless_scenery()
 
 	# PHASE 6: RESET VEHICLE & CAMERA
 	_stopped_timer = 0.0

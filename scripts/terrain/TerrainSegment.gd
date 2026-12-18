@@ -517,20 +517,16 @@ const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/arch
 # Preloaded Destroyed City terrain textures
 const TEX_SURVIVAL_GROUND: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_ground_seamless.png")
 const TEX_SURVIVAL_SUBSOIL: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_subsoil_seamless.png")
-const TEX_SURVIVAL_ROAD_RIBBON: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_road_ribbon.png")
 
 # Preloaded countryside scenery textures
 const TEX_BUSHES: Array = [
-	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 	preload("res://assets/environment/countryside/bushes/bush_berry.png")
 ]
 const TEX_FLOWERS: Array = [
 	preload("res://assets/environment/countryside/plants/fern_wild.png"),
-	preload("res://assets/environment/countryside/plants/grass_clump_dense.png"),
-	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png")
+	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
 ]
 const TEX_HEAVEN_FLOWERS: Array = [
-	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 	preload("res://assets/environment/countryside/plants/fern_wild.png"),
 	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
 ]
@@ -539,7 +535,6 @@ const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/
 const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.png")
 var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.png")
 var FRAMES_HELL_TORCH: SpriteFrames = load("res://assets/environments/hell/architecture/torches/torch_burn.tres")
-const TEX_HEAVEN_BALUSTRADE: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_balustrade.png")
 const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
 const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
 const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.png")
@@ -551,18 +546,12 @@ const TEX_LANDSLIDE_ROCKS: Array = [
 	preload("res://assets/terrain/landslide/falling_rock_01.png"),
 	preload("res://assets/terrain/landslide/falling_rock_02.png")
 ]
-const TEX_ROCKS: Array = [
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
-	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
-]
 const TEX_HELL_ROCKS: Array = [
 	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
 ]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
 const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.png")
 const TEX_PROPS: Array = [
-	preload("res://assets/environment/countryside/signs/wooden_signpost.png"),
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
 	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
 ]
 
