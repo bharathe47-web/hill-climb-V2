@@ -51,8 +51,8 @@ func _test_garage_scene_hierarchy() -> void:
 	assert(env.get_node_or_null("TireStackRight") == null, "TireStackRight Sprite2D must be removed as requested")
 	assert(env.get_node_or_null("PipeLeft") != null, "PipeLeft Sprite2D must exist")
 	assert(env.get_node_or_null("PipeRight") != null, "PipeRight Sprite2D must exist")
-	assert(env.get_node_or_null("GearLarge") != null, "GearLarge Sprite2D must exist")
-	assert(env.get_node_or_null("GearSmall") != null, "GearSmall Sprite2D must exist")
+	assert(env.get_node_or_null("GearLarge") == null, "GearLarge Sprite2D must be removed as requested")
+	assert(env.get_node_or_null("GearSmall") == null, "GearSmall Sprite2D must be removed as requested")
 	assert(env.get_node_or_null("Machinery") == null, "Machinery Sprite2D must be removed from bottom-left corner")
 	
 	var floor_node = garage.get_node_or_null("Floor")

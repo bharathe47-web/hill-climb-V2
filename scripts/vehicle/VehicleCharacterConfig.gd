@@ -32,7 +32,65 @@ const LAYER_WINDOW := "window"
 const LAYER_FRONT := "front"
 
 const CAR_DRIVER_TEXTURE: Texture2D = preload("res://assets/vehicles/drivers/indian_driver_cabin.png")
+const CAR_DRIVER_TORSO_TEXTURE: Texture2D = preload("res://assets/vehicles/drivers/indian_driver_cabin_torso.png")
+const CAR_DRIVER_HEAD_TEXTURE: Texture2D = preload("res://assets/vehicles/drivers/indian_driver_cabin_head.png")
 const BIKE_RIDER_TEXTURE: Texture2D = preload("res://assets/vehicles/drivers/indian_rider_motorcycle.png")
+const BIKE_RIDER_TORSO_TEXTURE: Texture2D = preload("res://assets/vehicles/drivers/indian_rider_motorcycle_torso.png")
+const BIKE_RIDER_HEAD_TEXTURE: Texture2D = preload("res://assets/vehicles/drivers/indian_rider_motorcycle_head.png")
+
+## Native driver-texture pivot offsets relative to texture center (W*0.5, H*0.5).
+const CAR_NECK_PIVOT_OFFSET: Vector2 = Vector2(-114.0, -12.0)   # (96, 198) in 420x420
+const CAR_TORSO_PIVOT_OFFSET: Vector2 = Vector2(-114.0, 96.0)   # (96, 306) near hip/seat base
+const BIKE_NECK_PIVOT_OFFSET: Vector2 = Vector2(-23.0, -91.5)   # (98, 128) in 242x439
+const BIKE_TORSO_PIVOT_OFFSET: Vector2 = Vector2(-49.0, 40.5)   # (72, 260) near hip/seat base
+
+const CAR_MOTION_DEFAULTS: Dictionary = {
+	"accel_deadzone": 80.0,
+	"accel_head_sens": 0.0125,
+	"accel_torso_sens": 0.0014,
+	"air_ang_lag_sens": 1.85,
+	"ang_accel_lag_sens": 0.22,
+	"vert_bounce_sens": 0.0032,
+	"bump_accel_threshold": 240.0,
+	"bump_bounce_impulse": 62.0,
+	"bump_head_impulse": 95.0,
+	"landing_head_impulse": 215.0,
+	"landing_torso_impulse": 20.0,
+	"landing_bounce_impulse": 100.0,
+	"head_stiffness": 165.0,
+	"head_damping": 14.5,
+	"torso_stiffness": 140.0,
+	"torso_damping": 15.5,
+	"bounce_stiffness": 190.0,
+	"bounce_damping": 17.5,
+	"max_head_deg": 16.0,
+	"max_torso_deg": 1.4,
+	"max_bounce_px": 5.5,
+}
+
+const BIKE_MOTION_DEFAULTS: Dictionary = {
+	"accel_deadzone": 75.0,
+	"accel_head_sens": 0.0145,
+	"accel_torso_sens": 0.0020,
+	"air_ang_lag_sens": 2.25,
+	"ang_accel_lag_sens": 0.26,
+	"vert_bounce_sens": 0.0038,
+	"bump_accel_threshold": 220.0,
+	"bump_bounce_impulse": 72.0,
+	"bump_head_impulse": 115.0,
+	"landing_head_impulse": 245.0,
+	"landing_torso_impulse": 30.0,
+	"landing_bounce_impulse": 120.0,
+	"head_stiffness": 175.0,
+	"head_damping": 14.0,
+	"torso_stiffness": 135.0,
+	"torso_damping": 14.5,
+	"bounce_stiffness": 185.0,
+	"bounce_damping": 16.5,
+	"max_head_deg": 18.5,
+	"max_torso_deg": 2.4,
+	"max_bounce_px": 7.0,
+}
 
 const VEHICLES: Dictionary = {
 	"red_hatchback": {
@@ -180,3 +238,29 @@ static func get_config(vehicle_id: String) -> Dictionary:
 
 static func get_texture(config: Dictionary) -> Texture2D:
 	return BIKE_RIDER_TEXTURE if String(config.get("type", "car")) == "bike" else CAR_DRIVER_TEXTURE
+
+static func get_torso_texture(config: Dictionary) -> Texture2D:
+	return BIKE_RIDER_TORSO_TEXTURE if String(config.get("type", "car")) == "bike" else CAR_DRIVER_TORSO_TEXTURE
+
+static func get_head_texture(config: Dictionary) -> Texture2D:
+	return BIKE_RIDER_HEAD_TEXTURE if String(config.get("type", "car")) == "bike" else CAR_DRIVER_HEAD_TEXTURE
+
+static func get_neck_pivot_offset(config: Dictionary) -> Vector2:
+	return BIKE_NECK_PIVOT_OFFSET if String(config.get("type", "car")) == "bike" else CAR_NECK_PIVOT_OFFSET
+
+static func get_torso_pivot_offset(config: Dictionary) -> Vector2:
+	return BIKE_TORSO_PIVOT_OFFSET if String(config.get("type", "car")) == "bike" else CAR_TORSO_PIVOT_OFFSET
+
+static func get_motion_profile(_vehicle_id: String, config: Dictionary) -> Dictionary:
+	var is_bike := String(config.get("type", "car")) == "bike"
+	var prof: Dictionary = (BIKE_MOTION_DEFAULTS if is_bike else CAR_MOTION_DEFAULTS).duplicate()
+	if String(config.get("layer", LAYER_BEHIND)) == LAYER_WINDOW:
+		# Keep window-clipped drivers restrained so head motion remains well within the frame opening
+		prof["max_head_deg"] = minf(float(prof["max_head_deg"]), 13.0)
+		prof["max_bounce_px"] = minf(float(prof["max_bounce_px"]), 4.0)
+		prof["accel_head_sens"] = float(prof["accel_head_sens"]) * 0.85
+	var overrides: Variant = config.get("motion_overrides", {})
+	if overrides is Dictionary:
+		for k in overrides:
+			prof[k] = overrides[k]
+	return prof

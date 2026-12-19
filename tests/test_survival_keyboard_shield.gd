@@ -212,7 +212,7 @@ func _run() -> void:
 	check(not is_instance_valid(roads_hud) or roads_hud.current_mode == roads_hud.HUDMode.INDIAN_ROADS,
 		"Reach Your Destiny: pressing S stays isolated from Survival Shield")
 
-	main.load_garage_menu()
+	main.load_garage()
 	await _step_frames(5)
 	_send_key(KEY_S, true)
 	await _step_frames(2)

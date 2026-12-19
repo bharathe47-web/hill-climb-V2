@@ -10,11 +10,12 @@ const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 ## Reverse torque multiplier in Endless Mode so reverse is controlled without affecting braking or forward drive.
 const ENDLESS_REVERSE_TORQUE_SCALE: float = 0.45
-## Exact three scenery variants excluded from Endless Mode visuals only (kept on disk for other modes).
+## Exact scenery variants excluded from Endless Mode visuals only (kept on disk for other modes).
 const ENDLESS_EXCLUDED_SCENERY_PATHS: Array[String] = [
 	"res://assets/environment/countryside/signs/wooden_signpost.png",
 	"res://assets/terrain/rocks/large_rock_boulder_01.png",
 	"res://assets/environment/countryside/bushes/bush_cozy_green.png",
+	"res://assets/environment/parallax/layer_04_forest_illustrated.png",
 ]
 
 signal return_to_main_menu_requested
@@ -148,9 +149,87 @@ func _setup_camera() -> void:
 	_prune_marked_endless_scenery()
 
 func _prune_marked_endless_scenery() -> void:
-	for target_node in [get_node_or_null("ParallaxEnvironment"), biome_environment_host, terrain_slot]:
+	var targets: Array = [get_node_or_null("ParallaxEnvironment"), biome_environment_host, terrain_slot]
+	if is_instance_valid(biome_environment_host):
+		var normal_env = biome_environment_host.get("normal_environment")
+		if is_instance_valid(normal_env) and not (normal_env in targets):
+			targets.append(normal_env)
+	for target_node in targets:
 		if is_instance_valid(target_node):
 			_prune_excluded_sprites_recursive(target_node)
+			if target_node is ParallaxBackground:
+				_ground_endless_parallax_trees(target_node as ParallaxBackground)
+
+## Computes the max Y along the upper surface contour of a hill Polygon2D (excluding deep y=1600 base vertices).
+func _get_hill_valley_bottom_y(poly: Polygon2D, fallback_y: float) -> float:
+	if not is_instance_valid(poly) or poly.polygon.size() < 4:
+		return fallback_y
+	var max_surface_y := -INF
+	for i in range(1, poly.polygon.size() - 1):
+		var pt := poly.polygon[i]
+		if pt.y < 1000.0 and pt.y > max_surface_y:
+			max_surface_y = pt.y
+	return max_surface_y if max_surface_y > -INF else fallback_y
+
+## Returns the visual bottom Y of a Sprite2D accounting for centered flag, offset, and scale.
+func _get_sprite_visual_bottom_y(sp: Sprite2D) -> float:
+	var tex_h: float = float(sp.texture.get_height())
+	var local_bottom: float = (tex_h * 0.5 if sp.centered else tex_h) + sp.offset.y
+	return sp.position.y + local_bottom * absf(sp.scale.y)
+
+## Grounds Endless parallax tree layers onto their hill contours and adds subtle root contact shadows for near trees.
+func _ground_endless_parallax_trees(pe: ParallaxBackground) -> void:
+	var mid_valley_y := _get_hill_valley_bottom_y(pe.get_node_or_null("MidHillsLayer/HillsBody") as Polygon2D, 364.0)
+	var dist_forest := pe.get_node_or_null("DistantForestLayer")
+	if is_instance_valid(dist_forest):
+		var target_dist_bottom := mid_valley_y + 16.0
+		for child in dist_forest.get_children():
+			if child is Sprite2D and (child as Sprite2D).texture != null:
+				var sp := child as Sprite2D
+				var bottom_y := _get_sprite_visual_bottom_y(sp)
+				if bottom_y < target_dist_bottom:
+					sp.position.y += (target_dist_bottom - bottom_y)
+
+	var near_valley_y := _get_hill_valley_bottom_y(pe.get_node_or_null("NearHillsLayer/NearHillsBody") as Polygon2D, 405.0)
+	var mid_forest := pe.get_node_or_null("MidForestLayer")
+	if is_instance_valid(mid_forest):
+		var target_mid_bottom := near_valley_y + 17.0
+		for child in mid_forest.get_children():
+			if child is Sprite2D and (child as Sprite2D).texture != null:
+				var sp := child as Sprite2D
+				var bottom_y := _get_sprite_visual_bottom_y(sp)
+				if bottom_y < target_mid_bottom:
+					sp.position.y += (target_mid_bottom - bottom_y)
+
+	var near_scenery := pe.get_node_or_null("NearSceneryLayer")
+	if is_instance_valid(near_scenery):
+		var tree_sprites: Array[Sprite2D] = []
+		for child in near_scenery.get_children():
+			if child is Sprite2D and child.name.begins_with("ForegroundScenery") and (child as Sprite2D).texture != null:
+				tree_sprites.append(child as Sprite2D)
+		for sp in tree_sprites:
+			var shadow_name := sp.name + "ContactShadow"
+			if near_scenery.get_node_or_null(shadow_name) != null:
+				continue
+			var tex_w := float(sp.texture.get_width()) * absf(sp.scale.x)
+			var bottom_y := _get_sprite_visual_bottom_y(sp)
+			var root_x := sp.position.x + sp.offset.x * sp.scale.x
+			var shadow := _create_tree_contact_shadow(clampf(tex_w * 0.42, 42.0, 88.0), 10.0, Vector2(root_x, bottom_y - 5.0))
+			shadow.name = shadow_name
+			near_scenery.add_child(shadow)
+			near_scenery.move_child(shadow, sp.get_index())
+
+func _create_tree_contact_shadow(width: float, height: float, pos: Vector2) -> Polygon2D:
+	var poly := Polygon2D.new()
+	var pts := PackedVector2Array()
+	const SEGMENTS := 20
+	for i in range(SEGMENTS):
+		var angle := (float(i) / float(SEGMENTS)) * TAU
+		pts.append(Vector2(cos(angle) * width * 0.5, sin(angle) * height * 0.5))
+	poly.polygon = pts
+	poly.color = Color(0.08, 0.20, 0.06, 0.28)
+	poly.position = pos
+	return poly
 
 func _prune_excluded_sprites_recursive(root_node: Node) -> void:
 	for child in root_node.get_children():

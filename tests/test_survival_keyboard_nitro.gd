@@ -208,7 +208,7 @@ func _run() -> void:
 	await _step_frames(2)
 
 	# 4c) Garage
-	main.load_garage_menu()
+	main.load_garage()
 	await _step_frames(6)
 	_send_key_n(true)
 	await _step_frames(3)

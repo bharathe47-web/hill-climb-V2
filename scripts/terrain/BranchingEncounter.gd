@@ -431,8 +431,6 @@ const TEX_HELL_SKULL_PILE: Texture2D = preload("res://assets/environments/hell/f
 const TEX_HELL_MAGMA_VENT: Texture2D = null # Legacy dotted obstacle permanently removed
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null # Legacy dotted obstacle permanently removed
 const TEX_HELL_GLOW_MASK: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.png")
-const TEX_HELL_CINDER: Texture2D = preload("res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.png")
-const TEX_HELL_ASH: Texture2D = preload("res://assets/environments/hell/vfx/particles/volcanic_ash_cloud_02.png")
 const SCENE_COIN: PackedScene = preload("res://scenes/pickups/Coin.tscn")
 const SCENE_FUEL: PackedScene = preload("res://scenes/pickups/FuelPickup.tscn")
 const SCENE_NITRO: PackedScene = preload("res://scenes/pickups/NitroPickup.tscn")
@@ -595,9 +593,6 @@ func _spawn_skull_pile(parent: Node2D, x: float, y: float) -> void:
 	pile.position = Vector2(x, y - 24.0)
 	pile.z_index = -1
 	parent.add_child(pile)
-
-func _spawn_obsidian_spikes(_parent: Node2D, _x: float, _y: float) -> void:
-	pass # Permanently removed legacy dotted obstacle
 
 func _spawn_magma_vent(parent: Node2D, x: float, y: float) -> void:
 	# Dotted obstacle sprite permanently removed; maintain ambient cinder particle atmosphere
