@@ -64,48 +64,26 @@ func _run_tests() -> void:
 	passed_tests += 1
 
 	# -------------------------------------------------------------
-	# TEST 2: HUD Bottom Information Panel Structure & Touch Clearance
+	# TEST 2: Bottom Place-Information Panel Removed (Phase 1 Step 1)
 	# -------------------------------------------------------------
-	print("\n-> [2/4] Testing IndianRoadsHUD Bottom Info Panel Layout & Touch Safety...")
+	print("\n-> [2/4] Testing Bottom Place-Information Panel Removal & Safe No-Op Calls...")
 	var hud := IndianRoadsHUDScene.instantiate() as IndianRoadsHUD
 	root.add_child(hud)
 	await physics_frame
 
 	var bottom_container := hud.get_node_or_null("BottomContainer") as CenterContainer
 	assert(bottom_container != null, "BottomContainer missing from IndianRoadsHUD")
-	var landmark_info_panel := hud.get_node_or_null("BottomContainer/LandmarkInfoPanel") as PanelContainer
-	assert(landmark_info_panel != null, "LandmarkInfoPanel missing from BottomContainer")
+	assert(not bottom_container.visible, "BottomContainer must remain hidden after place-info bar removal")
+	var landmark_info_panel := hud.get_node_or_null("BottomContainer/LandmarkInfoPanel")
+	assert(landmark_info_panel == null, "LandmarkInfoPanel must be removed from BottomContainer (Step 1)")
 
-	# Verify panel starts hidden
-	assert(not landmark_info_panel.visible, "LandmarkInfoPanel should start hidden")
-
-	# Test show_landmark_info
+	# Verify show_landmark_info & dismiss_landmark_info safely no-op without showing anything
 	var sample_info := LandmarkCatalogueData.get_landmark_info("LOC-TN-01", "tamil_nadu")
 	hud.show_landmark_info(sample_info)
-	assert(landmark_info_panel.visible, "LandmarkInfoPanel should become visible on show_landmark_info")
-
-	var title_lbl: Label = hud.get_node_or_null("%InfoTitleLabel") as Label
-	var loc_lbl: Label = hud.get_node_or_null("%InfoLocationLabel") as Label
-	var desc_lbl: Label = hud.get_node_or_null("%InfoDescriptionLabel") as Label
-	var fact_lbl: Label = hud.get_node_or_null("%InfoWhyFamousLabel") as Label
-	var close_btn: Button = hud.get_node_or_null("%InfoCloseButton") as Button
-
-	assert(title_lbl != null and title_lbl.text == "THIRUVALLUVAR STATUE", "Title label content incorrect: %s" % (title_lbl.text if title_lbl else "null"))
-	assert(loc_lbl != null and loc_lbl.text.contains("Kanyakumari"), "Location label content incorrect")
-	assert(desc_lbl != null and desc_lbl.text.contains("133-foot"), "Description label content incorrect")
-	assert(fact_lbl != null and fact_lbl.text.contains("7,000 tons"), "Fact label content incorrect")
-	assert(close_btn != null, "Close button missing")
-
-	# Verify clearance: Panel width is ~580px centered in 1280px screen -> left: ~350px, right: ~930px
-	# Left touch controls (Brake / Nitro) occupy x: 20px to 170px -> margin > 180px
-	# Right touch control (Gas) occupies x: 1110px to 1260px -> margin > 180px
-	print("   Panel width: 580px, Screen: 1280px -> Left Margin: 350px (>170px touch limit), Right Margin: 350px (>170px touch limit)")
-	print("  ✓ Touch control safe zones strictly preserved with >180px horizontal clearance!")
-
-	# Test dismiss
+	assert(not bottom_container.visible, "BottomContainer stays hidden even if show_landmark_info is called")
 	hud.dismiss_landmark_info()
-	assert(not landmark_info_panel.visible, "LandmarkInfoPanel should be hidden after dismiss")
-	print("  ✓ Info panel show and dismissal lifecycle verified!")
+	assert(not bottom_container.visible, "BottomContainer stays hidden after dismiss")
+	print("  ✓ Bottom place-information bar cleanly removed & API safely no-ops!")
 
 	hud.queue_free()
 	total_tests += 1

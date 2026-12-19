@@ -313,19 +313,8 @@ static func _spawn_pothole_visual(parent: Node2D, x: float, y: float) -> void:
 	)
 	parent.add_child(vis)
 
-static func _spawn_warning_board(terrain: Node2D, get_chunk_cb: Callable, landmark_xs: Array[float], wx: float, label_txt: String, kind: IndianRoadSignBoardScript.WarningKind) -> void:
-	if wx < 400.0 or (wx >= BRIDGE_EXCLUSION_MIN_X and wx <= BRIDGE_EXCLUSION_MAX_X):
-		return
-	for lx in landmark_xs:
-		if absf(wx - lx) < 550.0:
-			return
-	var parent: Node2D = get_chunk_cb.call(wx)
-	if not is_instance_valid(parent):
-		return
-	var wb := IndianRoadSignBoardScript.new()
-	wb.configure(IndianRoadSignBoardScript.SignType.WARNING, label_txt, "", "", "", kind, false, -88.0, 0.0)
-	wb.position = Vector2(wx, terrain.call("get_height_at", wx))
-	parent.add_child(wb)
+static func _spawn_warning_board(_terrain: Node2D, _get_chunk_cb: Callable, _landmark_xs: Array[float], _wx: float, _label_txt: String, _kind: IndianRoadSignBoardScript.WarningKind) -> void:
+	return
 
 static func _add_prop(parent: Node2D, tex: Texture2D, target_h: float, x: float, y: float, z_idx: int) -> void:
 	var spr := Sprite2D.new()

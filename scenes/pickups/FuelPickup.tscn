@@ -14,7 +14,7 @@
 size = Vector2(32, 36)
 
 [sub_resource type="Gradient" id="Gradient_fuel_aura"]
-colors = PackedColorArray(0.2, 0.9, 0.35, 0.34, 0.1, 0.75, 0.3, 0)
+colors = PackedColorArray(1, 0.65, 0.15, 0.48, 0.95, 0.35, 0.08, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_fuel_aura"]
 gradient = SubResource("Gradient_fuel_aura")
@@ -64,6 +64,7 @@ shape = SubResource("RectangleShape2D_fuel")
 [node name="Visual" type="Node2D" parent="."]
 
 [node name="GlowAura" type="Sprite2D" parent="Visual"]
+scale = Vector2(1.25, 1.25)
 texture = SubResource("GradientTexture2D_fuel_aura")
 
 [node name="FuelAnimatedSprite" type="AnimatedSprite2D" parent="Visual"]

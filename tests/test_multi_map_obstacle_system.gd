@@ -85,7 +85,7 @@ func _run_tests() -> void:
 		_assert(hazards.size() >= 6, "%s generated >= 6 hazards (got %d)" % [st, hazards.size()])
 
 		var obs_hud: Control = hud.get("obstacle_hud") as Control
-		_assert(obs_hud != null and obs_hud.visible and bool(obs_hud.get("_enabled")), st + " enables ObstacleWarningHUD")
+		_assert(obs_hud != null and not obs_hud.visible and not bool(obs_hud.get("_enabled")), st + " keeps ObstacleWarningHUD globally disabled (Step 5/17)")
 
 		# Verify progressive difficulty tiers across hazards (earliest < latest)
 		var first_diff := int((hazards[0].get("spec", {}) as Dictionary).get("difficulty", 0))
@@ -100,15 +100,15 @@ func _run_tests() -> void:
 			var spec: Dictionary = h.get("spec", {})
 			var key_str: String = str(spec.get("key", hid))
 			_assert(not (key_str in ["auto_rickshaw", "cattle_crossing", "camel_crossing"]), "%s never spawns removed auto-rickshaw/animal obstacle (%s)" % [st, key_str])
+			if st == "gujarat":
+				_assert(not (hid in [ObstacleConfigScript.HazardId.WATER_TANKER, ObstacleConfigScript.HazardId.HEAVY_TRUCK, ObstacleConfigScript.HazardId.DUST_STORM_GUST]), "gujarat excludes removed van/truck/mud-storm obstacles (%s)" % key_str)
 			var allowed_maps: Array = spec.get("maps", [])
 			_assert(allowed_maps.is_empty() or (st in allowed_maps), "%s hazard %s belongs to state map config" % [st, key_str])
 		_assert(seen_upgraded, st + " includes state-specific dynamic/upgraded hazards (HazardId >= 12)")
 
-		# Verify HUD card placement does not overlap TopBar (0..85px) or ToastPanel (center x)
+		# Verify WarningCard stays hidden at all times
 		var card: Control = obs_hud.get("_card") as Control
-		_assert(card != null, st + " creates WarningCard control")
-		if card != null:
-			_assert(card.offset_top >= 88.0, "%s WarningCard sits below TopBar (top=%.1f >= 88)" % [st, card.offset_top])
+		_assert(card != null and not card.visible, st + " keeps WarningCard hidden")
 
 		# Run behavioral simulation on key representative maps (kerala, rajasthan, gujarat)
 		if st in ["kerala", "rajasthan", "gujarat"]:

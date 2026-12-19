@@ -30,7 +30,7 @@ const STATE_ROUTE_GEOMETRY := {
 	"tamil_nadu": [
 		{"pos": Vector2(0.42, 0.94), "dist_m": 0.0, "label": "1. Kanyakumari"},
 		{"pos": Vector2(0.40, 0.88), "dist_m": 100.0, "label": "2. Nagercoil"},
-		{"pos": Vector2(0.43, 0.81), "dist_m": 200.0, "label": "3. Tirunelveli CP"},
+		{"pos": Vector2(0.43, 0.81), "dist_m": 200.0, "label": "3. Nellaiappar Temple"},
 		{"pos": Vector2(0.45, 0.74), "dist_m": 300.0, "label": "4. Kovilpatti"},
 		{"pos": Vector2(0.46, 0.67), "dist_m": 400.0, "label": "5. Virudhunagar"},
 		{"pos": Vector2(0.48, 0.59), "dist_m": 500.0, "label": "6. Madurai CP"},

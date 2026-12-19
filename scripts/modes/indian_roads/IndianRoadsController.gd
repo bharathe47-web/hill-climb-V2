@@ -201,7 +201,7 @@ func _setup_vehicle() -> void:
 		if "reverse_torque_scale" in veh:
 			veh.reverse_torque_scale = INDIAN_ROADS_REVERSE_TORQUE_SCALE
 		if veh.has_method("configure_indian_roads_hill_climb_tuning"):
-			veh.configure_indian_roads_hill_climb_tuning(true, 24.8)
+			veh.configure_indian_roads_hill_climb_tuning(true, 36.0)
 		# Road height at start is 382.0. Vehicle wheel bottom is at +40px.
 		# Spawning at y=335.0 places tires 7px above tarmac for a smooth drop without ground clipping.
 		veh.global_position = Vector2(0.0, 335.0)
@@ -312,8 +312,8 @@ func _on_coin_collected(val: int) -> void:
 		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
 
 func _on_fuel_collected(amt: float) -> void:
-	if is_instance_valid(active_vehicle):
-		active_vehicle.refuel(amt)
+	# FuelPickup._collect() already calls target_vehicle.refuel(fuel_amount) once;
+	# only display HUD feedback here so a single pickup never double-refills the tank.
 	if is_instance_valid(hud):
 		hud.show_announcement_toast("PETROL COLLECTED!", "+%d%% Fuel Refilled" % int(amt))
 
@@ -349,12 +349,6 @@ func _on_checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData) -> vo
 	var banner_text := waypoint.announcement_text if waypoint != null else "CHECKPOINT CLEARED!"
 	if is_instance_valid(hud):
 		hud.show_announcement_toast(banner_text, "+%d Coins Reward!" % reward)
-		var info: Dictionary = LandmarkCatalogueData.get_landmark_info(checkpoint_id, active_route.state_id if active_route else "")
-		if not info.is_empty() and info.get("name") != "Historical Landmark":
-			info["coins_reward"] = reward
-			if waypoint != null and waypoint.landmark_texture_path != "":
-				info["asset"] = waypoint.landmark_texture_path
-			hud.show_landmark_info(info)
 	_update_next_waypoint_hud()
 
 func _on_landmark_reached(landmark_id: String, waypoint: WaypointData) -> void:
@@ -377,13 +371,6 @@ func _on_landmark_reached(landmark_id: String, waypoint: WaypointData) -> void:
 	var banner_text := waypoint.announcement_text if waypoint != null else "LANDMARK DISCOVERED!"
 	if is_instance_valid(hud):
 		hud.show_announcement_toast(banner_text, "+%d Coins Reward" % reward)
-		if waypoint == null or waypoint.waypoint_type != WaypointData.WaypointType.START:
-			var info: Dictionary = LandmarkCatalogueData.get_landmark_info(landmark_id, active_route.state_id if active_route else "")
-			info["id"] = landmark_id
-			info["coins_reward"] = reward
-			if waypoint != null and waypoint.landmark_texture_path != "":
-				info["asset"] = waypoint.landmark_texture_path
-			hud.show_landmark_info(info)
 	_update_next_waypoint_hud()
 
 func _mark_waypoint_reached(target_id: String, waypoint: WaypointData) -> void:
@@ -423,9 +410,6 @@ func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
 
 	if is_instance_valid(hud):
 		hud.show_announcement_toast(toast_msg, toast_sub)
-		var info: Dictionary = LandmarkCatalogueData.get_landmark_info(dest_id, active_route.state_id if active_route else "")
-		if not info.is_empty() and info.get("name") != "Historical Landmark":
-			hud.show_landmark_info(info)
 
 	# Present victory celebration screen after a short delay
 	var next_id_copy := next_unlocked

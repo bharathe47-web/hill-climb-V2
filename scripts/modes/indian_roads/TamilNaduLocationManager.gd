@@ -5,8 +5,8 @@ extends RefCounted
 ## preloader for the 1,200m Kanyakumari -> Chennai highway journey.
 
 const BG_DIR := "res://assets/backgrounds/tamil_nadu/"
-const CLOUDS_DAY_PATH := BG_DIR + "sky/clouds_tn_day.png"
-const CLOUDS_EVENING_PATH := BG_DIR + "sky/clouds_tn_evening.png"
+const CLOUDS_DAY_PATH := "res://assets/backgrounds/goa/sky/clouds_goa_day.png"
+const CLOUDS_EVENING_PATH := "res://assets/backgrounds/telangana/sky/clouds_hyd_sunset.png"
 const PRELOAD_LOOKAHEAD_M := 140.0
 
 const ZONES: Array[Dictionary] = [
@@ -65,7 +65,7 @@ const ZONES: Array[Dictionary] = [
 		"sky": BG_DIR + "sky/sky_tn_02_warm_day.png",
 		"clouds": CLOUDS_DAY_PATH,
 		"dist": BG_DIR + "z5_plains/dist_plains.png",
-		"mid": BG_DIR + "z5_plains/mid_plains.png",
+		"mid": BG_DIR + "z2_tirunelveli/mid_tirunelveli.png",
 		"badge": "5. Perambalur-Villupuram Plains",
 		"title": "PERAMBALUR & VILLUPURAM PLAINS",
 		"sub": "Gingee Granite Crags, Paddy Fields & GST Highway"

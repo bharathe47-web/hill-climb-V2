@@ -84,8 +84,9 @@ func _process(delta: float) -> void:
 	if not is_collected and is_instance_valid(visual):
 		_elapsed += delta
 		visual.position.y = _initial_visual_y - (sin(_elapsed * bob_frequency) * 0.5 + 0.5) * bob_height
+		visual.rotation = sin(_elapsed * 2.1) * 0.065
 		if is_instance_valid(glow_aura):
-			var pulse := (sin(_elapsed * 4.0) * 0.15) + 0.85
+			var pulse := (sin(_elapsed * 4.2) * 0.16) + 0.96
 			glow_aura.scale = Vector2(pulse, pulse)
 
 func _find_vehicle(node: Node) -> Node:
@@ -207,4 +208,4 @@ func apply_biome_theme(theme_name: String) -> void:
 		"hell":
 			_set_glow_color(Color(1.0, 0.4, 0.1, 0.35))
 		_:
-			_set_glow_color(Color(0.2, 0.8, 0.3, 0.22))
+			_set_glow_color(Color(1.0, 0.62, 0.12, 0.42))

@@ -7,31 +7,131 @@
 [ext_resource type="Texture2D" path="res://assets/ui/buttons/button_home.png" id="5_back"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
-bg_color = Color(0.06, 0.09, 0.14, 1)
+bg_color = Color(0.03, 0.05, 0.09, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_details"]
-bg_color = Color(0.1, 0.15, 0.22, 0.95)
+bg_color = Color(0.06, 0.09, 0.14, 0.88)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.3, 0.5, 0.75, 0.7)
+border_color = Color(0.32, 0.56, 0.82, 0.55)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.52)
+shadow_size = 16
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_frame"]
+bg_color = Color(0.04, 0.07, 0.12, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.52, 0.78, 0.45)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start_btn"]
-bg_color = Color(0.2, 0.75, 0.35, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_preview_frame"]
+bg_color = Color(0.05, 0.08, 0.13, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.76, 0.25, 0.55)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_unlocked_badge"]
+bg_color = Color(0.08, 0.14, 0.22, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.4, 0.95, 0.5, 1)
+border_color = Color(0.35, 0.72, 0.95, 0.65)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_climate_pill"]
+bg_color = Color(0.14, 0.26, 0.36, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.78, 0.96, 0.72)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start_btn"]
+bg_color = Color(0.16, 0.74, 0.36, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.98, 0.64, 0.95)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.10, 0.65, 0.30, 0.45)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start_hover"]
+bg_color = Color(0.22, 0.84, 0.42, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 1.0, 0.72, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.20, 0.85, 0.42, 0.55)
+shadow_size = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start_disabled"]
+bg_color = Color(0.18, 0.20, 0.25, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.48, 0.54, 0.5)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="Gradient" id="Gradient_scrim"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0.03, 0.05, 0.09, 0.72, 0.04, 0.06, 0.11, 0.64, 0.02, 0.04, 0.08, 0.92)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_scrim"]
+gradient = SubResource("Gradient_scrim")
+width = 8
+height = 128
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
 
 [node name="StateSelection" type="Control"]
 layout_mode = 3
@@ -51,6 +151,75 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 
+[node name="Backdrop25DHost" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BackdropSky" type="TextureRect" parent="Backdrop25DHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_right = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackdropDist" type="TextureRect" parent="Backdrop25DHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -60.0
+offset_top = 80.0
+offset_right = 60.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackdropMid" type="TextureRect" parent="Backdrop25DHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = 150.0
+offset_right = 90.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackdropScrim" type="TextureRect" parent="Backdrop25DHost"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_scrim")
+expand_mode = 1
+stretch_mode = 1
+
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -58,17 +227,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 30
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 30
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="HeaderHBox" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 14
 
 [node name="BackButton" type="Button" parent="Margin/VBox/HeaderHBox"]
 unique_name_in_owner = true
@@ -78,47 +248,82 @@ icon = ExtResource("5_back")
 flat = true
 expand_icon = true
 
-[node name="HeaderTitle" type="Label" parent="Margin/VBox/HeaderHBox"]
+[node name="TitleVBox" type="VBoxContainer" parent="Margin/VBox/HeaderHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="HeaderTitle" type="Label" parent="Margin/VBox/HeaderHBox/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.28, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("2_font_future")
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-text = "REACH YOUR DESTINY: INDIAN ROADS"
+theme_override_font_sizes/font_size = 24
+text = "CHOOSE YOUR DESTINATION"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="Margin/VBox/HeaderHBox"]
-custom_minimum_size = Vector2(44, 44)
+[node name="HeaderSub" type="Label" parent="Margin/VBox/HeaderHBox/TitleVBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.88, 0.98, 0.88)
+theme_override_fonts/font = ExtResource("3_font_narrow")
+theme_override_font_sizes/font_size = 12
+text = "EXPLORE AUTHENTIC INDIAN HIGHWAYS • COMPLETE EACH ROUTE TO UNLOCK THE NEXT STATE"
+horizontal_alignment = 1
+
+[node name="UnlockedCountLabel" type="Label" parent="Margin/VBox/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.55, 0.92, 1, 1)
+theme_override_fonts/font = ExtResource("2_font_future")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_unlocked_badge")
+text = "1 / 6 UNLOCKED"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="Margin/VBox"]
-custom_minimum_size = Vector2(0, 260)
+custom_minimum_size = Vector2(0, 236)
 layout_mode = 2
 vertical_scroll_mode = 0
 
 [node name="RouteCardsContainer" type="HBoxContainer" parent="Margin/VBox/ScrollContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 14
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+alignment = 1
 
 [node name="DetailsPanel" type="PanelContainer" parent="Margin/VBox"]
-custom_minimum_size = Vector2(0, 260)
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_details")
 
-[node name="HBox" type="HBoxContainer" parent="Margin/VBox/DetailsPanel"]
+[node name="DetailsMargin" type="MarginContainer" parent="Margin/VBox/DetailsPanel"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
 
-[node name="MapTextureRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/HBox"]
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="MapFrame" type="PanelContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox"]
+custom_minimum_size = Vector2(250, 250)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_map_frame")
+
+[node name="MapTextureRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/MapFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 240)
 layout_mode = 2
 texture = ExtResource("4_indiamap")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PinsContainer" type="Control" parent="Margin/VBox/DetailsPanel/HBox/MapTextureRect"]
+[node name="PinsContainer" type="Control" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/MapFrame/MapTextureRect"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -127,47 +332,118 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="InfoVBox" type="VBoxContainer" parent="Margin/VBox/DetailsPanel/HBox"]
+[node name="InfoVBox" type="VBoxContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="StateTitleLabel" type="Label" parent="Margin/VBox/DetailsPanel/HBox/InfoVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_fonts/font = ExtResource("2_font_future")
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-text = "TAMIL NADU: KANYAKUMARI → CHENNAI"
-
-[node name="PreviewHBox" type="HBoxContainer" parent="Margin/VBox/DetailsPanel/HBox/InfoVBox"]
+[node name="TitleBarHBox" type="HBoxContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LandmarkPreviewRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/HBox/InfoVBox/PreviewHBox"]
+[node name="StateTitleLabel" type="Label" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/TitleBarHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.90, 0.32, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("2_font_future")
+theme_override_font_sizes/font_size = 19
+text = "TAMIL NADU: KANYAKUMARI → CHENNAI"
+
+[node name="EnvTagLabel" type="Label" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/TitleBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.82, 0.96, 1, 1)
+theme_override_fonts/font = ExtResource("3_font_narrow")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_climate_pill")
+text = "COASTAL HIGHWAY • MONSOON"
+
+[node name="PreviewHBox" type="HBoxContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="ScenePreviewFrame" type="PanelContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(220, 140)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview_frame")
+
+[node name="PreviewSkyRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox/ScenePreviewFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="PreviewDistRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox/ScenePreviewFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="PreviewMidRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox/ScenePreviewFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="LandmarkMargin" type="MarginContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox/ScenePreviewFrame"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 2
+
+[node name="LandmarkPreviewRect" type="TextureRect" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox/ScenePreviewFrame/LandmarkMargin"]
+unique_name_in_owner = true
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RouteDescLabel" type="Label" parent="Margin/VBox/DetailsPanel/HBox/InfoVBox/PreviewHBox"]
+[node name="RouteDescLabel" type="Label" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/PreviewHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.88, 0.93, 0.98, 0.94)
 theme_override_fonts/font = ExtResource("3_font_narrow")
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.9)
-text = "Drive from Kanyakumari through historical Madurai to Marina Beach in Chennai along NH44. (Distance: 1800m, 2 Checkpoints)"
+theme_override_font_sizes/font_size = 13
+text = "Drive from Kanyakumari through historical Madurai to Marina Beach in Chennai along NH44."
 autowrap_mode = 2
 
-[node name="StartButton" type="Button" parent="Margin/VBox/DetailsPanel/HBox/InfoVBox"]
+[node name="ActionRowHBox" type="HBoxContainer" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="StartButton" type="Button" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/ActionRowHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 48)
+custom_minimum_size = Vector2(270, 50)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.75, 0.78, 0.82, 0.72)
 theme_override_fonts/font = ExtResource("2_font_future")
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_start_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_start_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_start_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_start_disabled")
 text = "DRIVE ROUTE"
+
+[node name="RouteQuickHint" type="Label" parent="Margin/VBox/DetailsPanel/DetailsMargin/HBox/InfoVBox/ActionRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.72, 0.84, 0.94, 0.82)
+theme_override_fonts/font = ExtResource("3_font_narrow")
+theme_override_font_sizes/font_size = 12
+text = "Tap any regional card or pin on India's map to preview its environment"
+autowrap_mode = 2

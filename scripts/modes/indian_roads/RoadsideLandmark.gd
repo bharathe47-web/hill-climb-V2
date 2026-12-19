@@ -12,7 +12,6 @@ const KeralaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/Kerala
 
 const TN_LAYERED_SCENES: Dictionary = {
 	"LOC-TN-03": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/PadmanabhapuramPalace.tscn",
-	"LOC-TN-06": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/CourtallamWaterfalls.tscn",
 	"LOC-TN-08": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/SrivilliputhurAndalTemple.tscn",
 	"LOC-TN-11": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/SamanarHills.tscn",
 	"LOC-TN-12": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/RockfortTemple.tscn",
@@ -234,6 +233,9 @@ static func _get_bottom_alpha_pad(path: String, tex: Texture2D, alpha_thresh: fl
 	var cache_key := "%s|%.2f" % [path, alpha_thresh]
 	if _bottom_alpha_cache.has(cache_key):
 		return float(_bottom_alpha_cache[cache_key])
+	if tex == null or DisplayServer.get_name() == "headless":
+		_bottom_alpha_cache[cache_key] = 0.0
+		return 0.0
 	var img: Image = tex.get_image()
 	if img == null or img.is_empty():
 		_bottom_alpha_cache[cache_key] = 0.0
@@ -258,82 +260,21 @@ func _setup_signboard() -> void:
 	if not is_instance_valid(signboard):
 		return
 
-	if placement_category == "drivable_structure":
-		signboard.visible = false
-		return
-
-	signboard.visible = show_signboard
-	if not show_signboard:
-		return
-
-	signboard.z_index = -1 # Always behind vehicle
-
-	if is_instance_valid(title_label):
-		title_label.text = place_name.to_upper()
-	if is_instance_valid(subtitle_label):
-		subtitle_label.text = location_district
-
-	# Dynamic signboard width for crystal-clear readability
-	var sign_bg: ColorRect = signboard.get_node_or_null("SignBg")
-	var sign_border: ReferenceRect = signboard.get_node_or_null("SignBorder")
-	var title_len: int = place_name.length()
-	var half_w: float = 110.0
-	if title_len > 16:
-		half_w = maxf(110.0, float(title_len) * 5.4 + 18.0)
-	if is_instance_valid(sign_bg):
-		sign_bg.offset_left = -half_w
-		sign_bg.offset_right = half_w
-	if is_instance_valid(sign_border):
-		sign_border.offset_left = -half_w
-		sign_border.offset_right = half_w
-	if is_instance_valid(title_label):
-		title_label.offset_left = -half_w + 4.0
-		title_label.offset_right = half_w - 4.0
-	if is_instance_valid(subtitle_label):
-		subtitle_label.offset_left = -half_w + 4.0
-		subtitle_label.offset_right = half_w - 4.0
-
+	# All roadside place/location signboards removed across every map; keep node hidden for scene compatibility.
+	signboard.visible = false
 	if is_offshore:
-		# Offshore monument (e.g. Thiruvalluvar Statue): positioned on approach platform to the left
-		# Elevated clear of vehicle and monument pedestal
 		signboard.position = Vector2(-220.0, -115.0)
 		signboard.z_index = -2
 	else:
-		# Roadside landmark: positioned at road shoulder, well clear of vehicle and monument
-		if state_id in ["goa", "kerala", "gujarat", "rajasthan", "tamil_nadu", "telangana"]:
-			var extra_pad := 170.0 if state_id in ["kerala", "gujarat", "rajasthan"] else 135.0
-			var min_x := 295.0 if state_id in ["kerala", "gujarat", "rajasthan"] else 265.0
-			var clear_x := -maxf(min_x, (target_width * 0.5 if target_width > 0.0 else 160.0) + extra_pad)
-			signboard.position = Vector2(clear_x, -100.0)
-			signboard.z_index = -1
-		else:
-			signboard.position = Vector2(-180.0, -100.0)
-			signboard.z_index = -2
-
-	# Replace legacy ColorRect box visuals with professional IndianRoadSignBoard
+		signboard.position = Vector2(-265.0, -100.0)
+		signboard.z_index = -2
 	for legacy_name in ["SignPost", "SignBg", "SignBorder", "TitleLabel", "SubtitleLabel"]:
 		var legacy_node := signboard.get_node_or_null(legacy_name)
 		if is_instance_valid(legacy_node):
 			legacy_node.visible = false
-
 	var old_board := signboard.get_node_or_null("IndianRoadSignBoard")
 	if is_instance_valid(old_board):
 		old_board.queue_free()
-
-	var board := IndianRoadSignBoardScript.new()
-	board.name = "IndianRoadSignBoard"
-	board.configure(
-		IndianRoadSignBoardScript.SignType.TOURIST,
-		place_name,
-		location_district,
-		"",
-		"",
-		IndianRoadSignBoardScript.WarningKind.SPEED_BREAKER,
-		true,
-		0.0,
-		-signboard.position.y
-	)
-	signboard.add_child(board)
 
 func _on_body_entered(body: Node) -> void:
 	if is_discovered:

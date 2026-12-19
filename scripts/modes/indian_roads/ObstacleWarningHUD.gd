@@ -288,8 +288,9 @@ func _make_lbl(txt: String, fnt: Font, sz: int, col: Color) -> Label:
 	return l
 
 
-func set_enabled_for_route(is_enabled: bool) -> void:
-	_enabled = is_enabled
+func set_enabled_for_route(_is_enabled: bool) -> void:
+	# Old obstacle alert UI & warning cards removed across all maps
+	_enabled = false
 	_active_hazard_uid = -1
 	_last_dist_int = -999
 	_feedback_lock_until = 0.0
@@ -304,9 +305,7 @@ func set_enabled_for_route(is_enabled: bool) -> void:
 	if is_instance_valid(_vis_veil):
 		_vis_veil.visible = false
 		_vis_veil.color.a = 0.0
-	visible = is_enabled
-	if is_enabled:
-		_sync_viewport_size()
+	visible = false
 
 
 func set_visibility_effect(dim_amount: float, tint_col: Color) -> void:
@@ -344,88 +343,12 @@ func hide_warning(uid: int = -1) -> void:
 		)
 
 
-func trigger_impact_feedback(title_txt: String = "HAZARD IMPACT!", sub_txt: String = "Control disrupted — recover pace!") -> void:
-	if not _enabled or not is_instance_valid(_card):
-		return
-	var now_s := Time.get_ticks_msec() * 0.001
-	_feedback_lock_until = now_s + 0.95
-	_showing_card = true
-	var col := Color(1.0, 0.28, 0.24, 1.0)
-	_set_card_accent(col)
-	if is_instance_valid(_cat_lbl):
-		_cat_lbl.text = "💥 COLLISION IMPACT"
-		_cat_lbl.add_theme_color_override("font_color", col)
-	if is_instance_valid(_title_lbl):
-		_title_lbl.text = title_txt.to_upper()
-	if is_instance_valid(_msg_lbl):
-		_msg_lbl.text = sub_txt
-	if is_instance_valid(_dist_lbl):
-		_dist_lbl.text = "HIT!"
-	if is_instance_valid(_hint_lbl):
-		_hint_lbl.text = "RECOVERING"
-		_hint_lbl.add_theme_color_override("font_color", col)
-	if is_instance_valid(_radar_badge):
-		_radar_badge.visible = false
-
-	_card.visible = true
-	_card.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	if is_instance_valid(_card_tween):
-		_card_tween.kill()
-	_card_tween = create_tween()
-	_card_tween.tween_property(_card, "offset_left", -372.0, 0.05)
-	_card_tween.tween_property(_card, "offset_left", -352.0, 0.06)
-	_card_tween.tween_property(_card, "offset_left", -366.0, 0.06)
-	_card_tween.tween_property(_card, "offset_left", -362.0, 0.08)
-	_card_tween.tween_interval(0.55)
-	_card_tween.tween_property(_card, "modulate:a", 0.0, 0.22)
-	_card_tween.tween_callback(func():
-		_showing_card = false
-		_active_hazard_uid = -1
-		if is_instance_valid(_card):
-			_card.visible = false
-	)
+func trigger_impact_feedback(_title_txt: String = "HAZARD IMPACT!", _sub_txt: String = "Control disrupted — recover pace!") -> void:
+	return
 
 
-func trigger_pass_feedback(hazard_title: String, bonus_coins: int) -> void:
-	if not _enabled or not is_instance_valid(_card):
-		return
-	var now_s := Time.get_ticks_msec() * 0.001
-	_feedback_lock_until = now_s + 1.05
-	_showing_card = true
-	var col := Color(0.24, 0.92, 0.56, 1.0)
-	_set_card_accent(col)
-	if is_instance_valid(_cat_lbl):
-		_cat_lbl.text = "✓ OBSTACLE CLEARED"
-		_cat_lbl.add_theme_color_override("font_color", col)
-	if is_instance_valid(_title_lbl):
-		_title_lbl.text = hazard_title.to_upper()
-	if is_instance_valid(_msg_lbl):
-		_msg_lbl.text = "Clean navigation across the hazard zone!"
-	if is_instance_valid(_dist_lbl):
-		_dist_lbl.text = "+%d🪙" % bonus_coins if bonus_coins > 0 else "SAFE"
-	if is_instance_valid(_hint_lbl):
-		_hint_lbl.text = "CLEAN PASS"
-		_hint_lbl.add_theme_color_override("font_color", col)
-	if is_instance_valid(_prox_fill):
-		_prox_fill.anchor_right = 1.0
-	if is_instance_valid(_radar_badge):
-		_radar_badge.visible = false
-
-	_card.visible = true
-	_card.modulate.a = 1.0
-	if is_instance_valid(_card_tween):
-		_card_tween.kill()
-	_card_tween = create_tween()
-	_card_tween.tween_property(_card, "scale", Vector2(1.03, 1.03), 0.10)
-	_card_tween.tween_property(_card, "scale", Vector2.ONE, 0.14)
-	_card_tween.tween_interval(0.60)
-	_card_tween.tween_property(_card, "modulate:a", 0.0, 0.22)
-	_card_tween.tween_callback(func():
-		_showing_card = false
-		_active_hazard_uid = -1
-		if is_instance_valid(_card):
-			_card.visible = false
-	)
+func trigger_pass_feedback(_hazard_title: String, _bonus_coins: int) -> void:
+	return
 
 
 func _apply_spec_to_card(spec: Dictionary, state_override_note: String) -> void:

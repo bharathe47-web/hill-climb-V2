@@ -152,9 +152,9 @@ func update_weather(
 	var day_cloud_rgb := Color.WHITE
 
 	if overcast_intensity > 0.02:
-		sky_tint = sky_tint.lerp(Color(0.74, 0.78, 0.84), overcast_intensity)
-		land_tint = land_tint.lerp(Color(0.82, 0.84, 0.88), overcast_intensity * 0.75)
-		day_cloud_rgb = day_cloud_rgb.lerp(Color(0.68, 0.72, 0.78), overcast_intensity)
+		sky_tint = sky_tint.lerp(Color(0.80, 0.84, 0.90), overcast_intensity)
+		land_tint = land_tint.lerp(Color(0.86, 0.88, 0.92), overcast_intensity * 0.65)
+		day_cloud_rgb = day_cloud_rgb.lerp(Color(0.80, 0.84, 0.89), overcast_intensity)
 	if sunset_intensity > 0.02:
 		sky_tint = sky_tint.lerp(Color(1.0, 0.90, 0.80), sunset_intensity * 0.55)
 		land_tint = land_tint.lerp(Color(1.0, 0.92, 0.82), sunset_intensity * 0.48)

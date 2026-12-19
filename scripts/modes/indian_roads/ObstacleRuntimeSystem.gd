@@ -112,10 +112,11 @@ func _build_hazards_from_terrain() -> void:
 
 	var total_len := float(_terrain.get("total_length_px")) if _terrain.get("total_length_px") != null else 120000.0
 	var protected_spans: Array = _terrain.get_meta("protected_spans_px", [])
+	var pothole_spans: Array = _terrain.get_meta("terrain_potholes", [])
 
 	var uid_counter := 0
-	for item_raw in sorted:
-		var item: Dictionary = item_raw
+	for item_idx in range(sorted.size()):
+		var item: Dictionary = sorted[item_idx]
 		var ox := float(item.get("x", 0.0))
 		var otype := int(item.get("type", 0))
 		var spec := Config.get_hazard_spec(otype)
@@ -123,12 +124,25 @@ func _build_hazards_from_terrain() -> void:
 			continue
 
 		var max_patrol_x := ox + 4200.0
-		# Clamp moving vehicle patrol so it never enters protected landmarks, checkpoints, bridges, or route end
+		# Clamp moving vehicle patrol so it never enters protected spans, seeded potholes, or fixed barricades
 		max_patrol_x = minf(max_patrol_x, total_len - 5000.0)
 		for sp in protected_spans:
 			var v: Vector2 = sp
 			if v.x > ox and v.x - 320.0 < max_patrol_x:
 				max_patrol_x = maxf(ox + 200.0, v.x - 320.0)
+		for ph_raw in pothole_spans:
+			var ph: Dictionary = ph_raw
+			var px0 := float(ph.get("x_start", float(ph.get("x", 0.0)) - 200.0))
+			if px0 > ox and px0 - 280.0 < max_patrol_x:
+				max_patrol_x = maxf(ox + 200.0, px0 - 280.0)
+		for next_j in range(item_idx + 1, sorted.size()):
+			var next_item: Dictionary = sorted[next_j]
+			var next_x := float(next_item.get("x", 0.0))
+			var next_type := int(next_item.get("type", 0))
+			if next_type in [Config.HazardId.ROADWORK_BARRICADE, Config.HazardId.TRAFFIC_DIVERSION, Config.HazardId.FALLEN_BRANCH, Config.HazardId.WATER_TANKER, Config.HazardId.HEAVY_TRUCK]:
+				if next_x > ox and next_x - 360.0 < max_patrol_x:
+					max_patrol_x = maxf(ox + 200.0, next_x - 360.0)
+					break
 
 		var entry := {
 			"uid": uid_counter,
@@ -183,6 +197,7 @@ func _spawn_dynamic_visual_if_needed(entry: Dictionary) -> void:
 			var vhl := _TrafficVehicleVisual.new()
 			vhl.vehicle_kind = htype
 			vhl.position = Vector2(ox, gy)
+			vhl.rotation = _terrain_slope_at(ox)
 			vhl.z_index = 4
 			ShadowHelper.attach_shadow(vhl, Vector2(4.0, 3.0), 124.0, 15.0, 0.38, 0, true, true)
 			add_child(vhl)
@@ -190,7 +205,10 @@ func _spawn_dynamic_visual_if_needed(entry: Dictionary) -> void:
 
 		Config.HazardId.TRAFFIC_DIVERSION:
 			var dnode := _TrafficDiversionVisual.new()
-			dnode.position = Vector2(ox, gy)
+			var yl := float(_terrain.call("get_height_at", ox - 72.0)) if _terrain.has_method("get_height_at") else gy
+			var yr := float(_terrain.call("get_height_at", ox + 72.0)) if _terrain.has_method("get_height_at") else gy
+			dnode.position = Vector2(ox, maxf(gy, 0.5 * (yl + yr) + 1.0))
+			dnode.rotation = clampf(atan2(yr - yl, 144.0), -0.52, 0.52)
 			dnode.z_index = 3
 			ShadowHelper.attach_shadow(dnode, Vector2(3.0, 2.5), 180.0, 12.0, 0.28, 0, true, true)
 			add_child(dnode)
@@ -251,14 +269,7 @@ func update(delta: float, is_playing: bool) -> void:
 		var lead_m := float(spec.get("warning_lead_m", 46.0))
 		var half_span := float(spec.get("span_px", 80.0)) * 0.5 * float(h.get("scale", 1.0))
 
-		# 2. Select nearest upcoming hazard inside warning distance
-		if not bool(h["passed"]) and dx >= -half_span and dist_m <= lead_m:
-			if dist_m < best_warn_dist:
-				best_warn_dist = dist_m
-				best_warn_uid = int(h["uid"])
-				best_warn_entry = h
-
-		# 3. Evaluate continuous surface & visibility effects when vehicle is within [hx - half_span .. hx + half_span]
+		# Evaluate continuous surface & visibility effects when vehicle is within [hx - half_span .. hx + half_span]
 		if absf(dx) <= half_span + 26.0:
 			var eff: Dictionary = spec.get("effect", {})
 			if behavior == Config.Behavior.SURFACE or behavior == Config.Behavior.VISIBILITY:
@@ -275,7 +286,7 @@ func update(delta: float, is_playing: bool) -> void:
 			# Speed-checked or active obstacle collision
 			_check_hazard_collision(h, spec, dx, vy, kmh)
 
-		# 4. Detect clean pass / obstacle clearance after clearing tail edge
+		# Detect clean pass / obstacle clearance without popup warning UI
 		if not bool(h["passed"]) and vx > hx + half_span + 75.0:
 			h["passed"] = true
 			if not bool(h["hit"]):
@@ -283,13 +294,10 @@ func update(delta: float, is_playing: bool) -> void:
 				if not _resolved_uids.has(uid_val):
 					_resolved_uids[uid_val] = true
 					var bonus := int((spec.get("effect", {}) as Dictionary).get("pass_coins", 5))
-					if is_instance_valid(_obs_hud):
-						_obs_hud.trigger_pass_feedback(str(spec.get("title", "HAZARD")), bonus)
 					_play_sfx(_pass_sfx, PASS_SFX_PATH, -9.0, 1.12)
 					clean_pass_rewarded.emit(bonus, str(spec.get("title", "HAZARD")))
 
-	# Apply combined surface traction/drag/wobble + atmospheric visibility overlay
-	# Upcoming obstacle warning cards & warning blips are disabled game-wide.
+	# Old obstacle alert system (cards/indicators/alerts) removed globally.
 	if _vehicle.has_method("set_hazard_surface_modifier"):
 		_vehicle.set_hazard_surface_modifier(worst_grip, worst_drag, worst_wobble)
 	if is_instance_valid(_obs_hud):

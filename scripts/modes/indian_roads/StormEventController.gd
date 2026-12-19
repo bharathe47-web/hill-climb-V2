@@ -443,16 +443,18 @@ func _get_rejection_reason(cand_x: float, allow_relaxed: bool) -> String:
 		max_span_y = maxf(max_span_y, sy)
 		sx += 120.0
 	var rim_dy := absf(_terrain.get_height_at(cand_x + 220.0) - _terrain.get_height_at(cand_x - 220.0))
-	if rim_dy > max_rim_dy or (max_span_y - min_span_y) > max_span_relief:
+	var uphill_rise := _terrain.get_height_at(cand_x - 160.0) - _terrain.get_height_at(cand_x + 170.0)
+	if rim_dy > max_rim_dy or (max_span_y - min_span_y) > max_span_relief or uphill_rise > (6.0 if allow_relaxed else 2.0):
 		return "steep_grade"
 
-	var feat_spans: Array = _terrain.get_meta("rhythm_feature_spans", [])
-	var feat_pad := 40.0 if allow_relaxed else 80.0
-	var feat_runway_pad := 140.0 if allow_relaxed else 220.0
-	for fsp in feat_spans:
-		var fv: Vector2 = fsp
-		if crater_x1 >= fv.x - feat_pad and crater_x0 - feat_runway_pad <= fv.y + feat_pad:
-			return "rhythm_feature"
+	if not allow_relaxed:
+		var feat_spans: Array = _terrain.get_meta("rhythm_feature_spans", [])
+		var feat_pad := 80.0
+		var feat_runway_pad := 220.0
+		for fsp in feat_spans:
+			var fv: Vector2 = fsp
+			if crater_x1 >= fv.x - feat_pad and crater_x0 - feat_runway_pad <= fv.y + feat_pad:
+				return "rhythm_feature"
 
 	# Protect the approach runway before the gap from obstacles and speed breakers
 	var obs_runway_left := 180.0 if allow_relaxed else 400.0
@@ -488,12 +490,24 @@ func _get_rejection_reason(cand_x: float, allow_relaxed: bool) -> String:
 		if absf(cand_x - prev_x) < MIN_STRIKE_SPACING_PX:
 			return "storm_pothole_spacing"
 
-	if not allow_relaxed:
-		var slots: Array = _terrain.get_meta("_tn_scenery_slots", [])
+	# NEVER allow storm gaps to spawn under or adjacent to placed houses/buildings (even in Tier 2 fallback)
+	for slot_key in ["_tn_scenery_slots", "_goa_scenery_slots", "_kerala_scenery_slots", "_rj_scenery_slots", "_gujarat_scenery_slots", "_tg_scenery_slots"]:
+		var slots: Array = _terrain.get_meta(slot_key, [])
+		if slots.is_empty():
+			continue
 		for sl_raw in slots:
-			var sx_prop := float((sl_raw as Dictionary).get("x", -99999.0))
-			if sx_prop >= crater_x0 - 180.0 and sx_prop <= crater_x1 + 180.0:
-				return "scenery_prop"
+			var sl_d: Dictionary = sl_raw
+			var sx_prop := float(sl_d.get("x", -99999.0))
+			var sl_z := int(sl_d.get("z", 0))
+			var vis_w := float(sl_d.get("vis_w", 120.0))
+			var is_bldg := (sl_z <= -3) or (vis_w >= 115.0)
+			if is_bldg:
+				var bldg_pad := maxf(165.0, vis_w * 0.60 + 70.0)
+				if sx_prop >= crater_x0 - bldg_pad - 60.0 and sx_prop <= crater_x1 + bldg_pad:
+					return "calm_pad_building"
+			elif not allow_relaxed:
+				if sx_prop >= crater_x0 - 150.0 and sx_prop <= crater_x1 + 150.0:
+					return "scenery_prop"
 
 	return "clear"
 

@@ -74,7 +74,7 @@ func _run() -> void:
 		_collect_warning_signs_and_stones(terr, warns, stones, non_warns)
 		_assert(warns.is_empty(), "%s terrain spawns 0 SignType.WARNING obstacle boards (got %s)" % [st, str(warns)])
 		_assert(stones.is_empty(), "%s terrain spawns 0 stone obstacle nodes (got %s)" % [st, str(stones)])
-		_assert(not non_warns.is_empty(), "%s preserves non-warning navigation/landmark signboards (%d found)" % [st, non_warns.size()])
+		_assert(non_warns.is_empty(), "%s spawns 0 roadside place/destination signboards (got %s)" % [st, str(non_warns)])
 
 		mode.queue_free()
 		await process_frame

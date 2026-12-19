@@ -487,16 +487,15 @@ static func get_map_weighted_pool(state_id: String, diff_tier: int, dist_m: floa
 					]
 				Difficulty.HARD:
 					return [
-						[HazardId.WATER_TANKER, 36],
-						[HazardId.TRAFFIC_DIVERSION, 32],
-						[HazardId.SAND_DRIFT, 32],
+						[HazardId.TRAFFIC_DIVERSION, 38],
+						[HazardId.SAND_DRIFT, 34],
+						[HazardId.ROADWORK_BARRICADE, 28],
 					]
 				_:
 					return [
-						[HazardId.WATER_TANKER, 26],
-						[HazardId.HEAVY_TRUCK, 26],
-						[HazardId.TRAFFIC_DIVERSION, 26],
-						[HazardId.DUST_STORM_GUST, 22],
+						[HazardId.TRAFFIC_DIVERSION, 36],
+						[HazardId.ROADWORK_BARRICADE, 34],
+						[HazardId.POTHOLE_MEDIUM, 30],
 					]
 
 		"rajasthan":
