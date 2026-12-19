@@ -178,6 +178,7 @@ var visual_surface_band_depth: float = 0.0
 @onready var bridge_facade_root: Node2D = get_node_or_null("BridgeFacade")
 var _seam_blend_ground: Polygon2D = null
 var _seam_blend_subsoil: Polygon2D = null
+var _hell_lava_seep_root: Node2D = null
 
 func _get_or_create_seam_overlay(node_name: String, after_node: Node) -> Polygon2D:
 	var poly := get_node_or_null(node_name) as Polygon2D
@@ -229,6 +230,19 @@ func _get_or_create_bridge_facade() -> Node2D:
 			if ground_polygon:
 				move_child(bridge_facade_root, ground_polygon.get_index())
 	return bridge_facade_root
+
+func _get_or_create_hell_lava_seep_overlay() -> Node2D:
+	if not _hell_lava_seep_root or not is_instance_valid(_hell_lava_seep_root):
+		_hell_lava_seep_root = get_node_or_null("HellLavaSeepOverlay") as Node2D
+		if not _hell_lava_seep_root:
+			_hell_lava_seep_root = Node2D.new()
+			_hell_lava_seep_root.name = "HellLavaSeepOverlay"
+			add_child(_hell_lava_seep_root)
+			if bridge_facade_root and bridge_facade_root.get_parent() == self:
+				move_child(_hell_lava_seep_root, bridge_facade_root.get_index())
+			elif ground_polygon and ground_polygon.get_parent() == self:
+				move_child(_hell_lava_seep_root, ground_polygon.get_index())
+	return _hell_lava_seep_root
 
 func _ready() -> void:
 	collision_layer = 1
@@ -492,6 +506,7 @@ func _generate_surface_points() -> void:
 
 # Preloaded ground and subsurface textures
 const SegmentShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
+const HellLavaSeepBuilder = preload("res://scripts/terrain/HellLavaSeepBuilder.gd")
 const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_soil_strata_rich.png")
 const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
 const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png")
@@ -502,20 +517,16 @@ const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/arch
 # Preloaded Destroyed City terrain textures
 const TEX_SURVIVAL_GROUND: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_ground_seamless.png")
 const TEX_SURVIVAL_SUBSOIL: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_subsoil_seamless.png")
-const TEX_SURVIVAL_ROAD_RIBBON: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_road_ribbon.png")
 
 # Preloaded countryside scenery textures
 const TEX_BUSHES: Array = [
-	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 	preload("res://assets/environment/countryside/bushes/bush_berry.png")
 ]
 const TEX_FLOWERS: Array = [
 	preload("res://assets/environment/countryside/plants/fern_wild.png"),
-	preload("res://assets/environment/countryside/plants/grass_clump_dense.png"),
-	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png")
+	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
 ]
 const TEX_HEAVEN_FLOWERS: Array = [
-	preload("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 	preload("res://assets/environment/countryside/plants/fern_wild.png"),
 	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
 ]
@@ -524,7 +535,6 @@ const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/
 const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.png")
 var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.png")
 var FRAMES_HELL_TORCH: SpriteFrames = load("res://assets/environments/hell/architecture/torches/torch_burn.tres")
-const TEX_HEAVEN_BALUSTRADE: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_balustrade.png")
 const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
 const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
 const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.png")
@@ -536,18 +546,12 @@ const TEX_LANDSLIDE_ROCKS: Array = [
 	preload("res://assets/terrain/landslide/falling_rock_01.png"),
 	preload("res://assets/terrain/landslide/falling_rock_02.png")
 ]
-const TEX_ROCKS: Array = [
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
-	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
-]
 const TEX_HELL_ROCKS: Array = [
 	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
 ]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
 const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.png")
 const TEX_PROPS: Array = [
-	preload("res://assets/environment/countryside/signs/wooden_signpost.png"),
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
 	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
 ]
 
@@ -1312,6 +1316,19 @@ func _apply_geometry() -> void:
 		else:
 			grass_highlight_line.visible = false
 
+	# 3b. Dedicated Hell-only rock-face molten lava seep overlay (visual only, above SubsoilPolygon -4, behind BridgeFacade -2 / GroundPolygon 0)
+	var seep_root := _get_or_create_hell_lava_seep_overlay()
+	HellLavaSeepBuilder.rebuild_overlay(
+		seep_root,
+		self,
+		generated_surface_points,
+		visual_surface_band_depth,
+		local_bottom_y,
+		has_seam_blend,
+		seam_normal_mix,
+		is_hell and segment_type != SegmentType.LANDSLIDE_COLLAPSE
+	)
+
 	# 4. Optional procedural surface details (props, flora, rocks)
 	if decorations_root:
 		_build_decorations()
@@ -1326,6 +1343,8 @@ func _apply_destroyed_city_geometry(poly_pts: PackedVector2Array, first_pt: Vect
 	var facade := _get_or_create_bridge_facade()
 	if facade:
 		facade.visible = false
+	if is_instance_valid(_hell_lava_seep_root):
+		_hell_lava_seep_root.visible = false
 	if ground_polygon:
 		ground_polygon.polygons = []
 		var ground_uv := PackedVector2Array()

@@ -78,13 +78,14 @@ func _run() -> void:
 		await process_frame
 
 	print("\n[garage screen]")
-	var garage_scene_path := "res://scenes/ui/GarageMenu.tscn"
+	var garage_scene_path := "res://scenes/modes/garage/VintageCarGarage.tscn"
+	check(ResourceLoader.exists(garage_scene_path), "Live VintageCarGarage.tscn exists")
 	if ResourceLoader.exists(garage_scene_path):
 		var garage = load(garage_scene_path).instantiate()
 		root.add_child(garage)
 		for i in 5:
 			await process_frame
-		check(garage.get("vehicles_list") != null and garage.vehicles_list.size() == 19, "GarageMenu lists all 19 vehicles")
+		check(garage.get("_vehicles") != null and garage._vehicles.size() == 19, "VintageCarGarage lists all 19 vehicles")
 		garage.queue_free()
 
 	print("\nNew vehicles: %s (%d failure(s))" % ["PASS" if failures == 0 else "FAIL", failures])

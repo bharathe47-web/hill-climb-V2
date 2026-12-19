@@ -42,16 +42,12 @@ static func create_normal_land_profile() -> Resource:
 	prof.set("decorations_enabled", true)
 
 	prof.set("props_textures", [
-		load("res://assets/environment/countryside/signs/wooden_signpost.png"),
-		load("res://assets/terrain/rocks/large_rock_boulder_01.png"),
 		load("res://assets/environment/countryside/props/stone_cluster_small.png")
 	])
 	prof.set("rocks_textures", [
-		load("res://assets/terrain/rocks/large_rock_boulder_01.png"),
 		load("res://assets/environment/countryside/props/stone_cluster_small.png")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 		load("res://assets/environment/countryside/bushes/bush_berry.png"),
 		load("res://assets/environment/countryside/plants/fern_wild.png"),
 		load("res://assets/environment/countryside/plants/grass_clump_dense.png")
@@ -82,7 +78,6 @@ static func create_heaven_profile() -> Resource:
 		load("res://assets/environments/heaven/vfx/clouds/white_puff_18.png")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environment/countryside/bushes/bush_cozy_green.png"),
 		load("res://assets/environment/countryside/plants/fern_wild.png"),
 		load("res://assets/environment/countryside/plants/grass_clump_dense.png")
 	])

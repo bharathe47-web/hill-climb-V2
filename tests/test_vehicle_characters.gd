@@ -53,7 +53,7 @@ func _run() -> void:
 			v.free()
 			continue
 		var is_bike: bool = id in BIKES
-		var want_tex: Texture2D = VehicleCharacterConfig.BIKE_RIDER_TEXTURE if is_bike else VehicleCharacterConfig.CAR_DRIVER_TEXTURE
+		var want_tex: Texture2D = VehicleCharacterConfig.BIKE_RIDER_TORSO_TEXTURE if is_bike else VehicleCharacterConfig.CAR_DRIVER_TORSO_TEXTURE
 		check(ch.texture == want_tex, "uses the %s pose" % ("motorcycle rider" if is_bike else "seated car driver"))
 		var rig := body.get_node_or_null(VehicleDriverRig.RIG_NAME)
 		check(rig != null and rig.get_parent() == body, "rig is a child of BodySprite")
@@ -67,7 +67,7 @@ func _run() -> void:
 			check(rig.show_behind_parent, "drawn behind the body art")
 		# Character centre inside (or just above, for open tops) the body texture.
 		var tex_rect := body.get_rect()
-		var c := ch.position
+		var c := body.to_local(ch.global_position)
 		check(c.x > tex_rect.position.x and c.x < tex_rect.end.x and c.y < tex_rect.end.y and c.y > tex_rect.position.y - tex_rect.size.y * 0.5,
 				"character placed over the vehicle (centre %s in body rect %s)" % [c, tex_rect])
 		var h: float = ch.texture.get_height() * ch.scale.y
@@ -95,9 +95,11 @@ func _run() -> void:
 		world.add_child(v)
 		v.set_active(true)
 		var ch := VehicleDriverRig.get_character(v)
+		var motion_root := VehicleDriverRig.get_motion(v)
 		var body := v.get_node("BodySprite") as Sprite2D
-		var base: Transform2D = body.global_transform.affine_inverse() * ch.global_transform
-		var max_err := 0.0
+		var base: Transform2D = body.global_transform.affine_inverse() * motion_root.global_transform
+		var max_root_err := 0.0
+		var max_head_deg := 0.0
 		Input.action_press("accelerate")
 		for i in 120:
 			await physics_frame
@@ -105,10 +107,13 @@ func _run() -> void:
 				for b in [v, v.rear_wheel, v.front_wheel]:
 					b.linear_velocity += Vector2(0, -900)
 				v.angular_velocity = -2.5
-			var rel: Transform2D = body.global_transform.affine_inverse() * ch.global_transform
-			max_err = maxf(max_err, rel.origin.distance_to(base.origin))
+			var rel: Transform2D = body.global_transform.affine_inverse() * motion_root.global_transform
+			max_root_err = maxf(max_root_err, rel.origin.distance_to(base.origin))
+			if is_instance_valid(motion_root):
+				max_head_deg = maxf(max_head_deg, absf(float(motion_root.get_motion_state()["head_deg"])))
 		Input.action_release("accelerate")
-		check(max_err < 0.01, "%s: character stays locked to the body through drive + jump (max drift %.4f)" % [id, max_err])
+		check(max_root_err < 0.01, "%s: driver root stays locked to the body through drive + jump (max drift %.4f)" % [id, max_root_err])
+		check(max_head_deg > 0.5, "%s: head shows bounded secondary motion during drive + jump (peak %.2f deg)" % [id, max_head_deg])
 		check(ch.is_visible_in_tree(), "%s: character still visible" % id)
 		world.queue_free()
 		await process_frame

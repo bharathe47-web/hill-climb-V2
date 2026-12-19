@@ -8,7 +8,6 @@ extends LavaRiverHazard
 
 signal wave_stopped_at_portal(hazard: HellExitLavaWave, cycle_idx: int)
 
-const TEX_MAGMA_GLOW: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.png")
 const TEX_WAVE_MAGMA_BODY: Texture2D = preload("res://assets/environments/hell/vfx/lava/hell_exit_lava_body_v2.png")
 
 @export var advance_speed_px: float = 185.0

@@ -370,8 +370,10 @@ func start_lava_melt_vfx(duration_sec: float = 3.0, lava_surface_world_y: float 
 				if child is CanvasItem:
 					visual_targets.append(child as Node2D)
 
-	var rig_char := VehicleDriverRig.get_character(self)
-
+	var driver_motion := VehicleDriverRig.get_motion(self)
+	if is_instance_valid(driver_motion):
+		driver_motion.set_melt_suspended(true)
+	var driver_parts := VehicleDriverRig.get_visual_parts(self)
 	var highest_top_y: float = INF
 	var lowest_bot_y: float = -INF
 	for vt in visual_targets:
@@ -392,22 +394,24 @@ func start_lava_melt_vfx(duration_sec: float = 3.0, lava_surface_world_y: float 
 		lowest_bot_y = maxf(lowest_bot_y, bounds.y)
 		_melt_part_entries.append({"node": vt, "material": mat, "corners": corners})
 
-	if is_instance_valid(rig_char) and not _melted_nodes_orig_materials.has(rig_char):
+	for dp in driver_parts:
+		if not is_instance_valid(dp) or _melted_nodes_orig_materials.has(dp):
+			continue
 		var cmat := ShaderMaterial.new()
 		cmat.shader = SHADER_LAVA_MELT
 		cmat.set_shader_parameter("char_progress", 0.0)
 		cmat.set_shader_parameter("submerge_fraction", 0.0)
 		cmat.set_shader_parameter("melt_progress", 0.0)
-		var cldown := rig_char.global_transform.basis_xform_inv(Vector2(0.0, 1.0)).normalized()
+		var cldown := dp.global_transform.basis_xform_inv(Vector2(0.0, 1.0)).normalized()
 		cmat.set_shader_parameter("local_down", cldown)
 		cmat.set_shader_parameter("distortion_strength", 0.048)
-		_melted_nodes_orig_materials[rig_char] = rig_char.material
-		rig_char.material = cmat
-		var ccorners := _build_part_corners(rig_char)
-		var cbounds := _compute_world_y_bounds(rig_char, ccorners)
+		_melted_nodes_orig_materials[dp] = dp.material
+		dp.material = cmat
+		var ccorners := _build_part_corners(dp)
+		var cbounds := _compute_world_y_bounds(dp, ccorners)
 		highest_top_y = minf(highest_top_y, cbounds.x)
 		lowest_bot_y = maxf(lowest_bot_y, cbounds.y)
-		_melt_part_entries.append({"node": rig_char, "material": cmat, "corners": ccorners})
+		_melt_part_entries.append({"node": dp, "material": cmat, "corners": ccorners})
 
 	if is_inf(highest_top_y):
 		highest_top_y = global_position.y - 48.0
@@ -528,6 +532,10 @@ func clear_lava_melt_vfx(unfreeze_bodies: bool = true) -> void:
 					elif child is Node2D:
 						(child as Node2D).position = Vector2.ZERO
 						(child as Node2D).skew = 0.0
+	var driver_motion := VehicleDriverRig.get_motion(self)
+	if is_instance_valid(driver_motion):
+		driver_motion.set_melt_suspended(false)
+		driver_motion.reset_motion()
 	if unfreeze_bodies:
 		freeze = false
 		if is_instance_valid(rear_wheel):
@@ -1627,6 +1635,9 @@ func reset_vehicle(at_position: Vector2) -> void:
 	
 	_update_wheel_visuals()
 	_update_struts()
+	var driver_motion := VehicleDriverRig.get_motion(self)
+	if is_instance_valid(driver_motion):
+		driver_motion.reset_motion()
 	
 	if is_inside_tree() and engine_audio and not engine_audio.playing:
 		engine_audio.play()
@@ -1789,6 +1800,9 @@ func recover_vehicle(at_position: Vector2) -> void:
 	_apply_wheel_friction(_current_base_friction)
 	_update_wheel_visuals()
 	_update_struts()
+	var driver_motion := VehicleDriverRig.get_motion(self)
+	if is_instance_valid(driver_motion):
+		driver_motion.reset_motion()
 
 	if is_inside_tree() and engine_audio and not engine_audio.playing:
 		engine_audio.play()
