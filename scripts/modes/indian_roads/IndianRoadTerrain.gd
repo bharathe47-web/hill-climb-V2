@@ -330,17 +330,10 @@ func _spawn_roadside_props() -> void:
 	var tex_barricade = load("res://assets/indian_roads/indian_road_barricade_yellow_black.png")
 	var tex_cone = load("res://assets/indian_roads/indian_traffic_cone.png")
 
-	# 1. Spawn advance Speed Breaker signs
-	if tex_sign_sb:
-		for sb_x in speed_breaker_x_positions:
-			var sign_x := sb_x - 6500.0
-			if sign_x > 500.0:
-				_add_roadside_sprite(tex_sign_sb, 90.0, sign_x, _calculate_road_height(sign_x), -1)
+	# Roadside direction/warning/milestone signboards removed per gameplay upgrade
 
 	# 2. Spawn Road Work / Construction Zone props
 	for hz_x in hazard_zone_x_positions:
-		if tex_sign_curve:
-			_add_roadside_sprite(tex_sign_curve, 90.0, hz_x - 3500.0, _calculate_road_height(hz_x - 3500.0), -1)
 
 		if tex_cone:
 			for cone_off: float in [-1800.0, -900.0, 900.0, 1800.0]:
@@ -350,22 +343,22 @@ func _spawn_roadside_props() -> void:
 		if tex_barricade:
 			_add_roadside_sprite(tex_barricade, 55.0, hz_x, _calculate_road_height(hz_x), -1)
 
-	# 3. State-specific prop weighting along the highway
+	# 3. State-specific prop weighting along the highway (all roadside signboards removed)
 	var state_id := active_route.state_id if active_route != null else "tamil_nadu"
 	var allowed_props: Array[int] = []
 	match state_id:
 		"goa":
-			allowed_props = [0, 0, 0, 2, 2, 4, 4, 6, 7]
+			allowed_props = [0, 0, 0, 2, 2, 4, 4]
 		"kerala":
-			allowed_props = [0, 0, 1, 1, 4, 4, 4, 6, 7]
+			allowed_props = [0, 0, 1, 1, 4, 4, 4]
 		"rajasthan":
-			allowed_props = [1, 2, 2, 5, 6, 6, 7, 7, 7]
+			allowed_props = [1, 2, 2]
 		"gujarat":
-			allowed_props = [1, 2, 4, 5, 6, 6, 7, 7]
+			allowed_props = [1, 2, 4]
 		"telangana":
-			allowed_props = [1, 2, 4, 5, 7]
+			allowed_props = [1, 2, 4]
 		_: # tamil_nadu
-			allowed_props = [0, 0, 1, 1, 2, 4] # All mark boards and milestones removed for clean view
+			allowed_props = [0, 0, 1, 1, 2, 4]
 
 	# Seeded deterministic prop placement along the highway
 	var rng := RandomNumberGenerator.new()

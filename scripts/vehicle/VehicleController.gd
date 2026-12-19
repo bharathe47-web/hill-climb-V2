@@ -97,9 +97,9 @@ var edge_guard_reverse_scale: float = 1.0:
 @export var fuel_burn_rate: float = 3.35
 
 @export_group("Global Pacing")
-## Default global multipliers (0.82 speed / 0.86 torque for calm Endless/Survival cruising)
-const NORMAL_SPEED_PACE_SCALE: float = 0.82
-const NORMAL_ACCEL_PACE_SCALE: float = 0.86
+## Default global multipliers (0.90 speed / 0.95 torque for brisk, balanced Endless/Survival driving)
+const NORMAL_SPEED_PACE_SCALE: float = 0.90
+const NORMAL_ACCEL_PACE_SCALE: float = 0.95
 
 ## Active per-mode pacing & hill-climb tuning (configured for Indian Roads by controller)
 var _cruise_speed_cap_kmh: float = 0.0
@@ -107,16 +107,17 @@ var _speed_pace_scale: float = NORMAL_SPEED_PACE_SCALE
 var _accel_pace_scale: float = NORMAL_ACCEL_PACE_SCALE
 var _hill_grip_scale: float = 1.0
 var _low_end_torque_boost: float = 1.0
+var _wheelie_burst_time: float = 0.0
 
-func configure_indian_roads_hill_climb_tuning(enabled: bool = true, max_kmh: float = 24.8) -> void:
+func configure_indian_roads_hill_climb_tuning(enabled: bool = true, max_kmh: float = 36.0) -> void:
 	if enabled:
 		_cruise_speed_cap_kmh = maxf(1.0, max_kmh)
-		_speed_pace_scale = 0.465
-		_accel_pace_scale = 1.48
-		_hill_grip_scale = 1.24
-		_low_end_torque_boost = 1.62
-		nitro_torque_multiplier = 1.78
-		nitro_max_speed_multiplier = 1.95
+		_speed_pace_scale = 0.68
+		_accel_pace_scale = 2.08
+		_hill_grip_scale = 1.40
+		_low_end_torque_boost = 2.15
+		nitro_torque_multiplier = 1.92
+		nitro_max_speed_multiplier = 1.98
 	else:
 		_cruise_speed_cap_kmh = 0.0
 		_speed_pace_scale = NORMAL_SPEED_PACE_SCALE
@@ -187,6 +188,8 @@ var is_active: bool = true
 var _previous_linear_velocity: Vector2 = Vector2.ZERO
 var _current_base_friction: float = 1.6
 var _hazard_grip_mult: float = 1.0
+var _rain_wetness: float = 0.0
+var _rain_grip_mult: float = 1.0
 var _hazard_drag_force: float = 0.0
 var _hazard_steer_wobble: float = 0.0
 var _hazard_wobble_phase: float = 0.0
@@ -1074,9 +1077,9 @@ func _handle_input(delta: float) -> void:
 		if is_grounded:
 			var rear_contact: bool = rear_wheel and rear_wheel.get_contact_count() > 0
 			var front_contact: bool = front_wheel and front_wheel.get_contact_count() > 0
-			if rear_contact and not front_contact:
-				# Front wheel has lifted into an excessive wheelie; apply stabilizing counter-pitch torque
-				apply_torque(-nitro_boost_force * 0.35)
+			if rear_contact and not front_contact and rotation < -0.28:
+				# Prevent excessive backward flip during nitro boost while still allowing a controlled wheelie
+				apply_torque(clampf((-rotation - 0.24) * 42000.0, 0.0, 26000.0))
 		else:
 			# In air, stabilize extreme pitch angles under nitro (skip during gated Heaven climb)
 			if not is_heaven_ascent_active and absf(rotation) > 0.35:
@@ -1117,27 +1120,57 @@ func _handle_input(delta: float) -> void:
 			var cap_taper: float = 1.0
 			if not is_nitro_active and has_cap:
 				if curr_kmh <= _cruise_speed_cap_kmh:
-					# Keep rear tyre actively driven on hills while gently easing as speed approaches cruise cap
-					cap_taper = lerpf(0.32, 1.0, clampf((_cruise_speed_cap_kmh - curr_kmh) / 2.2, 0.0, 1.0))
+					# Keep rear tyre actively driven on hills while gently feathering as speed reaches cruise cap
+					cap_taper = lerpf(0.34, 1.0, smoothstep(0.0, 1.0, (_cruise_speed_cap_kmh - curr_kmh) / 3.2))
 				else:
-					cap_taper = clampf(((_cruise_speed_cap_kmh + 1.0) - curr_kmh) * 0.32, 0.0, 0.32)
+					cap_taper = clampf(((_cruise_speed_cap_kmh + 1.4) - curr_kmh) * 0.28, 0.0, 0.34)
 			var effective_accel: float = accel_input * sputter_mult * low_end_mult * cap_taper
 			var low_grip_or_climb: bool = (_hazard_grip_mult < 0.90) or is_nitro_active or (is_grounded and rotation < -0.14)
-			var rear_max_speed: float = active_max_speed * (1.26 if low_grip_or_climb else 1.08)
+			var rear_max_speed: float = active_max_speed * (1.30 if low_grip_or_climb else 1.12)
 			if rear_wheel and rear_wheel.angular_velocity < rear_max_speed:
-				var rear_factor: float = clampf((rear_max_speed - rear_wheel.angular_velocity) / (rear_max_speed * 0.16), 0.0, 1.0)
-				rear_wheel.apply_torque(active_motor_torque * 1.20 * effective_accel * rear_factor)
+				var rear_factor: float = clampf((rear_max_speed - rear_wheel.angular_velocity) / (rear_max_speed * 0.14), 0.0, 1.0)
+				rear_wheel.apply_torque(active_motor_torque * 1.34 * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
-				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.16), 0.0, 1.0)
-				front_wheel.apply_torque(active_motor_torque * 0.56 * effective_accel * front_factor)
-			# Subtle anti-flip pitch guard on very steep climbs so strong rear torque grips cleanly
-			if is_grounded and rotation < -0.36 and linear_velocity.x > 40.0 and not is_heaven_ascent_active:
-				var r_hit: bool = rear_wheel != null and rear_wheel.get_contact_count() > 0
-				var f_hit: bool = front_wheel != null and front_wheel.get_contact_count() > 0
-				if r_hit and not f_hit:
-					apply_torque(clampf((-rotation - 0.36) * 34000.0, 0.0, 22000.0))
+				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.14), 0.0, 1.0)
+				front_wheel.apply_torque(active_motor_torque * 0.58 * effective_accel * front_factor)
+
+			# Physics-coupled launch weight transfer (controlled, brief front-wheel lift / wheelie):
+			# Triggers ONLY while rear tyre is grounded under strong low/mid-speed acceleration
+			# (or brief nitro burst), never continuously while cruising or airborne.
+			var r_hit: bool = rear_wheel != null and rear_wheel.get_contact_count() > 0
+			var f_hit: bool = front_wheel != null and front_wheel.get_contact_count() > 0
+			var mass_scale: float = clampf(mass / 10.0, 0.55, 1.45)
+			var lift_speed_ceiling: float = 36.0 if is_nitro_active else 22.0
+			var can_burst: bool = (curr_kmh < lift_speed_ceiling) and (_wheelie_burst_time < 1.05) and (rotation < 0.22)
+			if not r_hit or curr_kmh < 5.0 or (r_hit and f_hit and curr_kmh > 18.0 and not is_nitro_active):
+				if curr_kmh < 5.0:
+					_wheelie_burst_time = 0.0
+			if r_hit and is_grounded and not is_heaven_ascent_active and accel_input > 0.35 and front_wheel != null and can_burst:
+				var throttle_strength: float = clampf((accel_input - 0.30) / 0.70, 0.0, 1.0)
+				# Smoothly peaks on launch (0..12 km/h) and fades cleanly to 0 by lift_speed_ceiling
+				var speed_band: float = 1.0 - smoothstep(8.0, lift_speed_ceiling, curr_kmh)
+				if is_nitro_active:
+					speed_band = maxf(speed_band, 0.45 * (1.0 - smoothstep(26.0, 44.0, curr_kmh)))
+				# Burst fades smoothly over 0.55..1.05s so front tyre always settles back onto road
+				var burst_fade: float = 1.0 - smoothstep(0.55, 1.05, _wheelie_burst_time)
+				var target_pitch: float = -0.21 if is_nitro_active else -0.17
+				if rotation > target_pitch and speed_band > 0.02 and burst_fade > 0.02:
+					_wheelie_burst_time += delta
+					var angle_headroom: float = clampf((rotation - target_pitch) / 0.17, 0.0, 1.0)
+					var lift_f: float = 7800.0 * mass_scale * throttle_strength * speed_band * burst_fade * angle_headroom * sputter_mult
+					var up_dir: Vector2 = -transform.y
+					front_wheel.apply_central_force(up_dir * lift_f)
+					rear_wheel.apply_central_force(-up_dir * (lift_f * 0.60))
+					apply_torque(-lift_f * 16.0)
+			elif r_hit and not f_hit and rotation < -0.04 and not is_heaven_ascent_active:
+				# Natural front return once launch burst finishes or car reaches cruising speed
+				apply_torque(clampf((-rotation) * 34000.0 * mass_scale, 0.0, 22000.0 * mass_scale))
+			# Progressive anti-flip pitch guard so hard acceleration never flips the car backward
+			if is_grounded and r_hit and not f_hit and rotation < -0.24 and linear_velocity.x > 18.0 and not is_heaven_ascent_active:
+				apply_torque(clampf((-rotation - 0.22) * 64000.0 * mass_scale, 0.0, 42000.0 * mass_scale))
 				
 	elif accel_input < -0.05:
+		_wheelie_burst_time = 0.0
 		# Brake / Reverse
 		var can_reverse: bool = allow_reverse and not is_reverse_blocked
 		if rear_wheel:
@@ -1158,6 +1191,13 @@ func _handle_input(delta: float) -> void:
 				# Reversing backward with stronger reverse torque
 				var front_reverse_factor: float = clampf((active_max_speed * 0.5 + front_wheel.angular_velocity) / (active_max_speed * 0.2), 0.0, 1.0)
 				front_wheel.apply_torque(reverse_torque * edge_guard_reverse_scale * 0.75 * accel_input * front_reverse_factor)
+	else:
+		_wheelie_burst_time = 0.0
+		# Smooth front-wheel settle back to road when throttle is released after a wheelie
+		if is_grounded and not is_heaven_ascent_active and rear_wheel != null and front_wheel != null:
+			if rear_wheel.get_contact_count() > 0 and front_wheel.get_contact_count() == 0 and rotation < -0.03:
+				var settle_scale: float = clampf(mass / 10.0, 0.55, 1.45)
+				apply_torque(clampf((-rotation) * 38000.0 * settle_scale, 0.0, 22000.0 * settle_scale))
 	
 	# Air rotation and flip control
 	var suppress_accel_coupled_nose_dive: bool = (is_on_heaven_launch_ramp or _heaven_ramp_grace_timer > 0.0 or is_heaven_ascent_active) and accel_input > 0.05 and tilt_input > 0.05
@@ -1429,7 +1469,7 @@ func _recalculate_upgrades() -> void:
 
 func _apply_wheel_friction(friction_val: float) -> void:
 	# PERF: mutate the pre-cached unique physics materials instead of duplicating every call
-	var final_fric: float = maxf(0.18, friction_val * _hazard_grip_mult)
+	var final_fric: float = maxf(0.18, friction_val * _hazard_grip_mult * _rain_grip_mult)
 	if _rear_phys_mat:
 		_rear_phys_mat.friction = final_fric
 	elif rear_wheel and rear_wheel.physics_material_override:
@@ -1440,6 +1480,17 @@ func _apply_wheel_friction(friction_val: float) -> void:
 	elif front_wheel and front_wheel.physics_material_override:
 		front_wheel.physics_material_override = front_wheel.physics_material_override.duplicate()
 		front_wheel.physics_material_override.friction = final_fric
+
+
+## Smoothly applies wet-road grip loss from active rain/puddles without interfering with hazard zones.
+func set_rain_wetness(intensity: float = 0.0) -> void:
+	var clamped := clampf(intensity, 0.0, 1.0)
+	var new_grip := lerpf(1.0, 0.78, clamped)
+	var changed := absf(new_grip - _rain_grip_mult) > 0.01
+	_rain_wetness = clamped
+	_rain_grip_mult = new_grip
+	if changed:
+		_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
 
 
 ## Applies temporary surface grip/drag/steer wobble from road hazards (waterlogging, sand, gravel, dust gusts).
@@ -1579,6 +1630,8 @@ func reset_vehicle(at_position: Vector2) -> void:
 	set_input_locked(false)
 	edge_guard_reverse_scale = 1.0
 	_hazard_grip_mult = 1.0
+	_rain_wetness = 0.0
+	_rain_grip_mult = 1.0
 	_hazard_drag_force = 0.0
 	_hazard_steer_wobble = 0.0
 	_hazard_wobble_phase = 0.0

@@ -21,6 +21,10 @@ var _mist_intensity: float = 0.0
 var _rain_intensity: float = 0.0
 var _sunset_intensity: float = 0.0
 var _rain_drops: Array[Dictionary] = []
+var suppress_screen_rain_streaks: bool = false
+
+func get_rain_intensity() -> float:
+	return clampf(_rain_intensity, 0.0, 1.0)
 
 func _init() -> void:
 	layer = 0
@@ -221,8 +225,8 @@ func _draw_weather() -> void:
 				PackedColorArray([mc, mc, mt, mt])
 			)
 
-	# 4. East Goa gentle monsoon rain around Dudhsagar Falls
-	if _rain_intensity > 0.03:
+	# 4. East Goa gentle monsoon rain around Dudhsagar Falls (skipped when world-space RainRoadFX is active)
+	if _rain_intensity > 0.03 and not suppress_screen_rain_streaks:
 		var count := int(round(_rain_drops.size() * _rain_intensity))
 		var rcol := Color(0.84, 0.93, 0.98, _rain_intensity * 0.34)
 		for idx in range(mini(count, _rain_drops.size())):

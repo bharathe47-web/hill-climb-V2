@@ -48,8 +48,7 @@ func _ready() -> void:
 					var tex_path: String = spr.texture.resource_path if spr.texture else ""
 					var is_flora: bool = ("tree" in tex_path or "fern" in tex_path or "shrub" in tex_path or "palm" in tex_path)
 					spr.material = TNShadowHelper.get_shared_foliage_wind_material() if is_flora else TNShadowHelper.get_shared_prop_depth_material()
-		if enable_waterfall_mist and not foreground_props_layer.get_node_or_null("WaterfallBaseMist"):
-			_spawn_waterfall_mist()
+		# Waterfalls & waterfall mist removed globally per environment upgrade
 
 func _process(_delta: float) -> void:
 	if not visible or not is_instance_valid(background_fill_layer) or not is_inside_tree():

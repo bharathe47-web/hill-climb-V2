@@ -1200,35 +1200,129 @@ static func has_profile(state_id: String) -> bool:
 ## distances in meters along route). Tamil Nadu uses designed cluster placement for Fuel & Nitro.
 const STATE_RESOURCE_PROFILES: Dictionary = {
 	"tamil_nadu": {
-		"fuel_burn_per_sec": 1.10, # Tuned for <=25 km/h cruise pacing (~170-185s run -> ~190-205 fuel burned)
-		"fuel_can_amount": 35.0,
+		"fuel_burn_per_sec": 1.68, # Continuous + throttle + late-route progression (~255 fuel over 1200m)
+		"fuel_can_amount": 32.0,
 		"nitro_max": 50.0,
-		"nitro_refill_amount": 25.0, # 50% of new 50-unit cap
-		# 7 seeded fuel cans: early warmup (135m), storm-approach pair (245m, 285m),
-		# post-storm relief (465m), rolling highland obstacle pair (660m, 765m), final reserve (955m).
+		"nitro_refill_amount": 25.0,
 		"fuel_target_bands_m": [
-			Vector2(120.0, 155.0),
-			Vector2(232.0, 260.0),
-			Vector2(272.0, 300.0),
-			Vector2(450.0, 488.0),
-			Vector2(640.0, 682.0),
-			Vector2(745.0, 788.0),
-			Vector2(935.0, 985.0),
+			Vector2(118.0, 148.0),
+			Vector2(228.0, 260.0),
+			Vector2(388.0, 428.0),
+			Vector2(560.0, 610.0),
+			Vector2(752.0, 804.0),
+			Vector2(960.0, 1020.0),
 		],
-		# 5 seeded nitro pickups before open speed stretches & right after zone transitions.
 		"nitro_target_bands_m": [
-			Vector2(96.0, 124.0),   # Open coastal run past Kanyakumari Glass Bridge
-			Vector2(208.0, 238.0),  # Fast Tirunelveli plains entry past Zone 2 transition
-			Vector2(428.0, 456.0),  # Post-Zone 3 Madurai Heritage straightaway
-			Vector2(640.0, 675.0),  # Post-Zone 4 Trichy plains stretch
-			Vector2(860.0, 905.0),  # Express run past Perambalur toward Chennai
+			Vector2(92.0, 118.0),
+			Vector2(202.0, 232.0),
+			Vector2(435.0, 468.0),
+			Vector2(645.0, 682.0),
+			Vector2(862.0, 910.0),
 		],
 	},
-	"goa": {"fuel_burn_per_sec": 1.15, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
-	"kerala": {"fuel_burn_per_sec": 1.00, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
-	"rajasthan": {"fuel_burn_per_sec": 0.96, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
-	"gujarat": {"fuel_burn_per_sec": 1.05, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
-	"telangana": {"fuel_burn_per_sec": 1.00, "fuel_can_amount": 35.0, "nitro_max": 50.0, "nitro_refill_amount": 25.0},
+	"goa": {
+		"fuel_burn_per_sec": 1.72,
+		"fuel_can_amount": 32.0,
+		"nitro_max": 50.0,
+		"nitro_refill_amount": 25.0,
+		"fuel_target_bands_m": [
+			Vector2(112.0, 148.0),
+			Vector2(258.0, 304.0),
+			Vector2(448.0, 495.0),
+			Vector2(624.0, 672.0),
+			Vector2(808.0, 858.0),
+			Vector2(982.0, 1038.0),
+		],
+		"nitro_target_bands_m": [
+			Vector2(155.0, 190.0),
+			Vector2(360.0, 405.0),
+			Vector2(558.0, 605.0),
+			Vector2(884.0, 935.0),
+		],
+	},
+	"kerala": {
+		"fuel_burn_per_sec": 1.56,
+		"fuel_can_amount": 32.0,
+		"nitro_max": 50.0,
+		"nitro_refill_amount": 25.0,
+		"fuel_target_bands_m": [
+			Vector2(115.0, 150.0),
+			Vector2(275.0, 322.0),
+			Vector2(462.0, 512.0),
+			Vector2(665.0, 718.0),
+			Vector2(855.0, 908.0),
+			Vector2(1045.0, 1102.0),
+			Vector2(1240.0, 1296.0),
+			Vector2(1425.0, 1482.0),
+			Vector2(1595.0, 1652.0),
+		],
+		"nitro_target_bands_m": [
+			Vector2(160.0, 198.0),
+			Vector2(522.0, 568.0),
+			Vector2(775.0, 822.0),
+			Vector2(1135.0, 1188.0),
+			Vector2(1495.0, 1545.0),
+		],
+	},
+	"rajasthan": {
+		"fuel_burn_per_sec": 1.65,
+		"fuel_can_amount": 32.0,
+		"nitro_max": 50.0,
+		"nitro_refill_amount": 25.0,
+		"fuel_target_bands_m": [
+			Vector2(115.0, 150.0),
+			Vector2(262.0, 308.0),
+			Vector2(455.0, 502.0),
+			Vector2(632.0, 680.0),
+			Vector2(818.0, 868.0),
+			Vector2(988.0, 1044.0),
+		],
+		"nitro_target_bands_m": [
+			Vector2(155.0, 192.0),
+			Vector2(365.0, 410.0),
+			Vector2(568.0, 615.0),
+			Vector2(888.0, 938.0),
+		],
+	},
+	"gujarat": {
+		"fuel_burn_per_sec": 1.68,
+		"fuel_can_amount": 32.0,
+		"nitro_max": 50.0,
+		"nitro_refill_amount": 25.0,
+		"fuel_target_bands_m": [
+			Vector2(112.0, 146.0),
+			Vector2(248.0, 294.0),
+			Vector2(428.0, 474.0),
+			Vector2(598.0, 646.0),
+			Vector2(768.0, 816.0),
+			Vector2(932.0, 984.0),
+		],
+		"nitro_target_bands_m": [
+			Vector2(150.0, 186.0),
+			Vector2(345.0, 390.0),
+			Vector2(538.0, 585.0),
+			Vector2(838.0, 888.0),
+		],
+	},
+	"telangana": {
+		"fuel_burn_per_sec": 1.72,
+		"fuel_can_amount": 32.0,
+		"nitro_max": 50.0,
+		"nitro_refill_amount": 25.0,
+		"fuel_target_bands_m": [
+			Vector2(110.0, 144.0),
+			Vector2(248.0, 294.0),
+			Vector2(432.0, 480.0),
+			Vector2(622.0, 670.0),
+			Vector2(802.0, 855.0),
+		],
+		"nitro_target_bands_m": [
+			Vector2(150.0, 186.0),
+			Vector2(345.0, 390.0),
+			Vector2(544.0, 590.0),
+			Vector2(738.0, 785.0),
+		],
+	},
 }
 
 static func get_resource_profile(state_id: String) -> Dictionary:
@@ -1428,10 +1522,11 @@ static func generate_rhythm_plan(
 		var max_safe_amp := (tan(deg_to_rad(31.2)) * (roller_lambda_m * PX_PER_M)) / TAU
 		roller_amp_px = minf(roller_amp_px, max_safe_amp)
 
-		var calm_end := minf(sec_start + calm_len, feat_start)
+		var calm_end := minf(sec_start + calm_len, feat_start - 1.5) if feat_type != -1 else minf(sec_start + calm_len, feat_start)
+		calm_end = maxf(sec_start, calm_end)
 		var build_start := calm_end
 		var build_end := feat_start
-		var rest_start := feat_end
+		var rest_start := minf(sec_end, feat_end + 1.5) if feat_type != -1 else feat_end
 		var rest_end := sec_end
 
 		var sec_dict := {

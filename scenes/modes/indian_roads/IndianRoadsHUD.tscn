@@ -16,55 +16,61 @@
 [ext_resource type="Texture2D" path="res://assets/ui/buttons/button_map_pressed.png" id="14_map_btn_p"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top"]
-bg_color = Color(0.06, 0.11, 0.17, 0.90)
-border_width_bottom = 2
-border_color = Color(0.28, 0.72, 0.88, 0.75)
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 6
+bg_color = Color(0.84, 0.43, 0.06, 0.98)
+border_width_left = 3
+border_width_top = 2
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(0.18, 0.07, 0.02, 1)
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 7
+shadow_offset = Vector2(0, 3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_progress_bg"]
-bg_color = Color(0.12, 0.16, 0.22, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_progress_fill"]
-bg_color = Color(0.2, 0.85, 0.45, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fuel_fill"]
-bg_color = Color(0.95, 0.65, 0.15, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nitro_fill"]
-bg_color = Color(0.15, 0.85, 1, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
-bg_color = Color(0.10, 0.14, 0.22, 0.95)
+bg_color = Color(0.15, 0.07, 0.02, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.85, 0.2, 0.9)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 6
+border_color = Color(0.09, 0.03, 0.01, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fuel_fill"]
+bg_color = Color(0.98, 0.62, 0.10, 1)
+border_width_top = 2
+border_color = Color(1, 0.90, 0.48, 0.85)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nitro_fill"]
+bg_color = Color(0.14, 0.82, 0.98, 1)
+border_width_top = 2
+border_color = Color(0.76, 0.96, 1, 0.85)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
+bg_color = Color(0.32, 0.14, 0.04, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(0.88, 0.49, 0.09, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 7
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bottom_info"]
 bg_color = Color(0.07, 0.11, 0.17, 0.94)
@@ -86,46 +92,39 @@ script = ExtResource("1_script")
 [node name="TopBar" type="PanelContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 85.0
+offset_bottom = 88.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
 theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 8
+theme_override_constants/margin_top = 7
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 8
 
 [node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="RouteInfoVBox" type="VBoxContainer" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
+alignment = 1
 
 [node name="RouteTitleLabel" type="Label" parent="TopBar/Margin/HBox/RouteInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font_future")
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
 text = "TAMIL NADU: KANYAKUMARI → CHENNAI"
-
-[node name="RouteProgressBar" type="ProgressBar" parent="TopBar/Margin/HBox/RouteInfoVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_progress_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_progress_fill")
-max_value = 1200.0
-step = 0.0
-show_percentage = false
+text_overrun_behavior = 3
 
 [node name="MetricsHBox" type="HBoxContainer" parent="TopBar/Margin/HBox/RouteInfoVBox"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 
 [node name="DistanceLabel" type="Label" parent="TopBar/Margin/HBox/RouteInfoVBox/MetricsHBox"]
 unique_name_in_owner = true
@@ -138,10 +137,12 @@ text = "DIST: 0m / 1200m"
 [node name="NextWaypointLabel" type="Label" parent="TopBar/Margin/HBox/RouteInfoVBox/MetricsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_fonts/font = ExtResource("3_font_narrow")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.45, 0.92, 1, 0.98)
 text = "NEXT: THIRUVALLUVAR STATUE (350m)"
+text_overrun_behavior = 3
 
 [node name="SectionBadgeLabel" type="Label" parent="TopBar/Margin/HBox/RouteInfoVBox/MetricsHBox"]
 unique_name_in_owner = true
@@ -173,24 +174,25 @@ text = "0"
 
 [node name="GaugesVBox" type="VBoxContainer" parent="TopBar/Margin/HBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="FuelHBox" type="HBoxContainer" parent="TopBar/Margin/HBox/GaugesVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="FuelLabel" type="Label" parent="TopBar/Margin/HBox/GaugesVBox/FuelHBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("3_font_narrow")
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 0.85, 0.28, 1)
 text = "FUEL: 100%"
 
 [node name="FuelBar" type="ProgressBar" parent="TopBar/Margin/HBox/GaugesVBox/FuelHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(75, 8)
+custom_minimum_size = Vector2(126, 18)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_progress_bg")
@@ -200,19 +202,20 @@ show_percentage = false
 
 [node name="NitroHBox" type="HBoxContainer" parent="TopBar/Margin/HBox/GaugesVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="NitroLabel" type="Label" parent="TopBar/Margin/HBox/GaugesVBox/NitroHBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("3_font_narrow")
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.55, 0.94, 1, 1)
 text = "NITRO: 100%"
 
 [node name="NitroBar" type="ProgressBar" parent="TopBar/Margin/HBox/GaugesVBox/NitroHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(75, 8)
+custom_minimum_size = Vector2(126, 18)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_progress_bg")
@@ -240,8 +243,8 @@ expand_icon = true
 [node name="CenterContainer" type="CenterContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 88.0
-offset_bottom = 148.0
+offset_top = 94.0
+offset_bottom = 154.0
 grow_horizontal = 2
 mouse_filter = 2
 
@@ -274,6 +277,7 @@ text = "+100 Coins Reward"
 horizontal_alignment = 1
 
 [node name="BottomContainer" type="CenterContainer" parent="."]
+visible = false
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
@@ -283,114 +287,6 @@ offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-
-[node name="LandmarkInfoPanel" type="PanelContainer" parent="BottomContainer"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(650, 82)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bottom_info")
-
-[node name="Margin" type="MarginContainer" parent="BottomContainer/LandmarkInfoPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 5
-
-[node name="CardHBox" type="HBoxContainer" parent="BottomContainer/LandmarkInfoPanel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="ThumbFrame" type="PanelContainer" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox"]
-custom_minimum_size = Vector2(64, 64)
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="InfoThumbnail" type="TextureRect" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/ThumbFrame"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 56)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="VBox" type="VBoxContainer" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 2
-
-[node name="HeaderHBox" type="HBoxContainer" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="InfoCategoryLabel" type="Label" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox/HeaderHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_fonts/font = ExtResource("2_font_future")
-theme_override_font_sizes/font_size = 11
-text = "★ FAMOUS PLACE — TAMIL NADU"
-
-[node name="Spacer" type="Control" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox/HeaderHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="InfoRewardLabel" type="Label" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox/HeaderHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.96, 0.55, 1)
-theme_override_font_sizes/font_size = 12
-text = "+50 COINS"
-
-[node name="InfoCloseButton" type="Button" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox/HeaderHBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(22, 18)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 0.85)
-theme_override_font_sizes/font_size = 12
-flat = true
-text = "✕"
-
-[node name="TitleHBox" type="HBoxContainer" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="InfoTitleLabel" type="Label" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox/TitleHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-text = "THIRUVALLUVAR STATUE"
-
-[node name="InfoLocationLabel" type="Label" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox/TitleHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 8
-theme_override_colors/font_color = Color(0.42, 0.88, 1, 0.98)
-theme_override_font_sizes/font_size = 12
-text = "• Kanyakumari, Tamil Nadu"
-text_overrun_behavior = 3
-
-[node name="InfoDescriptionLabel" type="Label" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.95, 0.98, 0.96)
-theme_override_constants/line_spacing = 1
-theme_override_font_sizes/font_size = 13
-text = "A monumental 133-ft carved granite colossus honouring ancient philosopher Valluvar."
-autowrap_mode = 2
-
-[node name="InfoWhyFamousLabel" type="Label" parent="BottomContainer/LandmarkInfoPanel/Margin/CardHBox/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.5, 0.95)
-theme_override_constants/line_spacing = 1
-theme_override_font_sizes/font_size = 12
-text = "• Represents the 133 chapters of the Tirukkural, embodying virtue and love."
-autowrap_mode = 2
 
 [node name="TouchControls" type="Control" parent="."]
 layout_mode = 3

@@ -22,6 +22,10 @@ var _monsoon_cloud_sprite: Sprite2D = null
 var _drops: Array[Dictionary] = []
 var _time: float = 0.0
 var _cloud_drift_px: float = 0.0
+var suppress_screen_rain_streaks: bool = false
+
+func get_rain_intensity() -> float:
+	return clampf(rain_intensity, 0.0, 1.0)
 
 
 func _init() -> void:
@@ -141,12 +145,12 @@ func update_weather(
 
 	var active := (overcast_intensity > 0.01 or mist_intensity > 0.01 or rain_intensity > 0.01)
 
-	# Synchronized sky, clear-cloud fade-out, dark monsoon storm cloud roll-in, and landscape tone cooling
-	var sky_tint := Color.WHITE.lerp(Color(0.46, 0.54, 0.64), overcast_intensity)
-	var day_cloud_rgb := Color.WHITE.lerp(Color(0.48, 0.54, 0.62), overcast_intensity)
+	# Synchronized sky, clear-cloud fade-out, luminous monsoon cloud roll-in, and landscape tone cooling
+	var sky_tint := Color.WHITE.lerp(Color(0.60, 0.68, 0.78), overcast_intensity)
+	var day_cloud_rgb := Color.WHITE.lerp(Color(0.78, 0.83, 0.90), overcast_intensity)
 	var day_cloud_alpha := clampf(1.0 - smoothstep(0.22, 0.72, overcast_intensity), 0.0, 1.0) * 0.96
-	var dist_tint := Color.WHITE.lerp(Color(0.64, 0.71, 0.78), overcast_intensity)
-	var mid_tint := Color.WHITE.lerp(Color(0.74, 0.80, 0.85), overcast_intensity)
+	var dist_tint := Color.WHITE.lerp(Color(0.72, 0.79, 0.86), overcast_intensity)
+	var mid_tint := Color.WHITE.lerp(Color(0.78, 0.84, 0.89), overcast_intensity)
 
 	if is_instance_valid(sky_sprite):
 		sky_sprite.modulate = Color(sky_tint.r, sky_tint.g, sky_tint.b, sky_sprite.modulate.a)
@@ -166,7 +170,7 @@ func update_weather(
 		if _monsoon_cloud_layer.visible:
 			_cloud_drift_px = fmod(_cloud_drift_px - delta * (8.0 + 18.0 * rain_intensity), CLOUD_TILE_W)
 			_monsoon_cloud_layer.motion_offset.x = _cloud_drift_px
-			var storm_tint := Color(0.95, 0.97, 1.0).lerp(Color(0.76, 0.81, 0.88), overcast_intensity)
+			var storm_tint := Color(0.96, 0.98, 1.0).lerp(Color(0.86, 0.90, 0.96), overcast_intensity)
 			_monsoon_cloud_sprite.modulate = Color(storm_tint.r, storm_tint.g, storm_tint.b, deck_alpha)
 
 	if active and rain_intensity > 0.01:
@@ -230,8 +234,8 @@ class _MonsoonOverlay extends Node2D:
 					PackedColorArray([m_col, m_col, z_col, z_col])
 				)
 
-		# 3. Wind-slanted monsoon rainfall streaks + subtle wet mist sheen
-		if ri > 0.01:
+		# 3. Wind-slanted monsoon rainfall streaks (skipped when world-space RainRoadFX handles road splashes)
+		if ri > 0.01 and not controller.suppress_screen_rain_streaks:
 			var active_count := int(roundf(float(DROP_COUNT) * ri))
 			for i in range(active_count):
 				var d := controller._drops[i]

@@ -83,9 +83,13 @@ class RhythmRoadChunk:
 			if bowl_poly.size() >= 3:
 				draw_colored_polygon(bowl_poly, p_dict["bowl_col"])
 			if rim_line.size() >= 2:
-				draw_polyline(rim_line, p_dict["rim_col"], 2.8, true)
+				draw_polyline(rim_line, p_dict["rim_col"], 3.2, true)
+				var crack_l := rim_line[0]
+				var crack_r := rim_line[rim_line.size() - 1]
+				draw_line(crack_l, crack_l + Vector2(-14.0, 5.0), Color(0.08, 0.08, 0.10, 0.85), 1.8, true)
+				draw_line(crack_r, crack_r + Vector2(14.0, 5.0), Color(0.08, 0.08, 0.10, 0.85), 1.8, true)
 			if lip_line.size() >= 2:
-				draw_polyline(lip_line, p_dict["lip_col"], 2.4, true)
+				draw_polyline(lip_line, p_dict["lip_col"], 2.6, true)
 			var pebbles: Array = p_dict.get("pebbles", [])
 			var peb_col: Color = p_dict.get("peb_col", Color(0.55, 0.50, 0.44, 0.95))
 			for pb in pebbles:
@@ -165,7 +169,19 @@ static func plan_scenery_slots(
 	var start_min_x := float(opts.get("start_min_x", 400.0))
 	var end_margin_px := float(opts.get("end_margin_px", 1600.0))
 
-	var is_slot_clear := func(check_x: float, min_lm_gap: float = 1000.0) -> bool:
+	var feat_spans_px: Array[Vector2] = []
+	for s_raw in sections:
+		var s_f: Dictionary = s_raw
+		var fm: Array = s_f.get("feature_m", [0.0, 0.0])
+		if fm.size() >= 2 and float(fm[1]) > float(fm[0]) + 0.5:
+			feat_spans_px.append(Vector2(float(fm[0]) * 100.0, float(fm[1]) * 100.0))
+
+	var pothole_spans_px: Array[Vector2] = []
+	for h_raw in terrain._terrain_potholes:
+		var h: Dictionary = h_raw
+		pothole_spans_px.append(Vector2(float(h.get("x_start", float(h.get("x", 0.0)) - 200.0)), float(h.get("x_end", float(h.get("x", 0.0)) + 200.0))))
+
+	var is_footprint_clear := func(check_x: float, min_lm_gap: float = 1000.0, half_footprint: float = 180.0) -> bool:
 		if check_x < start_min_x or check_x > terrain.total_length_px - end_margin_px:
 			return false
 		if has_bridge and check_x >= bridge_min_x - bridge_clear_pad and check_x <= bridge_max_x + bridge_clear_pad:
@@ -184,18 +200,30 @@ static func plan_scenery_slots(
 					var cp_sign_x := maxf(wp.distance_m * 100.0 - 2800.0, 500.0)
 					if absf(check_x - cp_sign_x) < 600.0:
 						return false
+		for psp in pothole_spans_px:
+			if check_x + half_footprint + 220.0 >= psp.x and check_x - half_footprint - 220.0 <= psp.y:
+				return false
+		for phx in terrain.pothole_x_positions:
+			if absf(check_x - float(phx)) < half_footprint + 260.0:
+				return false
+		for fsp in feat_spans_px:
+			if check_x + half_footprint + 150.0 >= fsp.x and check_x - half_footprint - 150.0 <= fsp.y:
+				return false
 		for w_raw in warnings:
 			var wx := float((w_raw as Dictionary).get("x", -9999.0))
-			if absf(check_x - wx) < 340.0:
+			if absf(check_x - wx) < maxf(340.0, half_footprint + 180.0):
 				return false
 		for o_raw in obs_layout:
 			var ox := float((o_raw as Dictionary).get("x", -9999.0))
-			if absf(check_x - ox) < 420.0:
+			if absf(check_x - ox) < maxf(420.0, half_footprint + 240.0):
 				return false
 		for hx in terrain.hazard_zone_x_positions:
 			if absf(check_x - float(hx)) < 850.0:
 				return false
 		return true
+
+	var is_slot_clear := func(check_x: float, min_lm_gap: float = 1000.0) -> bool:
+		return is_footprint_clear.call(check_x, min_lm_gap, 210.0)
 
 	var scenic_windows: Array[Vector2] = []
 	for s_raw in sections:
@@ -238,10 +266,37 @@ static func plan_scenery_slots(
 			var res: Dictionary = slot_builder.call(cursor, win.y, is_slot_clear, rng)
 			var out_slots: Array = res.get("slots", [])
 			var out_pads: Array = res.get("pads", [])
+			var accepted_xs: Array[float] = []
 			for sl in out_slots:
-				slots.append(sl)
+				var sl_d: Dictionary = sl
+				var sl_x: float = float(sl_d.get("x", -9999.0))
+				var sl_tex: Texture2D = sl_d.get("tex", null) as Texture2D
+				var sl_h: float = float(sl_d.get("h", 80.0))
+				var sl_w: float = 120.0
+				if sl_tex != null and float(sl_tex.get_height()) > 0.0:
+					sl_w = float(sl_tex.get_width()) * (sl_h / float(sl_tex.get_height()))
+				var half_fp := maxf(70.0, sl_w * 0.56)
+				if not is_footprint_clear.call(sl_x, 900.0, half_fp):
+					continue
+				sl_d["vis_w"] = sl_w
+				slots.append(sl_d)
+				accepted_xs.append(sl_x)
+				if sl_w >= 80.0 or int(sl_d.get("z", 0)) <= -3:
+					pads.append({
+						"x": sl_x,
+						"flat_half": maxf(165.0, sl_w * 0.68 + 45.0),
+						"ease": 120.0,
+					})
 			for pd in out_pads:
-				pads.append(pd)
+				var pd_d: Dictionary = pd
+				var pd_x := float(pd_d.get("x", -9999.0))
+				var matches_acc := false
+				for ax in accepted_xs:
+					if absf(ax - pd_x) <= 2.0:
+						matches_acc = true
+						break
+				if matches_acc:
+					pads.append(pd_d)
 			cursor += maxf(240.0, float(res.get("advance", 540.0)))
 
 	terrain.set_meta(meta_key, slots)
@@ -299,6 +354,8 @@ static func spawn_chunked_world(
 		return prop_chunks[idx]
 
 	var has_bridge := bridge_max_x > bridge_min_x
+	var slots: Array = terrain.get_meta("_" + meta_prefix + "_scenery_slots", [])
+	var obs_layout_chk: Array = terrain.get_meta("indian_obstacle_layout", [])
 	var is_clear := func(check_x: float, min_gap: float = 950.0) -> bool:
 		if has_bridge and check_x >= bridge_min_x - 400.0 and check_x <= bridge_max_x + 400.0:
 			return false
@@ -309,11 +366,21 @@ static func spawn_chunked_world(
 			for wp in terrain.active_route.waypoints:
 				if absf(check_x - wp.distance_m * 100.0) < 1100.0:
 					return false
+		for h_raw in terrain._terrain_potholes:
+			var h_d: Dictionary = h_raw
+			if check_x >= float(h_d.get("x_start", 0.0)) - 260.0 and check_x <= float(h_d.get("x_end", 0.0)) + 260.0:
+				return false
+		for o_raw in obs_layout_chk:
+			if absf(check_x - float((o_raw as Dictionary).get("x", -9999.0))) < 340.0:
+				return false
+		for sl_raw in slots:
+			if absf(check_x - float((sl_raw as Dictionary).get("x", -9999.0))) < 240.0:
+				return false
 		return true
 
 	# Pothole advance warning signboards removed per gameplay update
 
-	# Road work / construction zones
+	# Road work / construction zones (exclusion-checked against potholes, obstacles & buildings, slope-grounded)
 	var tex_barricade := load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
 	var tex_cone := load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png")
 	for hz_x in terrain.hazard_zone_x_positions:
@@ -322,19 +389,29 @@ static func spawn_chunked_world(
 				for off: float in [-1300.0, -650.0, 650.0, 1300.0]:
 					var cx: float = hz_x + off
 					if is_clear.call(cx, 300.0):
-						add_sprite(get_prop_chunk.call(cx), tex_cone, 30.0, cx, terrain.get_height_at(cx), -1)
+						var cy := maxf(terrain.get_height_at(cx), maxf(terrain.get_height_at(cx - 12.0), terrain.get_height_at(cx + 12.0)))
+						add_sprite(get_prop_chunk.call(cx), tex_cone, 30.0, cx, cy, -1)
 			if tex_barricade:
-				add_sprite(get_prop_chunk.call(hz_x), tex_barricade, 50.0, hz_x, terrain.get_height_at(hz_x), -1)
+				var by := maxf(terrain.get_height_at(hz_x), maxf(terrain.get_height_at(hz_x - 24.0), terrain.get_height_at(hz_x + 24.0)))
+				add_sprite(get_prop_chunk.call(hz_x), tex_barricade, 50.0, hz_x, by, -1)
 
-	# Instantiate pre-planned scenery slots on calm level pads (y from get_height_at)
-	var slots: Array = terrain.get_meta("_" + meta_prefix + "_scenery_slots", [])
+	# Instantiate pre-planned scenery slots on calm level pads (footprint-grounded to lowest corner height)
 	for sl_raw in slots:
 		var sl: Dictionary = sl_raw
 		var sx: float = float(sl["x"])
 		var tex_node: Texture2D = sl["tex"] as Texture2D
 		var sh: float = float(sl["h"])
 		var sz: int = int(sl["z"])
-		var spr := add_sprite(get_prop_chunk.call(sx), tex_node, sh, sx, terrain.get_height_at(sx), sz)
+		var est_w := float(sl.get("vis_w", 0.0))
+		if est_w <= 0.0 and tex_node != null and float(tex_node.get_height()) > 0.0:
+			est_w = float(tex_node.get_width()) * (sh / float(tex_node.get_height()))
+		var sample_hw := clampf(est_w * 0.42, 14.0, 155.0)
+		var y_mid := terrain.get_height_at(sx)
+		var y_left := terrain.get_height_at(sx - sample_hw)
+		var y_right := terrain.get_height_at(sx + sample_hw)
+		# Use the lowest ground point (largest Y) across the building/prop base so no side ever floats
+		var grounded_y := maxf(y_mid, maxf(y_left, y_right))
+		var spr := add_sprite(get_prop_chunk.call(sx), tex_node, sh, sx, grounded_y, sz)
 		if spr and bool(sl.get("flip_h", false)):
 			spr.flip_h = true
 
@@ -1150,12 +1227,13 @@ static func add_sprite(parent: Node2D, tex: Texture2D, target_height: float, pos
 		s = target_height / th
 		spr.scale = Vector2(s, s)
 	var vis_w := maxf(20.0, float(tex.get_width()) * s)
-	var sh_w := clampf(vis_w * 0.84, 24.0, 195.0)
+	var base_sink := 6.5 if (vis_w >= 85.0 or z_idx <= -3) else 3.5
+	var sh_w := clampf(vis_w * 0.86, 24.0, 210.0)
 	var sh_h := clampf(vis_w * 0.16, 6.5, 22.0)
 	var sh_alpha := 0.36 if target_height <= 125.0 else 0.32
-	ShadowHelper.attach_shadow(parent, Vector2(pos_x + 4.0, road_y + 2.5), sh_w, sh_h, sh_alpha, z_idx, false, false)
+	ShadowHelper.attach_shadow(parent, Vector2(pos_x + 4.0, road_y + 2.0), sh_w, sh_h, sh_alpha, z_idx, false, false)
 	spr.centered = true
-	spr.position = Vector2(pos_x, road_y + 3.0 - (target_height * 0.5))
+	spr.position = Vector2(pos_x, road_y + base_sink - (target_height * 0.5))
 	spr.z_index = z_idx
 
 	if _is_foliage_tree_texture(tex, target_height):
@@ -1179,53 +1257,16 @@ static func add_sprite(parent: Node2D, tex: Texture2D, target_height: float, pos
 
 ## Spawns foreground grass/rock tufts along the lower verge (+21px) outside bridges and pothole bowls.
 static func spawn_foreground_verge(
-	terrain: IndianRoadTerrainV2,
-	get_prop_chunk: Callable,
-	textures: Array[Texture2D],
-	seed_val: int,
-	start_x: float = 340.0,
-	step_range: Vector2 = Vector2(460.0, 780.0),
-	height_range: Vector2 = Vector2(36.0, 50.0),
-	bridge_min_x: float = 0.0,
-	bridge_max_x: float = -1.0
+	_terrain: IndianRoadTerrainV2,
+	_get_prop_chunk: Callable,
+	_textures: Array[Texture2D],
+	_seed_val: int,
+	_start_x: float = 340.0,
+	_step_range: Vector2 = Vector2(460.0, 780.0),
+	_height_range: Vector2 = Vector2(36.0, 50.0),
+	_bridge_min_x: float = 0.0,
+	_bridge_max_x: float = -1.0
 ) -> void:
-	if textures.is_empty():
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_val
-	var holes: Array = terrain.get_meta("terrain_potholes", [])
-	var has_bridge := bridge_max_x > bridge_min_x
-	var fg_x := start_x
-	var last_idx := -1
-	while fg_x < terrain.total_length_px - 300.0:
-		var blocked := has_bridge and fg_x >= bridge_min_x - 140.0 and fg_x <= bridge_max_x + 140.0
-		if not blocked:
-			for h_raw in holes:
-				var h: Dictionary = h_raw
-				if fg_x >= float(h.get("x_start", 0.0)) - 60.0 and fg_x <= float(h.get("x_end", 0.0)) + 60.0:
-					blocked = true
-					break
-		if not blocked:
-			last_idx = pick_non_repeat(rng, textures.size(), last_idx)
-			var tex := textures[last_idx]
-			if tex != null:
-				var fy := terrain.get_height_at(fg_x) + 21.0
-				var fg_h := rng.randf_range(height_range.x, height_range.y)
-				var s := 1.0
-				var th := float(tex.get_height())
-				if th > 0.0:
-					s = fg_h / th
-				var vis_w := maxf(18.0, float(tex.get_width()) * s)
-				var chunk_node: Node2D = get_prop_chunk.call(fg_x)
-				ShadowHelper.attach_shadow(chunk_node, Vector2(fg_x + 2.5, fy + fg_h * 0.22), clampf(vis_w * 0.85, 22.0, 74.0), 8.5, 0.30, 2, false, false)
-				var spr := Sprite2D.new()
-				spr.texture = tex
-				if th > 0.0:
-					spr.scale = Vector2(s, s)
-				spr.centered = true
-				spr.flip_h = (rng.randf() < 0.5)
-				spr.position = Vector2(fg_x, fy - fg_h * 0.25)
-				spr.z_index = 2
-				spr.material = ShadowHelper.get_shared_prop_depth_material()
-				chunk_node.add_child(spr)
-		fg_x += rng.randf_range(step_range.x, step_range.y)
+	# Disabled: roadside foreground lumps placed at z=2 sat directly on top of the road asphalt,
+	# resembling small green rock-like obstacles and repeating opaque cutouts across maps.
+	return

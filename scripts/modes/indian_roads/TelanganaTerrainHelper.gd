@@ -38,7 +38,7 @@ static func plan_scenery_slots(
 			var btex := bldg_pool[int(st["last_bldg"])]
 			if btex:
 				var th := rng.randf_range(86.0, 118.0) if (btex == tex["wall_golconda"] or btex == tex["boulder_tor"]) else rng.randf_range(108.0, 142.0)
-				slots.append({"x": snappedf(cursor, 1.0), "tex": btex, "h": th, "z": -4, "flip_h": (btex != tex["shop_chai"] and rng.randf() < 0.45)})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": btex, "h": th, "z": -4, "flip_h": (btex == tex["boulder_tor"] and rng.randf() < 0.45)})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 145.0, "ease": 95.0})
 				if rng.randf() < 0.50 and tex["tree_gulmohar"] and tex["tree_neem"]:
 					var tx := cursor + rng.randf_range(145.0, 210.0)
@@ -58,12 +58,12 @@ static func plan_scenery_slots(
 					pads.append({"x": snappedf(lx, 1.0), "flat_half": 90.0, "ease": 70.0})
 			adv = rng.randf_range(640.0, 940.0)
 		else:
-			var bs: Texture2D = tex["boulder_tor"] if (d_m >= 685.0 and tex["boulder_tor"]) else tex["bush_scrub"]
+			var bs: Texture2D = tex["boulder_tor"] if (d_m >= 685.0 and tex["boulder_tor"]) else tex["bush_bougain"]
 			if bs:
-				var bh := rng.randf_range(68.0, 92.0) if bs == tex["boulder_tor"] else rng.randf_range(46.0, 68.0)
+				var bh := rng.randf_range(68.0, 92.0) if bs == tex["boulder_tor"] else rng.randf_range(44.0, 60.0)
 				slots.append({"x": snappedf(cursor, 1.0), "tex": bs, "h": bh, "z": -2, "flip_h": rng.randf() < 0.5})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
-			adv = rng.randf_range(640.0, 960.0)
+			adv = rng.randf_range(680.0, 1020.0)
 
 		return {"slots": slots, "pads": pads, "advance": adv}
 
