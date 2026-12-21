@@ -33,14 +33,16 @@ const LEVEL_COMPLETE_PANEL_DELAY: float = 1.1
 const SURVIVAL_REVERSE_TORQUE_SCALE: float = 0.45
 
 const DEFAULT_OBSTACLES: Array[PackedScene] = [
-	preload("res://scenes/modes/survival/obstacles/idli_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/dosa_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/vada_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/samosa_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/murukku_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/pani_puri_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/jalebi_obstacle.tscn"),
-	preload("res://scenes/modes/survival/obstacles/coconut_obstacle.tscn")
+	preload("res://scenes/modes/survival/obstacles/SurvivalFallingMetalSheet.tscn"),
+	preload("res://scenes/modes/survival/obstacles/SurvivalFallingACUnit.tscn"),
+	preload("res://scenes/modes/survival/obstacles/SurvivalFallingSatelliteDish.tscn"),
+	preload("res://scenes/modes/survival/obstacles/SurvivalFallingConcreteChunks.tscn"),
+	preload("res://scenes/modes/survival/obstacles/SurvivalRollingGiantTire.tscn"),
+	preload("res://scenes/modes/survival/obstacles/SurvivalRustyRollingBarrel.tscn")
+]
+const PROXIMITY_HAZARDS: Array[PackedScene] = [
+	preload("res://scenes/modes/survival/obstacles/SurvivalFallingTrafficSignal.tscn"),
+	preload("res://scenes/modes/survival/obstacles/SurvivalFallingStreetlight.tscn")
 ]
 const DEFAULT_WARNING: PackedScene = preload("res://scenes/modes/survival/warnings/obstacle_warning.tscn")
 const DEFAULT_UNBURNED_ASTEROID: PackedScene = preload("res://scenes/modes/survival/obstacles/unburned_asteroid_obstacle.tscn")
@@ -145,6 +147,7 @@ var current_lives: int = 3
 var extra_life_used: bool = false
 var is_invulnerable: bool = false
 var _invulnerability_timer: float = 0.0
+var _damaged_obstacle_ids: Dictionary = {}
 
 var survival_time: float = 0.0
 var survival_distance: float = 0.0
@@ -290,8 +293,12 @@ func _play_obstacle_impact_sfx(obstacle_id: String, obstacle_node: Node = null) 
 
 	if "burning" in id or "flaming" in id:
 		play_sfx(SFX_ASTEROID_FLAMING, 0.0)
-	elif "unburned" in id or "asteroid" in id or "rock" in id:
-		play_sfx(SFX_ASTEROID_NORMAL, 0.0)
+	elif "unburned" in id or "asteroid" in id or "rock" in id or "concrete" in id or "ac_unit" in id:
+		play_sfx(SFX_ASTEROID_NORMAL, -1.0)
+	elif "tire" in id:
+		play_sfx(SFX_FOOD_COCONUT, -1.0)
+	elif "metal" in id or "barrel" in id or "satellite" in id or "traffic" in id or "streetlight" in id:
+		play_sfx(SFX_POTHOLE, -2.0)
 	elif "idli" in id or "jalebi" in id:
 		play_sfx(SFX_FOOD_SQUISH, -1.0)
 	elif "pani" in id or "puri" in id:
@@ -534,6 +541,10 @@ func start_run() -> void:
 	if is_instance_valid(terrain_generator):
 		terrain_generator.reset_generator(terrain_generator.initial_spawn_point)
 
+	# Place roadside proximity-triggered hazards (Traffic Signal & Streetlight) upright along the route (Medium & Hard only)
+	difficulty_config = SurvivalDifficultyConfig.get_config(selected_difficulty)
+	_spawn_roadside_proximity_hazards()
+
 	# 7. Calculate new ground surface position safely above the terrain contour
 	var spawn_pos := _compute_safe_vehicle_spawn_pos(0.0, vehicle)
 
@@ -564,6 +575,10 @@ func start_run() -> void:
 		if "trauma" in follow_camera:
 			follow_camera.trauma = 0.0
 
+	var env_node := get_node_or_null("DestroyedCityEnvironment")
+	if is_instance_valid(env_node) and env_node.has_method("reset_for_race_start"):
+		env_node.reset_for_race_start()
+
 	# 13. Reset HUD and three-life system
 	current_lives = max_lives
 	extra_life_used = false
@@ -579,6 +594,7 @@ func start_run() -> void:
 		shield.reset_run(false)
 	is_invulnerable = false
 	_invulnerability_timer = 0.0
+	_damaged_obstacle_ids.clear()
 	survival_time = 0.0
 	survival_distance = 0.0
 	_spawn_timer = maxf(0.0, base_spawn_interval - 1.2) if enable_obstacle_spawning else 0.0
@@ -884,7 +900,46 @@ func _trigger_obstacle_spawn() -> void:
 	if obs.has_method("get_time_to_impact"):
 		impact_duration = maxf(0.3, obs.get_time_to_impact())
 
-	# Upcoming obstacle warning visual indicator & warning SFX removed per gameplay update.
+	if bool(difficulty_config.get("food_warnings", true)):
+		warning_requested.emit(landing_pos, impact_duration)
+		if is_instance_valid(warning_scene):
+			var w_inst := warning_scene.instantiate() as Node2D
+			if is_instance_valid(w_inst):
+				w_inst.global_position = landing_pos
+				w_inst.z_index = 6
+				if is_instance_valid(obstacle_container):
+					obstacle_container.add_child(w_inst)
+				else:
+					add_child(w_inst)
+				if w_inst.has_method("start_warning"):
+					w_inst.start_warning(impact_duration)
+				play_sfx(SFX_WARNING, -4.0)
+
+var _last_obstacle_idx: int = -1
+
+func _spawn_roadside_proximity_hazards() -> void:
+	if not enable_obstacle_spawning or PROXIMITY_HAZARDS.is_empty():
+		return
+	if not bool(difficulty_config.get("proximity_hazards", false)):
+		return
+	var max_x: float = finish_world_x - FINISH_OBSTACLE_CLEAR_ZONE if finish_world_x > 0.0 else 48000.0
+	var hx: float = 1200.0
+	var idx: int = 0
+	while hx < max_x:
+		var haz_scene: PackedScene = PROXIMITY_HAZARDS[idx % PROXIMITY_HAZARDS.size()]
+		if haz_scene != null:
+			var haz := haz_scene.instantiate() as Node2D
+			if is_instance_valid(haz):
+				var sy: float = get_terrain_surface_y(hx)
+				haz.global_position = Vector2(hx, sy)
+				if is_instance_valid(obstacle_container):
+					obstacle_container.add_child(haz)
+				else:
+					add_child(haz)
+				if haz.has_signal("obstacle_hit") and not haz.obstacle_hit.is_connected(_on_obstacle_reported_hit):
+					haz.obstacle_hit.connect(_on_obstacle_reported_hit.bind(haz))
+		idx += 1
+		hx += 1650.0
 
 func _spawn_obstacle_at(target_x: float) -> Node2D:
 	if not enable_obstacle_spawning or current_state != RunState.PLAYING or obstacle_scenes.is_empty():
@@ -893,6 +948,9 @@ func _spawn_obstacle_at(target_x: float) -> Node2D:
 		return null
 
 	var scene_idx := randi() % obstacle_scenes.size()
+	if obstacle_scenes.size() > 1 and scene_idx == _last_obstacle_idx:
+		scene_idx = (scene_idx + 1 + (randi() % (obstacle_scenes.size() - 1))) % obstacle_scenes.size()
+	_last_obstacle_idx = scene_idx
 	var selected_scene: PackedScene = obstacle_scenes[scene_idx]
 	if selected_scene == null:
 		return null
@@ -928,6 +986,8 @@ func _spawn_obstacle_at(target_x: float) -> Node2D:
 
 func _trigger_unburned_asteroid_spawn() -> Node2D:
 	if not enable_obstacle_spawning or current_state != RunState.PLAYING or unburned_asteroid_scene == null:
+		return null
+	if not bool(difficulty_config.get("unburned_asteroids", false)):
 		return null
 
 	var target_x: float = 0.0
@@ -1058,9 +1118,10 @@ func _on_obstacle_reported_hit(obstacle_id: String, hit_pos: Vector2, obs_ref: N
 func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null) -> bool:
 	if current_state != RunState.PLAYING:
 		return false
-	if is_invulnerable:
-		return false
 	if is_instance_valid(obstacle_node):
+		var obs_instance_id: int = obstacle_node.get_instance_id()
+		if _damaged_obstacle_ids.has(obs_instance_id):
+			return false
 		var can_dmg: Variant = obstacle_node.get("can_damage_vehicle")
 		if can_dmg != null and not bool(can_dmg):
 			return false
@@ -1069,8 +1130,12 @@ func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null
 			return false
 		# The bubble absorbs obstacle hits instead of losing a life.
 		if is_instance_valid(shield) and shield.is_protecting():
+			_damaged_obstacle_ids[obs_instance_id] = true
 			shield.absorb_impact((obstacle_node as Node2D).global_position if obstacle_node is Node2D else (vehicle as Node2D).global_position)
 			return false
+		_damaged_obstacle_ids[obs_instance_id] = true
+	elif is_invulnerable:
+		return false
 
 	# Play collision impact SFX for confirmed hit
 	_play_obstacle_impact_sfx(_obstacle_id, obstacle_node)

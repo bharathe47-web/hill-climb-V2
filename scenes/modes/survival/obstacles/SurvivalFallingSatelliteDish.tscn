@@ -1,0 +1,39 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/components/survival_obstacles/SurvivalCityFallingObstacle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_main.png" id="2_main"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_pose_02.png" id="3_p2"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_pose_03.png" id="4_p3"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_pose_04.png" id="5_p4"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_pose_05.png" id="6_p5"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_broken.png" id="7_broken"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/falling_satellite_dish/satellite_dish_impact.png" id="8_impact"]
+[ext_resource type="PackedScene" uid="uid://ground_shadow_001" path="res://scenes/modes/survival/shadows/ground_shadow.tscn" id="9_shadow"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_dish"]
+radius = 40.0
+
+[node name="SurvivalFallingSatelliteDish" type="Node2D"]
+script = ExtResource("1_script")
+obstacle_id = "falling_satellite_dish"
+fall_speed = 415.0
+rotation_speed = 1.45
+pose_textures = Array[Texture2D]([ExtResource("2_main"), ExtResource("3_p2"), ExtResource("4_p3"), ExtResource("5_p4"), ExtResource("6_p5")])
+landed_texture = ExtResource("7_broken")
+impact_texture = ExtResource("8_impact")
+impact_scale = 0.54
+target_visual_size = 96.0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.57, 0.57)
+texture = ExtResource("2_main")
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("CircleShape2D_dish")
+
+[node name="GroundShadow" parent="." instance=ExtResource("9_shadow")]
+base_scale = Vector2(0.68, 0.48)

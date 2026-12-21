@@ -77,8 +77,12 @@ func _test_issue_2_and_4_ground_continuity_and_vehicle_alignment(root: Window) -
 	for seg in t_gen.active_segments:
 		assert(seg.theme == TerrainSegment.TerrainTheme.DESTROYED_CITY, "Segments must inherit DESTROYED_CITY theme")
 		assert(seg.collision_polygon.polygon.size() > 0, "Segments must have collision polygon vertices")
-		assert(seg.collision_polygon.polygon == seg.ground_polygon.polygon, "Segment visual and collision geometry must match exactly")
-		assert(seg.ground_polygon.texture.resource_path.ends_with("survival_drivable_ground_strip.png") or seg.ground_polygon.texture.resource_path.ends_with("apocalyptic_ground_seamless.png"), "Ground visual must use destroyed city terrain strip")
+		# Wasteland visuals: the visible crust top edge and the collision top edge are both
+		# exactly the generated surface (collision keeps the full deep body below it).
+		var n_surf: int = seg.generated_surface_points.size()
+		assert(seg.collision_polygon.polygon.slice(0, n_surf) == seg.generated_surface_points, "Segment visual and collision surface geometry must match exactly")
+		assert(seg.ground_polygon.polygon.slice(0, n_surf) == seg.generated_surface_points, "Visible surface edge must follow collision surface exactly")
+		assert(seg.ground_polygon.texture.resource_path.ends_with("abandoned_city/terrain/survival_city_road_surface_crust.png"), "Ground visual must use abandoned-city road crust")
 		for pt in seg.generated_surface_points:
 			var world_y: float = seg.global_position.y + pt.y
 			min_y = minf(min_y, world_y)
@@ -147,6 +151,8 @@ func _test_issue_5_destroyed_city_visual_consistency(root: Window) -> void:
 			assert(not "countryside" in path, "Survival environment must not contain countryside assets: %s" % path)
 			assert(not "village" in path, "Survival environment must not contain village assets: %s" % path)
 			assert(not "thatched" in path, "Survival environment must not contain thatched assets: %s" % path)
+			assert(not "wasteland" in path, "Survival environment must not contain desert wasteland assets: %s" % path)
+			assert(not "fossil" in path, "Survival environment must not contain fossil assets: %s" % path)
 		for child in n.get_children():
 			nodes_to_check.append(child)
 

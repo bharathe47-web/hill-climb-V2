@@ -514,9 +514,9 @@ const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/h
 const TEX_HELL_DECK: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png")
 const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png")
 
-# Preloaded Destroyed City terrain textures
-const TEX_SURVIVAL_GROUND: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_ground_seamless.png")
-const TEX_SURVIVAL_SUBSOIL: Texture2D = preload("res://assets/environment/survival/destroyed_city/terrain/dusty_ground/apocalyptic_subsoil_seamless.png")
+# Survival (Destroyed City theme) terrain visuals come from AbandonedCityTerrainVisuals
+# (res://assets/modes/survival/abandoned_city/). Legacy wasteland/ and destroyed_city/ textures
+# are kept on disk untouched and no longer referenced by Survival Mode.
 
 # Preloaded countryside scenery textures
 const TEX_BUSHES: Array = [
@@ -554,22 +554,6 @@ const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/a
 const TEX_PROPS: Array = [
 	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
 ]
-
-# Preloaded Destroyed City decorations (Clean 2.5D rubble, barriers, stones — zero pixel slab boxes)
-const TEX_CITY_RUBBLE: Array = [
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png"),
-	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_01.png")
-]
-const TEX_CITY_ROCKS: Array = [
-	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_01.png"),
-	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_02.png"),
-	preload("res://assets/environment/survival/destroyed_city/terrain/rocks/small_stone_03.png")
-]
-const TEX_CITY_PROPS: Array = [
-	preload("res://assets/environment/survival/destroyed_city/props/barriers_and_fences/concrete_road_barrier_single.png"),
-	preload("res://assets/terrain/rocks/large_rock_boulder_01.png")
-]
-const TEX_CITY_ROADS: Array = []
 
 func _apply_geometry() -> void:
 	if generated_surface_points.size() < 2:
@@ -719,6 +703,9 @@ func _apply_geometry() -> void:
 	if theme == TerrainTheme.DESTROYED_CITY and not is_heaven and not is_hell:
 		_apply_destroyed_city_geometry(poly_pts, first_pt, last_pt, local_bottom_y)
 		return
+	# Non-Survival segment: make sure no Survival visual layers linger (pooled reuse).
+	AbandonedCityTerrainVisuals.hide_for(self)
+	WastelandTerrainVisuals.hide_for(self)
 
 	var hell_bot_pts := PackedVector2Array()
 	if is_hell and generated_surface_points.size() >= 2:
@@ -1338,58 +1325,33 @@ func _surface_slope_angle_from_normal(normal: Vector2) -> float:
 	# This returns 0 radians for level terrain and the tangent angle on slopes.
 	return atan2(normal.x, -normal.y)
 
-## Survival (Destroyed City) theme keeps its own full-depth textured ground look.
-func _apply_destroyed_city_geometry(poly_pts: PackedVector2Array, first_pt: Vector2, last_pt: Vector2, local_bottom_y: float) -> void:
+## Survival (Destroyed City theme) uses the abandoned-city road and retaining wall visuals.
+## VISUAL ONLY: the collision polygon was already assigned from poly_pts in _apply_geometry()
+## and is not read or written here. See AbandonedCityTerrainVisuals for the layer stack.
+func _apply_destroyed_city_geometry(_poly_pts: PackedVector2Array, _first_pt: Vector2, _last_pt: Vector2, local_bottom_y: float) -> void:
 	var facade := _get_or_create_bridge_facade()
 	if facade:
 		facade.visible = false
 	if is_instance_valid(_hell_lava_seep_root):
 		_hell_lava_seep_root.visible = false
-	if ground_polygon:
-		ground_polygon.polygons = []
-		var ground_uv := PackedVector2Array()
-		for v in poly_pts:
-			ground_uv.append(Vector2(position.x + v.x, position.y + v.y))
-		ground_polygon.uv = ground_uv
-		ground_polygon.vertex_colors = PackedColorArray()
-		ground_polygon.polygon = poly_pts
-		ground_polygon.color = Color(0.70, 0.58, 0.46, 1.0)
-		ground_polygon.texture = TEX_SURVIVAL_GROUND
-		ground_polygon.texture_scale = Vector2(1.0, 1.0)
-		ground_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		ground_polygon.z_index = 0
-	
-	# 2. Build subsoil polygon starting directly at the surface (pt.y) for 100% solid, gap-free bedrock
-	if subsoil_polygon:
-		var subsoil_pts := PackedVector2Array()
-		for pt in generated_surface_points:
-			subsoil_pts.append(pt)
-		subsoil_pts.append(Vector2(last_pt.x, local_bottom_y))
-		subsoil_pts.append(Vector2(first_pt.x, local_bottom_y))
-		var subsoil_uv := PackedVector2Array()
-		for v in subsoil_pts:
-			subsoil_uv.append(Vector2(position.x + v.x, position.y + v.y))
-		subsoil_polygon.polygon = subsoil_pts
-		subsoil_polygon.uv = subsoil_uv
-		subsoil_polygon.vertex_colors = PackedColorArray()
-		subsoil_polygon.visible = true
-		subsoil_polygon.color = Color(0.48, 0.38, 0.28, 1.0)
-		subsoil_polygon.texture = TEX_SURVIVAL_SUBSOIL
-		subsoil_polygon.texture_scale = Vector2(1.0, 1.0)
-		subsoil_polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		subsoil_polygon.z_index = 0
-	
-	# 3. Surface Road Ribbon & Driving Boundary
-	# Remove secondary winding road ribbons and duplicate light-colored outlines.
-	# Keep strictly ONE main driving road rendered by ground_polygon and subsoil_polygon.
+	WastelandTerrainVisuals.hide_for(self)
+	AbandonedCityTerrainVisuals.build(
+		self,
+		generated_surface_points,
+		local_bottom_y,
+		ground_polygon,
+		subsoil_polygon
+	)
+	# Keep strictly ONE driving road: the legacy GrassLine ribbons stay off in Survival
+	# (the wasteland crust draws its own outline on the same contour).
 	if grass_line:
 		grass_line.visible = false
 		grass_line.points = PackedVector2Array()
 	if grass_highlight_line:
 		grass_highlight_line.visible = false
 		grass_highlight_line.points = PackedVector2Array()
-	
-	# 4. Optional procedural surface details (rocks, boulders, fences, signs)
+
+	# Surface props (half-buried rubble, slabs, dead trees, bones, landmarks) - no colliders
 	if decorations_root:
 		_build_decorations()
 
@@ -1719,81 +1681,8 @@ func _build_decorations() -> void:
 				_attach_prop_25d_grounding(spr, pt, true, 0.28)
 
 func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:
-	# 1. Ground cracks along the road surface (subtle, aligned, never a separate road)
-	if rng.randf() < 0.60 and not TEX_CITY_ROADS.is_empty():
-		var r_idx := rng.randi_range(2, generated_surface_points.size() - 3)
-		var r_pt := generated_surface_points[r_idx]
-		var r_next := generated_surface_points[r_idx + 1]
-		var r_dir := (r_next - r_pt).normalized()
-		var road_tex: Texture2D = TEX_CITY_ROADS[rng.randi() % TEX_CITY_ROADS.size()]
-		var road_sprite := Sprite2D.new()
-		road_sprite.texture = road_tex
-		road_sprite.z_index = -3
-		var r_scale := rng.randf_range(0.25, 0.35)
-		road_sprite.scale = Vector2(r_scale, r_scale)
-		road_sprite.offset = Vector2(0, -road_tex.get_height() * 0.5)
-		road_sprite.position = r_pt + Vector2(0, 8)
-		road_sprite.rotation = clampf(r_dir.angle() * 0.35, -0.3, 0.3)
-		decorations_root.add_child(road_sprite)
-
-	# 2. Concrete debris / boulders (crisp 2.5D stones only)
-	var num_rubble := rng.randi_range(2, 3)
-	for i in range(num_rubble):
-		var rub_idx := rng.randi_range(2, generated_surface_points.size() - 3)
-		var rub_pt := generated_surface_points[rub_idx]
-		var rub_next := generated_surface_points[rub_idx + 1]
-		var rub_dir := (rub_next - rub_pt).normalized()
-		var rub_tex: Texture2D = TEX_CITY_RUBBLE[rng.randi() % TEX_CITY_RUBBLE.size()]
-		var rub_sprite := Sprite2D.new()
-		rub_sprite.texture = rub_tex
-		rub_sprite.flip_h = rng.randf() < 0.5
-		rub_sprite.modulate = Color(0.84, 0.78, 0.72, 1.0)
-		rub_sprite.z_index = -2
-		var rub_scale := rng.randf_range(0.28, 0.38)
-		rub_sprite.scale = Vector2(rub_scale, rub_scale)
-		rub_sprite.offset = Vector2(0, -rub_tex.get_height() * 0.45)
-		rub_sprite.position = rub_pt + Vector2(0, 8)
-		rub_sprite.rotation = clampf(rub_dir.angle() * 0.35, -0.3, 0.3)
-		decorations_root.add_child(rub_sprite)
-		_attach_prop_25d_grounding(rub_sprite, rub_pt + Vector2(0, 6), false, 0.36)
-
-	# 3. Destroyed city props (weathered Jersey barrier & cracked granite boulders)
-	if rng.randf() < 0.65 and not TEX_CITY_PROPS.is_empty():
-		var p_idx := rng.randi_range(2, generated_surface_points.size() - 3)
-		var p_pt := generated_surface_points[p_idx]
-		var p_next := generated_surface_points[p_idx + 1]
-		var p_dir := (p_next - p_pt).normalized()
-		var prop_tex: Texture2D = TEX_CITY_PROPS[rng.randi() % TEX_CITY_PROPS.size()]
-		var prop_sprite := Sprite2D.new()
-		prop_sprite.texture = prop_tex
-		prop_sprite.flip_h = rng.randf() < 0.5
-		prop_sprite.z_index = -2
-		var p_scale := rng.randf_range(0.32, 0.42)
-		prop_sprite.scale = Vector2(p_scale, p_scale)
-		prop_sprite.offset = Vector2(0, -prop_tex.get_height() * 0.5 + 2)
-		prop_sprite.position = p_pt + Vector2(0, 4)
-		prop_sprite.rotation = clampf(p_dir.angle() * 0.35, -0.3, 0.3)
-		decorations_root.add_child(prop_sprite)
-		_attach_prop_25d_grounding(prop_sprite, p_pt + Vector2(0, 4), false, 0.38)
-
-	# 4. Small rocks & stones scattered along surface edge (compact pebbles only)
-	var num_rocks := rng.randi_range(2, 4)
-	for s in range(num_rocks):
-		var s_idx := rng.randi_range(2, generated_surface_points.size() - 3)
-		var s_pt := generated_surface_points[s_idx]
-		var s_next := generated_surface_points[s_idx + 1]
-		var s_dir := (s_next - s_pt).normalized()
-		var rock_tex: Texture2D = TEX_CITY_ROCKS[rng.randi() % TEX_CITY_ROCKS.size()]
-		var rock_sprite := Sprite2D.new()
-		rock_sprite.texture = rock_tex
-		rock_sprite.z_index = -1
-		var s_scale := rng.randf_range(0.18, 0.28)
-		rock_sprite.scale = Vector2(s_scale, s_scale)
-		rock_sprite.offset = Vector2(0, -rock_tex.get_height() * 0.5)
-		rock_sprite.position = s_pt + Vector2(0, 4)
-		rock_sprite.rotation = clampf(s_dir.angle() * 0.4, -0.35, 0.35)
-		decorations_root.add_child(rock_sprite)
-		_attach_prop_25d_grounding(rock_sprite, s_pt + Vector2(0, 3), false, 0.34)
+	# Abandoned-city roadside dressing (visual-only Sprite2D nodes, zero colliders).
+	AbandonedCityTerrainVisuals.build_props(self, decorations_root, generated_surface_points, segment_length, rng)
 
 func _build_foreboding_runway_decorations() -> void:
 	if generated_surface_points.size() < 4:
