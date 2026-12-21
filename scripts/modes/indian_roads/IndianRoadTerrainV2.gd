@@ -1973,7 +1973,11 @@ func _add_roadside_sprite(tex: Texture2D, target_height: float, pos_x: float, ro
 	spr.centered = true
 	spr.position = Vector2(pos_x, road_y - (target_height * 0.5))
 	spr.z_index = z_idx
-	if target_height <= 125.0:
+	var tex_p := tex.resource_path.to_lower()
+	var is_foliage := target_height >= 110.0 and (("tree_" in tex_p) or ("palm" in tex_p) or ("banyan" in tex_p) or ("neem" in tex_p) or ("babul" in tex_p) or ("gulmohar" in tex_p) or ("coconut" in tex_p) or ("banana" in tex_p) or ("acacia" in tex_p))
+	if is_foliage:
+		spr.material = GroundContactShadowHelper.get_shared_foliage_wind_material()
+	elif target_height <= 175.0:
 		spr.material = GroundContactShadowHelper.get_shared_prop_depth_material()
 	props_container.add_child(spr)
 	return spr

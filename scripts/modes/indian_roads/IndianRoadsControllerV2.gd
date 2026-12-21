@@ -21,13 +21,28 @@ const ObstacleRuntimeSystemScript = preload("res://scripts/modes/indian_roads/Ob
 const RainRoadFXHelperScript = preload("res://scripts/modes/indian_roads/RainRoadFXHelper.gd")
 const BridgeChallengeSystemScript = preload("res://scripts/modes/indian_roads/BridgeChallengeSystem.gd")
 const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
+const IndianRoadsAmbienceFXScript = preload("res://scripts/modes/indian_roads/IndianRoadsAmbienceFX.gd")
+const SHADER_SEAMLESS_STRIP = preload("res://scripts/shaders/parallax_seamless_strip.gdshader")
+const SHADER_RIDGE_DEPTH = preload("res://scripts/shaders/parallax_ridge_depth.gdshader")
+const SHADER_REALISTIC_SUN = preload("res://scripts/shaders/realistic_sun.gdshader")
 const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/hitslab-indian-indian-music-634358.mp3")
 
 var _storm_controller: StormEventControllerScript = null
 var _obstacle_runtime: ObstacleRuntimeSystemScript = null
 var _rain_fx: RainRoadFXHelperScript = null
 var _bridge_system: BridgeChallengeSystemScript = null
+var _ambience_fx: IndianRoadsAmbienceFXScript = null
 var _pending_storm_crash_toast: bool = false
+
+static var _shared_strip_mat: ShaderMaterial = null
+static var _shared_sun_quad_tex: ImageTexture = null
+var _sun_layer: ParallaxLayer = null
+var _sun_sprite: Sprite2D = null
+var _sun_mat: ShaderMaterial = null
+var _sun_base_color: Color = Color(1.0, 0.94, 0.72, 1.0)
+var _distant_ridge_layer: ParallaxLayer = null
+var _distant_ridge_poly: Polygon2D = null
+var _distant_ridge_mat: ShaderMaterial = null
 
 @onready var music_player: AudioStreamPlayer = get_node_or_null("MusicPlayer")
 
@@ -210,6 +225,12 @@ func _setup_terrain() -> void:
 	terr_inst.add_child(_bridge_system)
 	if active_route != null:
 		_bridge_system.reset_for_route(terr_inst, active_route.state_id, active_route.total_distance_m)
+	if is_instance_valid(_ambience_fx):
+		_ambience_fx.queue_free()
+	_ambience_fx = IndianRoadsAmbienceFXScript.new()
+	terr_inst.add_child(_ambience_fx)
+	if active_route != null:
+		_ambience_fx.setup(active_route.state_id, follow_camera)
 	terr_inst.checkpoint_cleared.connect(_on_checkpoint_cleared)
 	terr_inst.landmark_reached.connect(_on_landmark_reached)
 	terr_inst.destination_reached.connect(_on_destination_reached)
@@ -426,10 +447,11 @@ func _setup_parallax_textures() -> void:
 	# 2. Distant Horizon Plane
 	var plains_layer: ParallaxLayer = parallax_bg.get_node_or_null("PlainsLayer")
 	if is_instance_valid(plains_layer):
-		plains_layer.motion_scale = Vector2(0.11, 0) if is_scenic_v3 else Vector2(0.12, 0)
+		plains_layer.motion_scale = Vector2(0.11, 0.032) if is_scenic_v3 else Vector2(0.12, 0.032)
 	if is_instance_valid(parallax_plains_sprite) and ResourceLoader.exists(bg_path):
 		var bg_tex: Texture2D = load(bg_path)
 		parallax_plains_sprite.texture = bg_tex
+		parallax_plains_sprite.material = _get_shared_strip_material()
 		var w: float = float(bg_tex.get_width())
 		var h: float = float(bg_tex.get_height())
 		if is_scenic_v3:
@@ -448,6 +470,12 @@ func _setup_parallax_textures() -> void:
 
 	# 3. Stylized Natural Clouds Layer (motion_scale 0.06)
 	_setup_clouds_layer(cloud_path)
+
+	# 3b. Endless-style Celestial Sun Glow Layer (behind clouds, keyed per state)
+	_ensure_celestial_sun_layer(state_id)
+
+	# 3c. Far Distant Mountain Ridge Silhouette (between Clouds & Plains for multi-plane depth)
+	_ensure_distant_ridge_layer(state_id, _get_active_zone_id_for_state(state_id))
 
 	# 4. Midground Landscape Layer (motion_scale 0.25)
 	_setup_midground_layer(mid_path)
@@ -669,6 +697,13 @@ func _update_world_rain_fx(delta: float) -> void:
 					wind_val = 0.90
 	var cam := get_viewport().get_camera_2d() if get_viewport() != null else follow_camera
 	_rain_fx.update_rain(delta, cam, active_vehicle, rain_val, wind_val)
+	if is_instance_valid(_ambience_fx):
+		_ambience_fx.set_weather_suppression(rain_val)
+	if is_instance_valid(_sun_layer):
+		var sun_vis := clampf(1.0 - rain_val * 1.1, 0.16, 1.0)
+		_sun_layer.modulate = Color(1.0, 1.0, 1.0, sun_vis)
+		if is_instance_valid(_sun_mat):
+			_sun_mat.set_shader_parameter("sun_visibility", sun_vis)
 
 # BACKGROUND FIX: road-anchored distant / midground layout (all 6 states, every zone)
 # The parallax art used to be pinned to fixed screen heights (595 / 610 - h/2) that were designed
@@ -713,6 +748,12 @@ func _layout_background_to_road(delta: float) -> void:
 	var road_screen_y: float = (cam_xf * Vector2(center_x, _bg_horizon_world_y)).y
 	road_screen_y = clampf(road_screen_y, screen_h * 0.30, screen_h * 0.96)
 
+	if is_instance_valid(_distant_ridge_layer):
+		_distant_ridge_layer.visible = false
+	if is_instance_valid(_sun_sprite):
+		var sun_x := clampf(vp_rect.size.x * 0.77, 680.0, maxf(760.0, vp_rect.size.x - 140.0))
+		_sun_sprite.position.x = sun_x
+
 	_place_bg_sprite(parallax_plains_sprite, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
 	var plains_layer_node: Node = parallax_bg.get_node_or_null("PlainsLayer")
 	if is_instance_valid(plains_layer_node):
@@ -725,12 +766,9 @@ func _layout_background_to_road(delta: float) -> void:
 		if is_instance_valid(pfs) and pfs.visible:
 			_place_bg_sprite(pfs, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
 
-	# Place aerial horizon haze right between distant horizon and midground canopy
+	# Keep HorizonHazeLayer node present without rendering the milky mid-screen horizontal band
 	if is_instance_valid(_horizon_haze_rect) and is_instance_valid(_horizon_haze_layer):
-		var hz_top := road_screen_y - screen_h * 0.36
-		var hz_bot := road_screen_y + 18.0
-		_horizon_haze_rect.position = Vector2(0.0, hz_top)
-		_horizon_haze_rect.size = Vector2(maxf(1600.0, vp_rect.size.x + 120.0), maxf(90.0, hz_bot - hz_top))
+		_horizon_haze_rect.visible = false
 		_horizon_haze_layer.visible = true
 
 	var mid_layer: Node = parallax_bg.get_node_or_null("MidgroundLayer")
@@ -878,6 +916,8 @@ func _get_or_create_fade_sprite(layer: Node, fade_name: String, ref_spr: Sprite2
 	f_spr.flip_h = ref_spr.flip_h
 	f_spr.scale = ref_spr.scale
 	f_spr.position = ref_spr.position
+	if fade_name in ["PlainsFadeSprite", "MidgroundFadeSprite"]:
+		f_spr.material = _get_shared_strip_material()
 	return f_spr
 
 func _zone_haze_color(state_id: String, zone_id: String) -> Color:
@@ -1084,12 +1124,12 @@ func _apply_tn_blend_modulates() -> void:
 		var pf2 := parallax_bg.get_node_or_null("PlainsFadeLayer/PlainsFadeLayerSprite") as Sprite2D
 		var has_pf := (is_instance_valid(pf) and pf.visible) or (is_instance_valid(pf2) and pf2.visible)
 		if has_pf:
-			# Keep sky solid behind while cleanly crossfading old (1 -> 0) and new (0 -> 1) without ghosting
-			parallax_plains_sprite.modulate = Color(pm.r, pm.g, pm.b, lerpf(1.0, 0.0, smoothstep(0.20, 1.0, dist_a)))
+			# Crossfade old -> 0 quickly enough so new buildings never ghost over ocean water
+			parallax_plains_sprite.modulate = Color(pm.r, pm.g, pm.b, lerpf(1.0, 0.0, smoothstep(0.0, 0.72, dist_a)))
 		if is_instance_valid(pf) and pf.visible:
-			pf.modulate = Color(pm.r, pm.g, pm.b, dist_a)
+			pf.modulate = Color(pm.r, pm.g, pm.b, smoothstep(0.14, 0.92, dist_a))
 		if is_instance_valid(pf2) and pf2.visible:
-			pf2.modulate = Color(pm.r, pm.g, pm.b, dist_a)
+			pf2.modulate = Color(pm.r, pm.g, pm.b, smoothstep(0.14, 0.92, dist_a))
 	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer")
 	if is_instance_valid(mid_layer):
 		var mb := mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D
@@ -1100,12 +1140,14 @@ func _apply_tn_blend_modulates() -> void:
 			var target_mid_empty: bool = (str(_tn_blend_cfg.get("mid", "")) == "")
 			var has_mf := (is_instance_valid(mf) and mf.visible) or (is_instance_valid(mf2) and mf2.visible)
 			if has_mf or target_mid_empty:
-				mb.modulate = Color(mm.r, mm.g, mm.b, lerpf(1.0, 0.0, smoothstep(0.10, 1.0, mid_a)))
+				mb.modulate = Color(mm.r, mm.g, mm.b, lerpf(1.0, 0.0, smoothstep(0.0, 0.72, mid_a)))
 			if is_instance_valid(mf) and mf.visible:
-				mf.modulate = Color(mm.r, mm.g, mm.b, mid_a)
+				mf.modulate = Color(mm.r, mm.g, mm.b, smoothstep(0.14, 0.92, mid_a))
 			if is_instance_valid(mf2) and mf2.visible:
-				mf2.modulate = Color(mm.r, mm.g, mm.b, mid_a)
+				mf2.modulate = Color(mm.r, mm.g, mm.b, smoothstep(0.14, 0.92, mid_a))
+	var veil_boost := sin(u * PI) * 0.14
 	_horizon_haze_col = _tn_haze_from.lerp(_tn_haze_to, sky_a)
+	_horizon_haze_col.a = clampf(_horizon_haze_col.a + veil_boost, 0.0, 0.42)
 	if is_instance_valid(_horizon_haze_rect):
 		_horizon_haze_rect.modulate = _horizon_haze_col
 
@@ -1157,8 +1199,8 @@ func _commit_tn_zone_crossfade() -> void:
 			plains_layer.motion_mirroring = Vector2(dw, 0)
 
 	var mid_path: String = cfg.get("mid", "")
-	if mid_path != "":
-		_setup_midground_layer(mid_path)
+	_setup_midground_layer(mid_path)
+	_ensure_distant_ridge_layer("tamil_nadu", zone)
 
 	if is_instance_valid(parallax_plains_sprite):
 		parallax_plains_sprite.modulate.a = 1.0
@@ -1178,7 +1220,7 @@ func _announce_tn_zone_hud(cfg: Dictionary) -> void:
 			if hud.has_method("show_announcement_toast"):
 				hud.show_announcement_toast(cfg["title"], cfg["sub"])
 
-func _update_tamil_nadu_environment_zones(_delta: float = 0.016) -> void:
+func _update_tamil_nadu_environment_zones(delta: float = 0.016) -> void:
 	if current_state != ModeState.PLAYING or active_route == null or active_route.state_id != "tamil_nadu" or not is_instance_valid(parallax_bg):
 		return
 
@@ -1198,9 +1240,15 @@ func _update_tamil_nadu_environment_zones(_delta: float = 0.016) -> void:
 		if not _zone_textures_ready(_tn_loc_mgr, zone_idx, "tamil_nadu:" + zone):
 			return
 		_begin_tn_zone_crossfade(cfg, tn_dist_m)
+		if tn_dist_m - float(cfg.get("min_m", tn_dist_m)) > 65.0:
+			_commit_tn_zone_crossfade()
+			return
 
 	if _tn_blend_active:
-		var u := clampf((tn_dist_m - _tn_blend_start_m) / TN_ZONE_BLEND_M, 0.0, 1.0)
+		_tn_blend_elapsed_s += delta
+		var dist_u := clampf((tn_dist_m - _tn_blend_start_m) / TN_ZONE_BLEND_M, 0.0, 1.0)
+		var time_u := clampf(_tn_blend_elapsed_s / 3.0, 0.0, 1.0)
+		var u := maxf(dist_u, time_u)
 		_tn_blend_alpha = smoothstep(0.0, 1.0, u)
 		if _tn_blend_alpha >= TN_BADGE_TRIGGER_ALPHA and not _tn_blend_badge_shown:
 			_tn_blend_badge_shown = true
@@ -1291,6 +1339,7 @@ func _ensure_horizon_haze_layer(state_id: String) -> void:
 		parallax_bg.add_child(_horizon_haze_layer)
 
 	if is_instance_valid(_horizon_haze_rect):
+		_horizon_haze_rect.visible = false
 		_horizon_haze_rect.modulate = _horizon_haze_col
 	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer")
 	if is_instance_valid(mid_layer):
@@ -1317,6 +1366,8 @@ func _get_or_create_fade_layer(layer_name: String, spr_name: String, base_layer:
 	fs.flip_h = ref_spr.flip_h
 	fs.scale = Vector2.ONE
 	fs.visible = true
+	if spr_name in ["PlainsFadeLayerSprite", "MidgroundFadeLayerSprite"]:
+		fs.material = _get_shared_strip_material()
 	return fs
 
 func _reset_multi_zone_blend() -> void:
@@ -1470,12 +1521,12 @@ func _apply_multi_blend_modulates() -> void:
 		var pf2 := parallax_bg.get_node_or_null("PlainsFadeLayer/PlainsFadeLayerSprite") as Sprite2D
 		var has_pf := (is_instance_valid(pf) and pf.visible) or (is_instance_valid(pf2) and pf2.visible)
 		if has_pf:
-			# Keep sky solid behind while cleanly crossfading old (1 -> 0) and new (0 -> 1) without ghosting
-			parallax_plains_sprite.modulate = Color(pm.r, pm.g, pm.b, lerpf(1.0, 0.0, smoothstep(0.20, 1.0, dist_a)))
+			# Crossfade old -> 0 smoothly without leaving ghost buildings in sky/water
+			parallax_plains_sprite.modulate = Color(pm.r, pm.g, pm.b, lerpf(1.0, 0.0, smoothstep(0.0, 0.72, dist_a)))
 		if is_instance_valid(pf) and pf.visible:
-			pf.modulate = Color(pm.r, pm.g, pm.b, dist_a)
+			pf.modulate = Color(pm.r, pm.g, pm.b, smoothstep(0.14, 0.92, dist_a))
 		if is_instance_valid(pf2) and pf2.visible:
-			pf2.modulate = Color(pm.r, pm.g, pm.b, dist_a)
+			pf2.modulate = Color(pm.r, pm.g, pm.b, smoothstep(0.14, 0.92, dist_a))
 	var mid_layer := parallax_bg.get_node_or_null("MidgroundLayer")
 	if is_instance_valid(mid_layer):
 		var mb := mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D
@@ -1486,14 +1537,16 @@ func _apply_multi_blend_modulates() -> void:
 			var target_mid_empty: bool = (str(_multi_blend_cfg.get("mid", "")) == "")
 			var has_mf := (is_instance_valid(mf) and mf.visible) or (is_instance_valid(mf2) and mf2.visible)
 			if has_mf or target_mid_empty:
-				mb.modulate = Color(mm.r, mm.g, mm.b, lerpf(1.0, 0.0, smoothstep(0.10, 1.0, mid_a)))
+				mb.modulate = Color(mm.r, mm.g, mm.b, lerpf(1.0, 0.0, smoothstep(0.0, 0.72, mid_a)))
 			if is_instance_valid(mf) and mf.visible:
-				mf.modulate = Color(mm.r, mm.g, mm.b, mid_a)
+				mf.modulate = Color(mm.r, mm.g, mm.b, smoothstep(0.14, 0.92, mid_a))
 			if is_instance_valid(mf2) and mf2.visible:
-				mf2.modulate = Color(mm.r, mm.g, mm.b, mid_a)
+				mf2.modulate = Color(mm.r, mm.g, mm.b, smoothstep(0.14, 0.92, mid_a))
 	if _multi_blend_has_shoulder and is_instance_valid(active_terrain):
 		active_terrain.shoulder_color = _multi_blend_shoulder_from.lerp(_multi_blend_shoulder_to, dist_a)
+	var veil_boost := sin(u * PI) * 0.14
 	_horizon_haze_col = _multi_haze_from.lerp(_multi_haze_to, sky_a)
+	_horizon_haze_col.a = clampf(_horizon_haze_col.a + veil_boost, 0.0, 0.42)
 	if is_instance_valid(_horizon_haze_rect):
 		_horizon_haze_rect.modulate = _horizon_haze_col
 
@@ -1539,6 +1592,7 @@ func _commit_multi_zone_crossfade() -> void:
 
 	var mid_path: String = str(cfg.get("mid", ""))
 	_setup_midground_layer(mid_path)
+	_ensure_distant_ridge_layer(state_id, zone)
 	var mid_base_m := parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D
 	if is_instance_valid(mid_base_m):
 		mid_base_m.modulate.a = 1.0
@@ -1728,15 +1782,154 @@ func _setup_midground_layer(mid_path: String) -> void:
 			mid_layer.visible = false
 
 func _apply_goa_midground_layout(mid_layer: ParallaxLayer, spr: Sprite2D, tex: Texture2D, _mid_path: String) -> void:
-	# Goa-only: crisp 1:1 natural midground aligned to road horizon, no repeated house boxes.
+	# Natural 1:1 midground aligned to road horizon with seamless edge wrap & gentle vertical parallax.
 	var w: float = float(tex.get_width())
 	var h: float = float(tex.get_height())
-	mid_layer.motion_scale = Vector2(0.24, 0)
+	mid_layer.motion_scale = Vector2(0.24, 0.062)
 	mid_layer.motion_mirroring = Vector2(w, 0)
 	if is_instance_valid(spr):
 		spr.visible = true
 		spr.texture = tex
+		spr.material = _get_shared_strip_material()
 		spr.scale = Vector2.ONE
 		spr.flip_h = false
 		spr.modulate = Color(1.0, 1.0, 1.0, 0.98)
 		spr.position = Vector2(w * 0.5, 610.0 - h * 0.5)
+
+static func _get_shared_strip_material() -> ShaderMaterial:
+	if _shared_strip_mat == null:
+		_shared_strip_mat = ShaderMaterial.new()
+		_shared_strip_mat.shader = SHADER_SEAMLESS_STRIP
+	return _shared_strip_mat
+
+func _get_active_zone_id_for_state(state_id: String) -> String:
+	if state_id == "tamil_nadu":
+		return _tn_env_zone
+	return _get_state_env_zone(state_id)
+
+func _get_sun_quad_texture() -> ImageTexture:
+	if is_instance_valid(_shared_sun_quad_tex):
+		return _shared_sun_quad_tex
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	_shared_sun_quad_tex = ImageTexture.create_from_image(img)
+	return _shared_sun_quad_tex
+
+func _ensure_celestial_sun_layer(state_id: String) -> void:
+	if not is_instance_valid(parallax_bg):
+		return
+	var sky_node := parallax_bg.get_node_or_null("SkyLayer")
+	var sky_idx := sky_node.get_index() if is_instance_valid(sky_node) else 0
+	if not is_instance_valid(_sun_layer):
+		_sun_layer = parallax_bg.get_node_or_null("CelestialSunLayer") as ParallaxLayer
+	if not is_instance_valid(_sun_layer):
+		_sun_layer = ParallaxLayer.new()
+		_sun_layer.name = "CelestialSunLayer"
+		_sun_layer.motion_scale = Vector2.ZERO
+		_sun_layer.motion_mirroring = Vector2.ZERO
+		parallax_bg.add_child(_sun_layer)
+	if not is_instance_valid(_sun_sprite):
+		_sun_sprite = _sun_layer.get_node_or_null("RealisticSunSprite") as Sprite2D
+	if not is_instance_valid(_sun_sprite):
+		_sun_sprite = Sprite2D.new()
+		_sun_sprite.name = "RealisticSunSprite"
+		_sun_sprite.texture = _get_sun_quad_texture()
+		_sun_sprite.centered = true
+		_sun_sprite.scale = Vector2(8.4, 8.4)
+		_sun_mat = ShaderMaterial.new()
+		_sun_mat.shader = SHADER_REALISTIC_SUN
+		_sun_mat.set_shader_parameter("ignore_texture_alpha", false)
+		_sun_sprite.material = _sun_mat
+		_sun_layer.add_child(_sun_sprite)
+	elif _sun_sprite.material is ShaderMaterial:
+		_sun_mat = _sun_sprite.material as ShaderMaterial
+	parallax_bg.move_child(_sun_layer, mini(parallax_bg.get_child_count() - 1, sky_idx + 1))
+
+	var sun_pos := Vector2(985.0, 118.0)
+	var core_col := Color(1.0, 0.99, 0.95, 1.0)
+	var limb_col := Color(1.0, 0.91, 0.64, 1.0)
+	var glow_col := Color(1.0, 0.85, 0.52, 1.0)
+	var disc_r := 0.068
+	var glow_str := 0.64
+	var glow_fall := 4.4
+	match state_id:
+		"gujarat":
+			core_col = Color(1.0, 0.98, 0.91, 1.0)
+			limb_col = Color(1.0, 0.88, 0.56, 1.0)
+			glow_col = Color(1.0, 0.81, 0.45, 1.0)
+			sun_pos = Vector2(965.0, 118.0)
+			disc_r = 0.070
+			glow_str = 0.68
+			glow_fall = 4.2
+		"rajasthan":
+			core_col = Color(1.0, 0.97, 0.88, 1.0)
+			limb_col = Color(1.0, 0.84, 0.49, 1.0)
+			glow_col = Color(1.0, 0.78, 0.39, 1.0)
+			sun_pos = Vector2(955.0, 118.0)
+			disc_r = 0.072
+			glow_str = 0.72
+			glow_fall = 4.0
+		"kerala":
+			core_col = Color(1.0, 0.99, 0.96, 1.0)
+			limb_col = Color(1.0, 0.94, 0.76, 1.0)
+			glow_col = Color(1.0, 0.90, 0.66, 1.0)
+			sun_pos = Vector2(990.0, 116.0)
+			disc_r = 0.062
+			glow_str = 0.56
+			glow_fall = 4.8
+		"goa":
+			core_col = Color(1.0, 0.98, 0.93, 1.0)
+			limb_col = Color(1.0, 0.91, 0.64, 1.0)
+			glow_col = Color(1.0, 0.85, 0.52, 1.0)
+			sun_pos = Vector2(990.0, 118.0)
+			disc_r = 0.068
+			glow_str = 0.64
+			glow_fall = 4.4
+		"tamil_nadu":
+			core_col = Color(1.0, 0.99, 0.95, 1.0)
+			limb_col = Color(1.0, 0.92, 0.68, 1.0)
+			glow_col = Color(1.0, 0.87, 0.56, 1.0)
+			sun_pos = Vector2(990.0, 120.0)
+			disc_r = 0.066
+			glow_str = 0.62
+			glow_fall = 4.5
+		"telangana":
+			core_col = Color(1.0, 0.98, 0.91, 1.0)
+			limb_col = Color(1.0, 0.88, 0.58, 1.0)
+			glow_col = Color(1.0, 0.82, 0.47, 1.0)
+			sun_pos = Vector2(980.0, 132.0)
+			disc_r = 0.070
+			glow_str = 0.66
+			glow_fall = 4.3
+	_sun_base_color = limb_col
+	if is_instance_valid(_sun_sprite):
+		_sun_sprite.position = sun_pos
+	if is_instance_valid(_sun_mat):
+		_sun_mat.set_shader_parameter("core_color", core_col)
+		_sun_mat.set_shader_parameter("limb_color", limb_col)
+		_sun_mat.set_shader_parameter("glow_color", glow_col)
+		_sun_mat.set_shader_parameter("disc_radius", disc_r)
+		_sun_mat.set_shader_parameter("glow_strength", glow_str)
+		_sun_mat.set_shader_parameter("glow_falloff", glow_fall)
+		_sun_mat.set_shader_parameter("sun_visibility", 1.0)
+	_sun_layer.visible = true
+	_sun_layer.modulate = Color.WHITE
+
+func _ensure_distant_ridge_layer(state_id: String, zone_id: String) -> void:
+	if not is_instance_valid(parallax_bg):
+		return
+	var plains_layer := parallax_bg.get_node_or_null("PlainsLayer")
+	var insert_idx := plains_layer.get_index() if is_instance_valid(plains_layer) else parallax_bg.get_child_count()
+	if not is_instance_valid(_distant_ridge_layer):
+		_distant_ridge_layer = parallax_bg.get_node_or_null("DistantRidgeLayer") as ParallaxLayer
+	if not is_instance_valid(_distant_ridge_layer):
+		_distant_ridge_layer = ParallaxLayer.new()
+		_distant_ridge_layer.name = "DistantRidgeLayer"
+		_distant_ridge_layer.motion_scale = Vector2(0.065, 0.025)
+		_distant_ridge_layer.motion_mirroring = Vector2(2400.0, 0.0)
+		parallax_bg.add_child(_distant_ridge_layer)
+	parallax_bg.move_child(_distant_ridge_layer, clampi(insert_idx, 0, parallax_bg.get_child_count() - 1))
+	# Keep synthetic grey-white distant ridge ribbon hidden so regional mountains and temples stay unobstructed
+	_distant_ridge_layer.visible = false
+	if is_instance_valid(_distant_ridge_poly):
+		_distant_ridge_poly.visible = false

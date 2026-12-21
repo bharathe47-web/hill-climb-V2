@@ -196,23 +196,9 @@ func _draw_weather() -> void:
 	var w := sz.x
 	var h := sz.y
 
-	# Coastal/morning soft sun bloom (soft radial gradient texture, zero hard circles)
-	var glow_tex := RendererScript.get_soft_glow_texture()
-	if _sunlight_intensity > 0.04 and glow_tex:
-		var sun_pos := Vector2(w * 0.78, h * 0.17)
-		var pulse := 1.0 + sin(_time * 1.1) * 0.04
-		var r1 := 145.0 * pulse
-		var r2 := 64.0 * pulse
-		_overlay.draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r1, r1), Vector2(r1 * 2.0, r1 * 2.0)), false, Color(1.0, 0.97, 0.86, 0.14 * _sunlight_intensity))
-		_overlay.draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r2, r2), Vector2(r2 * 2.0, r2 * 2.0)), false, Color(1.0, 0.98, 0.90, 0.22 * _sunlight_intensity))
-
-	# Coromandel coastal evening glow
+	# Sky sun handled cleanly behind clouds in CelestialSunLayer (keep foreground wash subtle)
 	if _sunset_intensity > 0.03:
-		var eve_sun := Vector2(w * 0.25, h * 0.22)
-		if glow_tex:
-			var r_e := 165.0
-			_overlay.draw_texture_rect(glow_tex, Rect2(eve_sun - Vector2(r_e, r_e), Vector2(r_e * 2.0, r_e * 2.0)), false, Color(1.0, 0.76, 0.45, 0.18 * _sunset_intensity))
-		_overlay.draw_rect(Rect2(0.0, h * 0.35, w, h * 0.65), Color(1.0, 0.68, 0.36, 0.05 * _sunset_intensity))
+		_overlay.draw_rect(Rect2(0.0, h * 0.35, w, h * 0.65), Color(1.0, 0.68, 0.36, 0.04 * _sunset_intensity))
 
 	# Storm sky darkening veil
 	if _storm_blend > 0.02:
