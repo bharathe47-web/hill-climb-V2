@@ -122,19 +122,23 @@ func _test_4_verify_main_road_collision_and_textures_preserved(root: Window) -> 
 
 		# Verify collision polygon matches ground visual geometry
 		assert(seg.collision_polygon.polygon.size() > 0, "Collision polygon must have points")
-		assert(seg.collision_polygon.polygon == seg.ground_polygon.polygon, "Collision geometry must exactly match ground visual")
+		# Wasteland visuals: the visible crust top edge and the collision top edge are both
+		# exactly the generated surface (collision keeps the full deep body below it).
+		var n_surf: int = seg.generated_surface_points.size()
+		assert(seg.collision_polygon.polygon.slice(0, n_surf) == seg.generated_surface_points, "Collision geometry must exactly match ground visual surface")
+		assert(seg.ground_polygon.polygon.slice(0, n_surf) == seg.generated_surface_points, "Visible surface edge must follow collision surface exactly")
 
 		# Verify ground and subsoil textures
 		assert(seg.ground_polygon.texture != null, "Ground polygon must have texture")
 		var ground_tex_path: String = seg.ground_polygon.texture.resource_path
-		assert(ground_tex_path.ends_with("apocalyptic_ground_seamless.png") or ground_tex_path.ends_with("survival_drivable_ground_strip.png"), "Ground must use apocalyptic ground texture")
+		assert(ground_tex_path.ends_with("abandoned_city/terrain/survival_city_road_surface_crust.png"), "Ground must use abandoned-city road crust texture")
 
 		assert(seg.subsoil_polygon.texture != null, "Subsoil polygon must have texture")
 		var subsoil_tex_path: String = seg.subsoil_polygon.texture.resource_path
-		assert(subsoil_tex_path.ends_with("apocalyptic_subsoil_seamless.png"), "Subsoil must use apocalyptic subsoil texture")
+		assert(subsoil_tex_path.ends_with("abandoned_city/terrain/survival_city_wall_soil_base.png"), "Subsoil must use abandoned-city retaining wall base texture")
 
 	surv.queue_free()
-	print("  ✓ Main road collision and orange ground/subsoil artwork 100% intact!")
+	print("  ✓ Main road collision intact and abandoned-city road/retaining-wall artwork applied!")
 
 func _test_5_verify_vehicle_wheel_contact_and_driving_physics(root: Window) -> void:
 	print("-> [5/5] Verifying Vehicle Wheel Surface Alignment & Ground Contact...")

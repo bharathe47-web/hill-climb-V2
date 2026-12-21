@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abandoned City Survival Terrain — Asset Checklist</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101418;
+    --panel: #192128;
+    --panel-2: #202b33;
+    --line: #34434d;
+    --text: #edf3f5;
+    --muted: #aab8c0;
+    --accent: #e6a63b;
+    --accent-2: #79c6a3;
+    --blue: #78b9df;
+    --red: #e58b78;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse at top, #253744 0, var(--bg) 55%);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  }
+  .page { max-width: 1120px; margin: 0 auto; padding: 28px 18px 60px; }
+  header {
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(39,57,68,.96), rgba(25,33,40,.97));
+    box-shadow: 0 18px 45px rgba(0,0,0,.24);
+  }
+  .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+  h1 { margin: 7px 0 8px; font-size: clamp(1.65rem, 4vw, 2.55rem); line-height: 1.12; }
+  h2 { margin: 0; font-size: 1.2rem; }
+  h3 { margin: 0 0 5px; font-size: 1rem; }
+  p { margin: 7px 0; }
+  .intro { max-width: 850px; color: var(--muted); }
+  .scope-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 10px; margin-top: 18px; }
+  .scope {
+    background: rgba(9,15,19,.35); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  }
+  .scope b { display: block; color: var(--text); margin-bottom: 3px; }
+  .scope span { color: var(--muted); font-size: .88rem; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+  .progress-wrap { flex: 1 1 260px; min-width: 220px; }
+  .progress-label { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:.86rem; margin-bottom:6px; }
+  .track { height: 10px; background: #29343c; border-radius: 99px; overflow: hidden; border: 1px solid #3a4a54; }
+  .bar { height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s ease; }
+  button, select, input[type="search"] {
+    color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 9px; padding: 9px 12px; font: inherit;
+  }
+  button { cursor: pointer; font-weight: 650; }
+  button:hover { border-color: var(--accent); }
+  .hint { font-size: .86rem; color: var(--muted); }
+  .notice { margin: 16px 0 20px; padding: 13px 15px; border-left: 3px solid var(--blue); background: rgba(120,185,223,.09); border-radius: 8px; color: #d6e8f2; }
+  .notice strong { color: #fff; }
+  .group { margin: 16px 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: rgba(25,33,40,.94); }
+  .group-head { display:flex; align-items:center; justify-content:space-between; gap:15px; padding: 15px 17px; background: var(--panel-2); border-bottom:1px solid var(--line); }
+  .group-head p { color:var(--muted); font-size:.87rem; margin:3px 0 0; }
+  .count { white-space:nowrap; color:var(--accent); font-weight:750; font-size:.84rem; }
+  .items { padding: 5px 16px 12px; }
+  .item { display:grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items:start; gap: 11px; padding: 11px 2px; border-bottom:1px solid rgba(84,102,113,.28); }
+  .item:last-child { border-bottom:0; }
+  .item input { margin:4px 0 0; width:17px; height:17px; accent-color:var(--accent-2); cursor:pointer; }
+  .item label { cursor:pointer; min-width:0; }
+  .item-title { display:block; font-weight:700; }
+  .item-desc { display:block; color:var(--muted); font-size:.88rem; margin-top:2px; }
+  .tag { align-self:start; color:#d8e1e6; border:1px solid #465661; background:#27343d; border-radius:999px; padding:2px 8px; font-size:.72rem; white-space:nowrap; }
+  .item.done .item-title { text-decoration:line-through; color:#9bb1a7; }
+  .item.done .item-desc { opacity:.68; }
+  .subheading { color:var(--accent); font-size:.78rem; text-transform:uppercase; letter-spacing:.1em; font-weight:800; margin:17px 2px 3px; }
+  .footer { margin-top:24px; color:var(--muted); font-size:.84rem; text-align:center; }
+  @media (max-width:600px) {
+    .page { padding:14px 10px 40px; }
+    header { padding:19px; }
+    .item { grid-template-columns:22px minmax(0,1fr); }
+    .tag { grid-column:2; justify-self:start; margin-top:-5px; }
+    .group-head { align-items:flex-start; }
+  }
+  @media print {
+    :root { color-scheme:light; --text:#111; --muted:#444; --panel:#fff; --panel-2:#f1f1f1; --line:#bbb; }
+    body { background:#fff; color:#111; }
+    .page { max-width:none; padding:0; }
+    header,.group { box-shadow:none; background:#fff; border-color:#aaa; }
+    .group-head { background:#eee; }
+    .toolbar button,.toolbar select,.toolbar input { display:none; }
+    .item-desc,.intro,.hint,.notice { color:#333; }
+    .tag { color:#222; background:#fff; border-color:#999; }
+    .bar { background:#777; }
+    .footer { color:#444; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <div class="eyebrow">Hill Climb–style game · Survival Mode · Environment rebuild</div>
+  <h1>Abandoned City Terrain<br>Complete Asset Checklist</h1>
+  <p class="intro">A production checklist for replacing the current desert/fossil Survival terrain with the abandoned-city road environment in your first reference image. It covers the visible environment, modular gameplay terrain, small props, and the objects that must remain compatible with gameplay.</p>
+  <div class="scope-grid">
+    <div class="scope"><b>Target look</b><span>Blue daylight sky, ruined city skyline, rusty water tower, broken elevated bridge, cracked road and overgrown ruins.</span></div>
+    <div class="scope"><b>Playable layer</b><span>Reusable road segments, curves, slopes, road edges and collision shapes. These must join without visible gaps.</span></div>
+    <div class="scope"><b>Decorative layer</b><span>Walls, bricks, fencing, plants, rubble, wreckage, barrels, stones and foreground dressing.</span></div>
+    <div class="scope"><b>Existing game UI</b><span>HUD, fuel/nitro bars, pause button, pedals and speedometer are not part of the terrain replacement.</span></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="progress-wrap">
+    <div class="progress-label"><span>Overall asset progress</span><strong id="progressText">0 / 0 complete · 0%</strong></div>
+    <div class="track"><div class="bar" id="progressBar"></div></div>
+  </div>
+  <input id="search" type="search" placeholder="Search assets…" aria-label="Search assets">
+  <select id="filter" aria-label="Filter checklist">
+    <option value="all">All assets</option>
+    <option value="todo">Not completed</option>
+    <option value="done">Completed</option>
+  </select>
+  <button id="printBtn" type="button">Print checklist</button>
+  <button id="resetBtn" type="button">Reset checks</button>
+</div>
+<p class="hint">Tick each item as it is collected, drawn, generated or integrated. Your checkmarks are saved in this browser on this device.</p>
+<div class="notice"><strong>Important production note:</strong> Do not make the whole scene one flat background image. Keep the distant skyline as background layers, but build the driving road as modular pieces with matching collision geometry. Decorative assets should be separate transparent PNGs wherever they need independent placement or parallax.</div>
+
+<main id="checklist">
+<section class="group" data-group="01 · Art direction and technical preparation">
+  <div class="group-head"><div><h2>01. Art direction and technical preparation</h2><p>Prepare consistent source files before creating the environment.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a001" type="checkbox"><label for="a001"><span class="item-title">Reference scene colour and lighting guide</span><span class="item-desc">Blue daylight sky, warm sunlit concrete, muted grey-brown ruins, rusty orange metal and restrained green vegetation.</span></label><span class="tag">Guide</span></div>
+    <div class="item"><input id="a002" type="checkbox"><label for="a002"><span class="item-title">Asset scale and camera reference sheet</span><span class="item-desc">Define the player-car scale, road thickness, skyline scale and camera framing so every piece fits the current game.</span></label><span class="tag">Guide</span></div>
+    <div class="item"><input id="a003" type="checkbox"><label for="a003"><span class="item-title">Environment parallax-layer layout</span><span class="item-desc">Separate far skyline, midground structures, road plane and foreground dressing into independently movable layers.</span></label><span class="tag">Layout</span></div>
+    <div class="item"><input id="a004" type="checkbox"><label for="a004"><span class="item-title">Transparent sprite export template</span><span class="item-desc">Consistent canvas sizes, transparent backgrounds, origin/pivot convention and safe padding for individual props.</span></label><span class="tag">Template</span></div>
+    <div class="item"><input id="a005" type="checkbox"><label for="a005"><span class="item-title">Terrain texture and tile-seam test sheet</span><span class="item-desc">Check that road, soil, brick, concrete and foliage textures repeat without obvious seams.</span></label><span class="tag">Template</span></div>
+    <div class="item"><input id="a006" type="checkbox"><label for="a006"><span class="item-title">Asset naming and folder plan</span><span class="item-desc">Use clear names by layer and purpose, for example bg_city_far_01, road_slope_up_01 and prop_barrel_rust_01.</span></label><span class="tag">Workflow</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="02 · Sky and atmosphere">
+  <div class="group-head"><div><h2>02. Sky and atmosphere</h2><p>Large background elements visible across the top of the reference.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a007" type="checkbox"><label for="a007"><span class="item-title">Clear blue daytime sky background</span><span class="item-desc">Wide panoramic sky base with a soft blue gradient; no buildings or foreground objects baked into it.</span></label><span class="tag">Background</span></div>
+    <div class="item"><input id="a008" type="checkbox"><label for="a008"><span class="item-title">Large soft white cumulus cloud set</span><span class="item-desc">Several separate cloud shapes matching the bright, painterly clouds in the reference.</span></label><span class="tag">Background</span></div>
+    <div class="item"><input id="a009" type="checkbox"><label for="a009"><span class="item-title">Small distant cloud set</span><span class="item-desc">Thin and small clouds for filling open sky gaps without repeating one obvious cloud.</span></label><span class="tag">Background</span></div>
+    <div class="item"><input id="a010" type="checkbox"><label for="a010"><span class="item-title">Horizon haze / atmospheric fade</span><span class="item-desc">Soft pale haze behind distant buildings to create depth.</span></label><span class="tag">FX</span></div>
+    <div class="item"><input id="a011" type="checkbox"><label for="a011"><span class="item-title">Subtle sunlight and distance tint overlay</span><span class="item-desc">Optional low-opacity overlay to unify the scene and keep far objects lighter than foreground objects.</span></label><span class="tag">FX</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="03 · Distant abandoned-city skyline">
+  <div class="group-head"><div><h2>03. Distant abandoned-city skyline</h2><p>The many damaged buildings behind the road and bridge.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a012" type="checkbox"><label for="a012"><span class="item-title">Far skyline panoramic strip</span><span class="item-desc">A wide, low-contrast layer of ruined city silhouettes for the horizon.</span></label><span class="tag">Parallax</span></div>
+    <div class="item"><input id="a013" type="checkbox"><label for="a013"><span class="item-title">Tall ruined tower building — variation A</span><span class="item-desc">Narrow high-rise shell with broken roofline and missing wall sections.</span></label><span class="tag">Building</span></div>
+    <div class="item"><input id="a014" type="checkbox"><label for="a014"><span class="item-title">Tall ruined tower building — variation B</span><span class="item-desc">Different silhouette and window damage; avoid duplicating variation A.</span></label><span class="tag">Building</span></div>
+    <div class="item"><input id="a015" type="checkbox"><label for="a015"><span class="item-title">Medium-height ruined building set</span><span class="item-desc">Several mid-rise structures with broken roofs, exposed floors and empty windows.</span></label><span class="tag">Building</span></div>
+    <div class="item"><input id="a016" type="checkbox"><label for="a016"><span class="item-title">Low ruined building set</span><span class="item-desc">Short, partially collapsed structures to fill gaps between taller towers.</span></label><span class="tag">Building</span></div>
+    <div class="item"><input id="a017" type="checkbox"><label for="a017"><span class="item-title">Building shell with exposed floor beams</span><span class="item-desc">Open skeletal structure similar to the large unfinished/damaged building in the centre.</span></label><span class="tag">Building</span></div>
+    <div class="item"><input id="a018" type="checkbox"><label for="a018"><span class="item-title">Broken rooftop and parapet variations</span><span class="item-desc">Separate roof fragments, uneven edges and missing sections for skyline variety.</span></label><span class="tag">Building</span></div>
+    <div class="item"><input id="a019" type="checkbox"><label for="a019"><span class="item-title">Empty window / dark opening detail set</span><span class="item-desc">Dark window holes and damaged window-frame accents; no bright occupied interiors.</span></label><span class="tag">Detail</span></div>
+    <div class="item"><input id="a020" type="checkbox"><label for="a020"><span class="item-title">Cracked facade and missing-wall overlays</span><span class="item-desc">Subtle damage overlays for selected buildings, kept readable at gameplay scale.</span></label><span class="tag">Detail</span></div>
+    <div class="item"><input id="a021" type="checkbox"><label for="a021"><span class="item-title">Distant rooftop antenna / rebar silhouettes</span><span class="item-desc">Sparse small silhouettes to break up repeated roof shapes.</span></label><span class="tag">Detail</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="04 · Rusty water tower">
+  <div class="group-head"><div><h2>04. Rusty industrial water tower</h2><p>The prominent elevated tank at the left side of the reference.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a022" type="checkbox"><label for="a022"><span class="item-title">Main rusty cylindrical water tank</span><span class="item-desc">Large weathered tank with rusty orange-brown metal, seams and uneven surface marks.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a023" type="checkbox"><label for="a023"><span class="item-title">Conical / domed tank roof</span><span class="item-desc">Top cap with aged metal panels and a small central cap or vent.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a024" type="checkbox"><label for="a024"><span class="item-title">Water tower support legs</span><span class="item-desc">Four or more dark metal legs with bracing; align precisely with tank base.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a025" type="checkbox"><label for="a025"><span class="item-title">Cross-bracing and support beams</span><span class="item-desc">Diagonal steel braces between the legs for the open support frame.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a026" type="checkbox"><label for="a026"><span class="item-title">Circular maintenance platform</span><span class="item-desc">Walkway around the tank with a metal rim and supports underneath.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a027" type="checkbox"><label for="a027"><span class="item-title">Platform safety railing</span><span class="item-desc">Thin metal railing segments around the circular platform.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a028" type="checkbox"><label for="a028"><span class="item-title">Water tower ladder</span><span class="item-desc">Vertical ladder attached to one support leg; keep it visually small.</span></label><span class="tag">Detail</span></div>
+    <div class="item"><input id="a029" type="checkbox"><label for="a029"><span class="item-title">Water tower rust, leak and weathering decals</span><span class="item-desc">Optional stains, worn paint and dark seams to add age without clutter.</span></label><span class="tag">Detail</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="05 · Broken elevated bridge and viaduct">
+  <div class="group-head"><div><h2>05. Broken elevated bridge / viaduct</h2><p>The long damaged structure crossing the upper-right part of the scene.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a030" type="checkbox"><label for="a030"><span class="item-title">Long elevated bridge deck — straight segment</span><span class="item-desc">Concrete deck with aged surface, visible side thickness and damaged edges.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a031" type="checkbox"><label for="a031"><span class="item-title">Elevated bridge deck — broken-end segment</span><span class="item-desc">Irregular fractured deck end for a visibly damaged or incomplete bridge.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a032" type="checkbox"><label for="a032"><span class="item-title">Bridge support pillars — tall</span><span class="item-desc">Large concrete columns holding the elevated span.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a033" type="checkbox"><label for="a033"><span class="item-title">Bridge support pillars — short / distant</span><span class="item-desc">Scaled variants for perspective and distant sections.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a034" type="checkbox"><label for="a034"><span class="item-title">Pillar footings and cracked bases</span><span class="item-desc">Wider concrete bases with grime, chips and small cracks.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a035" type="checkbox"><label for="a035"><span class="item-title">Bridge top railing / guardrail segments</span><span class="item-desc">Dark aged metal railing sections, including missing and tilted parts.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a036" type="checkbox"><label for="a036"><span class="item-title">Bridge side fascia and concrete lip</span><span class="item-desc">Layer for the thick outer edge and underside of the bridge deck.</span></label><span class="tag">Structure</span></div>
+    <div class="item"><input id="a037" type="checkbox"><label for="a037"><span class="item-title">Bridge cracks, chipped concrete and rebar decals</span><span class="item-desc">Damage overlays with restrained exposed reinforcement.</span></label><span class="tag">Detail</span></div>
+    <div class="item"><input id="a038" type="checkbox"><label for="a038"><span class="item-title">Hanging ivy and bridge-top weeds</span><span class="item-desc">Vegetation growing over the bridge edge and around railings.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a039" type="checkbox"><label for="a039"><span class="item-title">Bridge joint / expansion seam details</span><span class="item-desc">Small seams between deck sections, used only where visible.</span></label><span class="tag">Detail</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="06 · Playable road geometry">
+  <div class="group-head"><div><h2>06. Playable road geometry — highest priority</h2><p>Build the actual driveable path from modular pieces, not a single painted background.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a040" type="checkbox"><label for="a040"><span class="item-title">Road top surface — flat segment</span><span class="item-desc">Main worn grey-brown concrete/asphalt driving surface with painterly cracks and dirt.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a041" type="checkbox"><label for="a041"><span class="item-title">Road top surface — gentle uphill segment</span><span class="item-desc">Smooth upward profile that joins the flat segment without a lip.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a042" type="checkbox"><label for="a042"><span class="item-title">Road top surface — steep uphill segment</span><span class="item-desc">More pronounced climb matching the central rise in the target image.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a043" type="checkbox"><label for="a043"><span class="item-title">Road top surface — gentle downhill segment</span><span class="item-desc">Smooth downward transition from a crest to a dip.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a044" type="checkbox"><label for="a044"><span class="item-title">Road top surface — steep downhill segment</span><span class="item-desc">Controlled steeper decline while preserving safe wheel contact.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a045" type="checkbox"><label for="a045"><span class="item-title">Road crest / rounded hill segment</span><span class="item-desc">Rounded hilltop with no sharp angle that could snag or launch the car unexpectedly.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a046" type="checkbox"><label for="a046"><span class="item-title">Road dip / valley segment</span><span class="item-desc">Smooth concave section matching the low point at the right side of the reference.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a047" type="checkbox"><label for="a047"><span class="item-title">Road S-curve transition segment</span><span class="item-desc">Optional compound curve to connect a hill and a dip smoothly.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a048" type="checkbox"><label for="a048"><span class="item-title">Road end / continuation seam pieces</span><span class="item-desc">Clean left and right ends for joining segments and extending the level.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a049" type="checkbox"><label for="a049"><span class="item-title">Road collision profile for every geometry segment</span><span class="item-desc">Matching collision polygons or curves; verify wheel contact follows the visible road surface.</span></label><span class="tag">Collision</span></div>
+    <div class="item"><input id="a050" type="checkbox"><label for="a050"><span class="item-title">Road top edge / broken shoulder overlay</span><span class="item-desc">Thin irregular concrete rim along the road boundary, separated from the collision shape.</span></label><span class="tag">Playable</span></div>
+    <div class="item"><input id="a051" type="checkbox"><label for="a051"><span class="item-title">Road crack and patched-asphalt decal set</span><span class="item-desc">Multiple unique cracks, patches and worn spots; do not place large cracks where they obscure gameplay.</span></label><span class="tag">Decal</span></div>
+    <div class="item"><input id="a052" type="checkbox"><label for="a052"><span class="item-title">Road dirt, moss and small weed decal set</span><span class="item-desc">Subtle stains and plant growth along edges, not across the tyre-contact line.</span></label><span class="tag">Decal</span></div>
+    <div class="item"><input id="a053" type="checkbox"><label for="a053"><span class="item-title">Road surface texture variants</span><span class="item-desc">At least a few non-identical surface patterns to avoid visible repetition during long runs.</span></label><span class="tag">Texture</span></div>
+    <div class="item"><input id="a054" type="checkbox"><label for="a054"><span class="item-title">Road underside / sidewall fill connection</span><span class="item-desc">Connects the top driving surface to the exposed brick-and-concrete embankment beneath it.</span></label><span class="tag">Playable</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="07 · Exposed embankment, brick and soil layers">
+  <div class="group-head"><div><h2>07. Exposed embankment, brick and soil layers</h2><p>The thick broken road edge and layered wall beneath the playable path.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a055" type="checkbox"><label for="a055"><span class="item-title">Main exposed red-brick wall texture / strip</span><span class="item-desc">Weathered red-brown bricks with dark mortar, chips and irregular patches.</span></label><span class="tag">Terrain</span></div>
+    <div class="item"><input id="a056" type="checkbox"><label for="a056"><span class="item-title">Broken concrete retaining-wall overlay</span><span class="item-desc">Large grey fractured concrete areas partially covering the brickwork.</span></label><span class="tag">Terrain</span></div>
+    <div class="item"><input id="a057" type="checkbox"><label for="a057"><span class="item-title">Cracked concrete slab fragments</span><span class="item-desc">Individual jagged slab pieces to layer over the embankment face.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a058" type="checkbox"><label for="a058"><span class="item-title">Exposed soil / dark earth body texture</span><span class="item-desc">Deep brown soil visible behind and below broken wall sections.</span></label><span class="tag">Terrain</span></div>
+    <div class="item"><input id="a059" type="checkbox"><label for="a059"><span class="item-title">Rocky embankment texture</span><span class="item-desc">Uneven grey-brown stone texture mixed with the earth under the wall.</span></label><span class="tag">Terrain</span></div>
+    <div class="item"><input id="a060" type="checkbox"><label for="a060"><span class="item-title">Brick wall break / missing-brick sections</span><span class="item-desc">Irregular openings where soil and rubble are visible through the wall.</span></label><span class="tag">Terrain</span></div>
+    <div class="item"><input id="a061" type="checkbox"><label for="a061"><span class="item-title">Wall crack and mortar damage decals</span><span class="item-desc">Fine cracks and damaged mortar to create variation across the wall face.</span></label><span class="tag">Decal</span></div>
+    <div class="item"><input id="a062" type="checkbox"><label for="a062"><span class="item-title">Wall moss and creeping-vine overlay</span><span class="item-desc">Green growth on ledges, cracks and damp-looking wall sections.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a063" type="checkbox"><label for="a063"><span class="item-title">Small retaining-wall ledges and protruding stones</span><span class="item-desc">Silhouette details along the lower wall; keep them outside the driving collision path.</span></label><span class="tag">Detail</span></div>
+    <div class="item"><input id="a064" type="checkbox"><label for="a064"><span class="item-title">Dark underside / lower foreground ground strip</span><span class="item-desc">Bottom grounding strip to prevent empty transparent gaps beneath the embankment.</span></label><span class="tag">Terrain</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="08 · Fences, roadside structures and urban remnants">
+  <div class="group-head"><div><h2>08. Fences, roadside structures and urban remnants</h2><p>Small and medium structures around the road and behind the car.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a065" type="checkbox"><label for="a065"><span class="item-title">Chain-link fence — straight panel</span><span class="item-desc">Diamond mesh with dark metal frame for the left roadside boundary.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a066" type="checkbox"><label for="a066"><span class="item-title">Chain-link fence — bent / damaged panel</span><span class="item-desc">Bent frame, sagging mesh and a broken section for abandoned-city character.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a067" type="checkbox"><label for="a067"><span class="item-title">Fence posts and support brackets</span><span class="item-desc">Separate posts and braces for modular fence placement.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a068" type="checkbox"><label for="a068"><span class="item-title">Broken fence end / torn mesh</span><span class="item-desc">Loose or cut-looking mesh edge to finish an incomplete fence.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a069" type="checkbox"><label for="a069"><span class="item-title">Concrete roadside barrier fragment</span><span class="item-desc">Cracked low barrier or curb piece for selected locations.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a070" type="checkbox"><label for="a070"><span class="item-title">Old streetlight pole — damaged</span><span class="item-desc">Optional abandoned streetlight silhouette with a bent or missing lamp head.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a071" type="checkbox"><label for="a071"><span class="item-title">Broken utility pole / cable remnant</span><span class="item-desc">Sparse pole and loose cable silhouette; do not clutter the sky.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a072" type="checkbox"><label for="a072"><span class="item-title">Scattered metal railing pieces</span><span class="item-desc">Short bent rails and posts lying near rubble piles.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a073" type="checkbox"><label for="a073"><span class="item-title">Broken concrete curb and pavement slabs</span><span class="item-desc">Small damaged urban pavement chunks, placed as background props.</span></label><span class="tag">Prop</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="09 · Vegetation and overgrowth">
+  <div class="group-head"><div><h2>09. Vegetation and overgrowth</h2><p>Green details reclaiming the abandoned infrastructure.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a074" type="checkbox"><label for="a074"><span class="item-title">Large leafy tree — full canopy</span><span class="item-desc">Tree matching the left edge of the scene; separate canopy and trunk if useful for layering.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a075" type="checkbox"><label for="a075"><span class="item-title">Tree trunk and branch silhouette</span><span class="item-desc">Dark brown trunk and branching structure for depth behind foliage.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a076" type="checkbox"><label for="a076"><span class="item-title">Small tree / sapling variations</span><span class="item-desc">Several sizes for gaps near fences and the distant skyline.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a077" type="checkbox"><label for="a077"><span class="item-title">Low bushes and dense shrubs</span><span class="item-desc">Rounded shrub clusters for roadside and foreground placement.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a078" type="checkbox"><label for="a078"><span class="item-title">Wild grass clumps — short</span><span class="item-desc">Small tufts at road cracks, wall bases and around rubble.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a079" type="checkbox"><label for="a079"><span class="item-title">Wild grass clumps — tall</span><span class="item-desc">Taller weeds for the background edge and foreground corners.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a080" type="checkbox"><label for="a080"><span class="item-title">Ivy / creeping vine strands</span><span class="item-desc">Long hanging vines for bridge edges, fences and broken walls.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a081" type="checkbox"><label for="a081"><span class="item-title">Moss patches — small</span><span class="item-desc">Individual patches for road shoulders, rocks and concrete seams.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a082" type="checkbox"><label for="a082"><span class="item-title">Moss / plant mat — large</span><span class="item-desc">Larger connected patches for bridge and wall ledges.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a083" type="checkbox"><label for="a083"><span class="item-title">Small weeds growing between bricks</span><span class="item-desc">Tiny isolated growth sprites to avoid repeating large foliage assets.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a084" type="checkbox"><label for="a084"><span class="item-title">Dry twig / dead branch props</span><span class="item-desc">A few sparse dead branches to balance the green overgrowth.</span></label><span class="tag">Foliage</span></div>
+    <div class="item"><input id="a085" type="checkbox"><label for="a085"><span class="item-title">Leaf cluster variations</span><span class="item-desc">Small leaf bunches for tree canopy variation and foreground dressing.</span></label><span class="tag">Foliage</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="10 · Rubble, rocks and debris">
+  <div class="group-head"><div><h2>10. Rubble, rocks and debris</h2><p>Small foreground details and scattered urban destruction.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a086" type="checkbox"><label for="a086"><span class="item-title">Small grey rock set</span><span class="item-desc">Several distinct small rock silhouettes, not just scaled duplicates.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a087" type="checkbox"><label for="a087"><span class="item-title">Medium angular boulder set</span><span class="item-desc">Angular pale-grey stones matching the rocks near the wrecked car.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a088" type="checkbox"><label for="a088"><span class="item-title">Large broken masonry chunks</span><span class="item-desc">Irregular concrete and stone blocks with chipped edges.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a089" type="checkbox"><label for="a089"><span class="item-title">Loose red bricks</span><span class="item-desc">Single bricks and small brick clusters scattered near the wall.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a090" type="checkbox"><label for="a090"><span class="item-title">Concrete fragments and rubble pile</span><span class="item-desc">A few pile shapes for foreground and fence-side areas.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a091" type="checkbox"><label for="a091"><span class="item-title">Broken asphalt chunks</span><span class="item-desc">Dark irregular road pieces with rough edges.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a092" type="checkbox"><label for="a092"><span class="item-title">Bent metal sheet / scrap</span><span class="item-desc">Rusty thin metal scraps lying among stones.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a093" type="checkbox"><label for="a093"><span class="item-title">Rusty pipe fragments</span><span class="item-desc">Short pipes and pipe elbows for industrial debris.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a094" type="checkbox"><label for="a094"><span class="item-title">Wood plank / broken timber</span><span class="item-desc">A few weathered boards near the debris and abandoned objects.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a095" type="checkbox"><label for="a095"><span class="item-title">Small gravel and pebble scatter</span><span class="item-desc">Subtle ground scatter to soften transitions between larger rubble pieces.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a096" type="checkbox"><label for="a096"><span class="item-title">Dust / dirt pile variations</span><span class="item-desc">Low piles around rocks, walls and the abandoned vehicle.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a097" type="checkbox"><label for="a097"><span class="item-title">Rebar / twisted reinforcement pieces</span><span class="item-desc">Small dark metal rods protruding from selected concrete fragments.</span></label><span class="tag">Prop</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="11 · Abandoned vehicles and industrial props">
+  <div class="group-head"><div><h2>11. Abandoned vehicles and industrial props</h2><p>Distinct objects visible in the lower environment and behind the playable road.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a098" type="checkbox"><label for="a098"><span class="item-title">Rusty abandoned car wreck — side view</span><span class="item-desc">Old brown-orange vehicle with faded paint, rust, dirty windows and a damaged appearance.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a099" type="checkbox"><label for="a099"><span class="item-title">Abandoned car wheel / tyre detail</span><span class="item-desc">Separate wheel detail only if needed for layering or alternate wreck poses.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a100" type="checkbox"><label for="a100"><span class="item-title">Rusty metal oil drum / barrel — upright</span><span class="item-desc">Brown-orange cylindrical barrel with dark top rim and weathering.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a101" type="checkbox"><label for="a101"><span class="item-title">Rusty barrel — tilted / fallen</span><span class="item-desc">Alternate orientation for variety and foreground composition.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a102" type="checkbox"><label for="a102"><span class="item-title">Small industrial drum / container</span><span class="item-desc">Shorter metal container for use beside rubble or the wrecked car.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a103" type="checkbox"><label for="a103"><span class="item-title">Discarded metal crate / box</span><span class="item-desc">Optional aged industrial storage box; use sparingly where it fits the scene.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a104" type="checkbox"><label for="a104"><span class="item-title">Broken wooden pallet</span><span class="item-desc">Weathered pallet fragments near a barrel or debris pile.</span></label><span class="tag">Prop</span></div>
+    <div class="item"><input id="a105" type="checkbox"><label for="a105"><span class="item-title">Discarded tyre / rubber pile</span><span class="item-desc">One or more worn tyres for abandoned industrial roadside dressing.</span></label><span class="tag">Prop</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="12 · Gameplay objects shown in the target image">
+  <div class="group-head"><div><h2>12. Gameplay objects shown in the target image</h2><p>These are not terrain decoration, but they must visually fit and remain functional in the new environment.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a106" type="checkbox"><label for="a106"><span class="item-title">Player car sprite — target-scene version</span><span class="item-desc">Red compact cartoon car matching the reference, or verify the existing player car already matches. Preserve the current vehicle physics and animation setup.</span></label><span class="tag">Gameplay</span></div>
+    <div class="item"><input id="a107" type="checkbox"><label for="a107"><span class="item-title">Player car wheel sprites / wheel compatibility</span><span class="item-desc">Check that wheel art, rotation pivots and tyre contact remain correct on the new road profile.</span></label><span class="tag">Gameplay</span></div>
+    <div class="item"><input id="a108" type="checkbox"><label for="a108"><span class="item-title">Gold star coin — main collectible</span><span class="item-desc">Round gold coin with a centred star, matching the three visible collectibles in the target image.</span></label><span class="tag">Gameplay</span></div>
+    <div class="item"><input id="a109" type="checkbox"><label for="a109"><span class="item-title">Gold coin shine / highlight frame</span><span class="item-desc">Small highlight or alternate animation frame so coins can shimmer without a heavy effect.</span></label><span class="tag">Gameplay</span></div>
+    <div class="item"><input id="a110" type="checkbox"><label for="a110"><span class="item-title">Coin pickup sparkle effect</span><span class="item-desc">Small non-obscuring pickup effect for coin collection.</span></label><span class="tag">FX</span></div>
+    <div class="item"><input id="a111" type="checkbox"><label for="a111"><span class="item-title">Coin placement height / path markers</span><span class="item-desc">Placement guide or scene markers to position coins above road crests and dips without collision errors.</span></label><span class="tag">Integration</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="13 · Optional environment effects and audio">
+  <div class="group-head"><div><h2>13. Optional environment effects and audio</h2><p>Enhancements that support the abandoned-city mood without changing the reference composition.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a112" type="checkbox"><label for="a112"><span class="item-title">Subtle drifting dust particles</span><span class="item-desc">Very light particles in selected background areas; keep visibility low so gameplay stays clear.</span></label><span class="tag">Optional FX</span></div>
+    <div class="item"><input id="a113" type="checkbox"><label for="a113"><span class="item-title">Small leaf / grass sway animation</span><span class="item-desc">Looping low-amplitude movement for selected foliage sprites.</span></label><span class="tag">Optional FX</span></div>
+    <div class="item"><input id="a114" type="checkbox"><label for="a114"><span class="item-title">Cloud drift animation frames</span><span class="item-desc">Slow horizontal movement or a small number of cloud positions for distant parallax.</span></label><span class="tag">Optional FX</span></div>
+    <div class="item"><input id="a115" type="checkbox"><label for="a115"><span class="item-title">Ambient abandoned-city wind loop</span><span class="item-desc">Soft wind atmosphere, mixed below vehicle and gameplay audio.</span></label><span class="tag">Optional Audio</span></div>
+    <div class="item"><input id="a116" type="checkbox"><label for="a116"><span class="item-title">Subtle distant metal creak / bridge ambience</span><span class="item-desc">Occasional low-volume environmental accent; should not sound like a hazard warning.</span></label><span class="tag">Optional Audio</span></div>
+    <div class="item"><input id="a117" type="checkbox"><label for="a117"><span class="item-title">Footprint / dust puff effects for road contact</span><span class="item-desc">Only if the current vehicle effects need adapting to the new road material.</span></label><span class="tag">Optional FX</span></div>
+  </div>
+</section>
+
+<section class="group" data-group="14 · Engine integration and final verification">
+  <div class="group-head"><div><h2>14. Engine integration and final verification</h2><p>Required checks to ensure the asset pack becomes a working terrain rather than just a picture.</p></div><span class="count"></span></div>
+  <div class="items">
+    <div class="item"><input id="a118" type="checkbox"><label for="a118"><span class="item-title">Background layer import and parallax setup</span><span class="item-desc">Set correct draw order, scroll speed and camera coverage for sky, skyline and bridge layers.</span></label><span class="tag">Integration</span></div>
+    <div class="item"><input id="a119" type="checkbox"><label for="a119"><span class="item-title">Road modular segment scene setup</span><span class="item-desc">Make reusable scenes or prefabs for flat, uphill, downhill, crest and dip pieces.</span></label><span class="tag">Integration</span></div>
+    <div class="item"><input id="a120" type="checkbox"><label for="a120"><span class="item-title">Road segment connection test</span><span class="item-desc">Test every supported segment-to-segment combination for visible gaps, overlaps and collision bumps.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a121" type="checkbox"><label for="a121"><span class="item-title">Vehicle suspension and wheel-contact test</span><span class="item-desc">Confirm the car follows the new profile, stays on the surface and does not sink through the terrain.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a122" type="checkbox"><label for="a122"><span class="item-title">Camera framing and level-boundary test</span><span class="item-desc">No empty background, sudden layer pop-in or visible end-of-texture while the player moves.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a123" type="checkbox"><label for="a123"><span class="item-title">Parallax speed and depth test</span><span class="item-desc">Distant buildings move least, midground structures move moderately and foreground dressing moves most.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a124" type="checkbox"><label for="a124"><span class="item-title">Collectible collision and pickup test</span><span class="item-desc">Coins remain collectable above every road shape and do not become hidden behind scenery.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a125" type="checkbox"><label for="a125"><span class="item-title">Gameplay readability test</span><span class="item-desc">Check that props, cracks, vines and rubble do not camouflage the road edge or obscure the player.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a126" type="checkbox"><label for="a126"><span class="item-title">Mobile resolution and performance test</span><span class="item-desc">Check sprite sizes, texture memory, overdraw, parallax layers and frame rate on the target device.</span></label><span class="tag">Test</span></div>
+    <div class="item"><input id="a127" type="checkbox"><label for="a127"><span class="item-title">Seam / edge / transparent-pixel inspection</span><span class="item-desc">Check all exported PNG edges for halos, black backgrounds, accidental borders and cropping.</span></label><span class="tag">QA</span></div>
+    <div class="item"><input id="a128" type="checkbox"><label for="a128"><span class="item-title">Final in-game screenshot comparison</span><span class="item-desc">Compare the rebuilt gameplay view with the target reference for composition, colour, scale and visible landmark placement.</span></label><span class="tag">QA</span></div>
+  </div>
+</section>
+</main>
+
+<p class="footer">Asset inventory for the abandoned-city Survival terrain concept · Checkmarks are stored locally in this browser. Use “Print checklist” to save a paper/PDF copy.</p>
+</div>
+<script>
+(() => {
+  const STORAGE_KEY = 'abandoned-city-survival-terrain-checklist-v1';
+  const boxes = [...document.querySelectorAll('.item input[type="checkbox"]')];
+  const search = document.getElementById('search');
+  const filter = document.getElementById('filter');
+  const progressText = document.getElementById('progressText');
+  const progressBar = document.getElementById('progressBar');
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch (_) { saved = {}; }
+  boxes.forEach(box => {
+    box.checked = Boolean(saved[box.id]);
+    box.addEventListener('change', () => {
+      save();
+      update();
+      applyFilters();
+    });
+  });
+
+  function save() {
+    const state = {};
+    boxes.forEach(box => { state[box.id] = box.checked; });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (_) { /* Checklist still works for this open page if storage is unavailable. */ }
+  }
+
+  function update() {
+    const done = boxes.filter(box => box.checked).length;
+    const total = boxes.length;
+    const percent = total ? Math.round(done / total * 100) : 0;
+    progressText.textContent = `${done} / ${total} complete · ${percent}%`;
+    progressBar.style.width = `${percent}%`;
+    document.querySelectorAll('.group').forEach(group => {
+      const groupBoxes = [...group.querySelectorAll('input[type="checkbox"]')];
+      const groupDone = groupBoxes.filter(box => box.checked).length;
+      group.querySelector('.count').textContent = `${groupDone}/${groupBoxes.length} done`;
+      group.querySelectorAll('.item').forEach(item => {
+        item.classList.toggle('done', item.querySelector('input').checked);
+      });
+    });
+  }
+
+  function applyFilters() {
+    const term = search.value.trim().toLowerCase();
+    const mode = filter.value;
+    document.querySelectorAll('.group').forEach(group => {
+      let visibleItems = 0;
+      group.querySelectorAll('.item').forEach(item => {
+        const box = item.querySelector('input');
+        const text = item.textContent.toLowerCase();
+        const matchesSearch = !term || text.includes(term);
+        const matchesMode = mode === 'all' || (mode === 'done' && box.checked) || (mode === 'todo' && !box.checked);
+        const visible = matchesSearch && matchesMode;
+        item.hidden = !visible;
+        if (visible) visibleItems++;
+      });
+      group.hidden = visibleItems === 0;
+    });
+  }
+
+  search.addEventListener('input', applyFilters);
+  filter.addEventListener('change', applyFilters);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (!window.confirm('Clear every checkmark in this checklist?')) return;
+    boxes.forEach(box => { box.checked = false; });
+    save(); update(); applyFilters();
+  });
+  update();
+  applyFilters();
+})();
+</script>
+</body>
+</html>

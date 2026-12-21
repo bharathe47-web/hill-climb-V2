@@ -1,0 +1,422 @@
+[gd_scene load_steps=26 format=3 uid="uid://car_loading_screen_001"]
+
+[ext_resource type="Script" path="res://scripts/loading/CarLoadingScreenController.gd" id="1_ctrl"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/dark_brick_wall_background.png" id="2_wall"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/garage_floor_dark.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/pillar_left_brick.png" id="4_pillar_l"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/pillar_right_brick.png" id="5_pillar_r"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/shelf_upper_metal.png" id="6_shelf_u"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/shelf_lower_metal.png" id="7_shelf_l"]
+[ext_resource type="Texture2D" path="res://assets/garage/02_decorations/tire_stack_left.png" id="8_tire_l"]
+[ext_resource type="Texture2D" path="res://assets/garage/02_decorations/tire_stack_right.png" id="9_tire_r"]
+[ext_resource type="Texture2D" path="res://assets/garage/02_decorations/gear_large_side.png" id="10_gear_l"]
+[ext_resource type="Texture2D" path="res://assets/garage/02_decorations/pipes_vertical_metal.png" id="11_pipes_v"]
+[ext_resource type="Texture2D" path="res://assets/garage/02_decorations/industrial_machinery_details.png" id="12_machinery"]
+[ext_resource type="Texture2D" path="res://assets/garage/04_lighting_and_vfx/spotlight_beam_yellow.png" id="13_spotlight"]
+[ext_resource type="Texture2D" path="res://assets/garage/04_lighting_and_vfx/floor_glow_yellow_soft.png" id="14_floor_glow"]
+[ext_resource type="Texture2D" path="res://assets/garage/04_lighting_and_vfx/ambient_vignette_overlay.png" id="15_vignette"]
+[ext_resource type="Texture2D" path="res://assets/garage/04_lighting_and_vfx/car_shadow_soft_dark_oval.png" id="16_shadow"]
+[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="17_font_future"]
+[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="18_font_narrow"]
+[ext_resource type="Texture2D" path="res://assets/garage/05_ui/wooden_panels/banner_center_coin_wood_empty.png" id="19_wood_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_flag_left.png" id="20_flag_l"]
+[ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_flag_right.png" id="21_flag_r"]
+[ext_resource type="Texture2D" path="res://assets/garage/05_ui/wooden_panels/panel_left_orange_wood.png" id="22_wood_btn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.14, 0.1, 0.06, 0.96)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.35, 0.23, 0.12, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
+bg_color = Color(1, 0.68, 0.12, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pct_box"]
+bg_color = Color(0.16, 0.11, 0.07, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.45, 0.3, 0.16, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="CarLoadingScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ctrl")
+
+[node name="GarageWorld" type="Node2D" parent="."]
+
+[node name="BrickWall" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(640, 310)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("2_wall")
+
+[node name="PipesLeft" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(96, 190)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("11_pipes_v")
+
+[node name="PipesRight" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(1184, 210)
+scale = Vector2(0.85, 0.85)
+flip_h = true
+texture = ExtResource("11_pipes_v")
+
+[node name="Floor" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(640, 610)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("3_floor")
+
+[node name="PillarLeft" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(46, 360)
+texture = ExtResource("4_pillar_l")
+
+[node name="PillarRight" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(1234, 360)
+texture = ExtResource("5_pillar_r")
+
+[node name="LeftShelf" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(88, 305)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("7_shelf_l")
+
+[node name="LeftShelfTires" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(82, 260)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("8_tire_l")
+
+[node name="Toolbox" type="Node2D" parent="GarageWorld"]
+position = Vector2(22, 336)
+
+[node name="BoxBody" type="ColorRect" parent="GarageWorld/Toolbox"]
+offset_right = 122.0
+offset_bottom = 114.0
+color = Color(0.76, 0.14, 0.12, 1)
+
+[node name="Drawer1" type="ColorRect" parent="GarageWorld/Toolbox"]
+offset_left = 8.0
+offset_top = 18.0
+offset_right = 114.0
+offset_bottom = 38.0
+color = Color(0.62, 0.1, 0.09, 1)
+
+[node name="Drawer2" type="ColorRect" parent="GarageWorld/Toolbox"]
+offset_left = 8.0
+offset_top = 46.0
+offset_right = 114.0
+offset_bottom = 66.0
+color = Color(0.62, 0.1, 0.09, 1)
+
+[node name="Drawer3" type="ColorRect" parent="GarageWorld/Toolbox"]
+offset_left = 8.0
+offset_top = 74.0
+offset_right = 114.0
+offset_bottom = 94.0
+color = Color(0.62, 0.1, 0.09, 1)
+
+[node name="RightShelfUpper" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(1145, 295)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("6_shelf_u")
+
+[node name="RightShelfLower" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(1145, 385)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("7_shelf_l")
+
+[node name="OilCans" type="Node2D" parent="GarageWorld"]
+position = Vector2(1055, 238)
+
+[node name="CanBlue" type="ColorRect" parent="GarageWorld/OilCans"]
+offset_left = 6.0
+offset_top = 12.0
+offset_right = 34.0
+offset_bottom = 52.0
+color = Color(0.14, 0.42, 0.8, 1)
+
+[node name="CanRed" type="ColorRect" parent="GarageWorld/OilCans"]
+offset_left = 44.0
+offset_top = 4.0
+offset_right = 80.0
+offset_bottom = 52.0
+color = Color(0.82, 0.18, 0.14, 1)
+
+[node name="CanYellow" type="ColorRect" parent="GarageWorld/OilCans"]
+offset_left = 92.0
+offset_top = 10.0
+offset_right = 124.0
+offset_bottom = 52.0
+color = Color(0.92, 0.62, 0.12, 1)
+
+[node name="Machinery" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(1140, 420)
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("12_machinery")
+
+[node name="HazardPlatform" type="Node2D" parent="GarageWorld"]
+position = Vector2(0, 456)
+
+[node name="BaseStrip" type="ColorRect" parent="GarageWorld/HazardPlatform"]
+offset_right = 1280.0
+offset_bottom = 14.0
+color = Color(0.12, 0.11, 0.1, 1)
+
+[node name="Stripes" type="Node2D" parent="GarageWorld/HazardPlatform"]
+
+[node name="CenterPad" type="ColorRect" parent="GarageWorld/HazardPlatform"]
+offset_left = 360.0
+offset_top = -3.0
+offset_right = 920.0
+offset_bottom = 16.0
+color = Color(0.72, 0.46, 0.14, 1)
+
+[node name="FloorGlow" type="Sprite2D" parent="GarageWorld"]
+modulate = Color(1, 0.75, 0.25, 0.5)
+position = Vector2(640, 458)
+scale = Vector2(1.4, 0.9)
+texture = ExtResource("14_floor_glow")
+
+[node name="SpotlightBeam" type="Sprite2D" parent="GarageWorld"]
+modulate = Color(1, 0.78, 0.35, 0.65)
+position = Vector2(640, 260)
+scale = Vector2(1.3, 1.2)
+texture = ExtResource("13_spotlight")
+
+[node name="LampLeft" type="Sprite2D" parent="GarageWorld"]
+modulate = Color(1, 0.85, 0.45, 0.6)
+position = Vector2(165, 95)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("14_floor_glow")
+
+[node name="LampRight" type="Sprite2D" parent="GarageWorld"]
+modulate = Color(1, 0.85, 0.45, 0.6)
+position = Vector2(1115, 95)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("14_floor_glow")
+
+[node name="CarShadow" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(640, 456)
+scale = Vector2(1.45, 1.1)
+texture = ExtResource("16_shadow")
+
+[node name="VehicleRoot" type="Node2D" parent="GarageWorld"]
+position = Vector2(640, 405)
+scale = Vector2(2.35, 2.35)
+
+[node name="RearShock" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+
+[node name="FrontShock" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+
+[node name="ExhaustPipe" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+
+[node name="BodySprite" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+
+[node name="RearWheel" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+
+[node name="FrontWheel" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+
+[node name="EngineStartGlow" type="Sprite2D" parent="GarageWorld/VehicleRoot"]
+visible = false
+modulate = Color(1, 0.85, 0.35, 0)
+position = Vector2(45, -4)
+scale = Vector2(0.35, 0.2)
+texture = ExtResource("14_floor_glow")
+
+[node name="ExhaustParticles" type="CPUParticles2D" parent="GarageWorld/VehicleRoot"]
+position = Vector2(-58, 8)
+emitting = false
+amount = 14
+lifetime = 0.8
+direction = Vector2(-1, -0.3)
+spread = 20.0
+gravity = Vector2(0, -30)
+initial_velocity_min = 32.0
+initial_velocity_max = 68.0
+scale_amount_min = 0.05
+scale_amount_max = 0.11
+color = Color(0.85, 0.85, 0.85, 0.55)
+
+[node name="TireForegroundLeft" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(90, 650)
+scale = Vector2(0.95, 0.95)
+texture = ExtResource("8_tire_l")
+
+[node name="TireForegroundRight" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(1190, 650)
+scale = Vector2(0.95, 0.95)
+texture = ExtResource("9_tire_r")
+
+[node name="Vignette" type="Sprite2D" parent="GarageWorld"]
+position = Vector2(640, 360)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("15_vignette")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="FlagLeft" type="TextureRect" parent="UILayer"]
+offset_left = 260.0
+offset_top = 34.0
+offset_right = 356.0
+offset_bottom = 130.0
+rotation = -0.22
+texture = ExtResource("20_flag_l")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FlagRight" type="TextureRect" parent="UILayer"]
+offset_left = 924.0
+offset_top = 18.0
+offset_right = 1020.0
+offset_bottom = 114.0
+rotation = 0.22
+texture = ExtResource("21_flag_r")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WoodenSignboard" type="TextureRect" parent="UILayer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 26.0
+offset_right = 310.0
+offset_bottom = 148.0
+grow_horizontal = 2
+texture = ExtResource("19_wood_sign")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="UILayer/WoodenSignboard"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.16, 1)
+theme_override_colors/font_outline_color = Color(0.28, 0.12, 0.03, 1)
+theme_override_colors/font_shadow_color = Color(0.18, 0.07, 0.02, 0.9)
+theme_override_constants/outline_size = 8
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = ExtResource("17_font_future")
+theme_override_font_sizes/font_size = 44
+text = "SAMPLE GAME"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SettingsBadge" type="TextureRect" parent="UILayer"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -94.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 92.0
+grow_horizontal = 0
+texture = ExtResource("22_wood_btn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GearIcon" type="TextureRect" parent="UILayer/SettingsBadge"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 22.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("10_gear_l")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BottomPanel" type="VBoxContainer" parent="UILayer"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -182.0
+offset_right = 380.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LoadingHeaderLabel" type="Label" parent="UILayer/BottomPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("17_font_future")
+theme_override_font_sizes/font_size = 30
+text = "LOADING..."
+horizontal_alignment = 1
+
+[node name="BarRow" type="HBoxContainer" parent="UILayer/BottomPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LoadingProgressBar" type="ProgressBar" parent="UILayer/BottomPanel/BarRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+min_value = 1.0
+max_value = 100.0
+value = 1.0
+show_percentage = false
+
+[node name="PercentPanel" type="PanelContainer" parent="UILayer/BottomPanel/BarRow"]
+custom_minimum_size = Vector2(118, 38)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pct_box")
+
+[node name="PercentLabel" type="Label" parent="UILayer/BottomPanel/BarRow/PercentPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.78, 1)
+theme_override_fonts/font = ExtResource("17_font_future")
+theme_override_font_sizes/font_size = 24
+text = "1%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="UILayer/BottomPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.86, 0.65, 0.95)
+theme_override_fonts/font = ExtResource("18_font_narrow")
+theme_override_font_sizes/font_size = 20
+text = "LOADING GARAGE..."
+horizontal_alignment = 1

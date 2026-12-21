@@ -12,6 +12,7 @@ signal collected(kind: int, value: float, pickup: SurvivalCollectible)
 
 const COIN_DIR := "res://assets/survival/collectibles/coins/"
 const FUEL_DIR := "res://assets/survival/collectibles/fuel/"
+const FUEL_CAN_TEXTURE := preload("res://assets/images/fuel_can.png")
 const COIN_SOUND: AudioStream = preload("res://assets/audio/sfx/pickups/coin_collection_sound.wav")
 const FUEL_SOUND: AudioStream = preload("res://assets/audio/sfx/pickups/fuel_collection_sound.wav")
 const FUEL_POPUP_FONT: FontFile = preload("res://assets/fonts/Boxy-Bold.ttf")
@@ -61,7 +62,8 @@ func _ready() -> void:
 		_apply_coin_spin()
 	else:
 		_sprite.play(&"idle")
-		_sprite.frame = randi() % 6
+		var fc: int = maxi(1, _sprite.sprite_frames.get_frame_count(&"idle"))
+		_sprite.frame = randi() % fc
 	body_entered.connect(_on_body_entered)
 
 func _process(delta: float) -> void:
@@ -151,8 +153,13 @@ static func _get_frames(k: int) -> SpriteFrames:
 	sf.add_animation(&"pop")
 	sf.set_animation_speed(&"pop", 14.0)
 	sf.set_animation_loop(&"pop", false)
-	for i in range(1, 7):
-		sf.add_frame(&"idle", load("%s%s%02d.png" % [dir, idle_prefix, i]))
-		sf.add_frame(&"pop", load("%s%s%02d.png" % [dir, pop_prefix, i]))
+	if k == Kind.COIN:
+		for i in range(1, 7):
+			sf.add_frame(&"idle", load("%s%s%02d.png" % [dir, idle_prefix, i]))
+			sf.add_frame(&"pop", load("%s%s%02d.png" % [dir, pop_prefix, i]))
+	else:
+		sf.add_frame(&"idle", FUEL_CAN_TEXTURE)
+		for i in range(1, 7):
+			sf.add_frame(&"pop", load("%s%s%02d.png" % [dir, pop_prefix, i]))
 	_frames_cache[k] = sf
 	return sf

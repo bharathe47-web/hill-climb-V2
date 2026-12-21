@@ -1,0 +1,39 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/components/survival_obstacles/SurvivalCityFallingObstacle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_main.png" id="2_main"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_variant_02.png" id="3_v2"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_variant_03.png" id="4_v3"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_damaged.png" id="5_damaged"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_impact.png" id="6_dust"]
+[ext_resource type="PackedScene" uid="uid://ground_shadow_001" path="res://scenes/modes/survival/shadows/ground_shadow.tscn" id="7_shadow"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_barrel"]
+radius = 32.0
+height = 92.0
+
+[node name="SurvivalRustyRollingBarrel" type="Node2D"]
+script = ExtResource("1_script")
+obstacle_id = "rusty_rolling_barrel"
+fall_speed = 445.0
+rotation_speed = 1.2
+pose_textures = Array[Texture2D]([ExtResource("2_main"), ExtResource("3_v2"), ExtResource("4_v3")])
+landed_texture = ExtResource("5_damaged")
+impact_texture = ExtResource("6_dust")
+impact_scale = 0.52
+target_visual_size = 100.0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("2_main")
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_barrel")
+
+[node name="GroundShadow" parent="." instance=ExtResource("7_shadow")]
+base_scale = Vector2(0.75, 0.5)

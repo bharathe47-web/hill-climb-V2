@@ -129,7 +129,7 @@ func _test_decorations_destroyed_city_only(root: Window) -> void:
 	seg.rebuild_segment()
 
 	assert(seg.theme == TerrainSegment.TerrainTheme.DESTROYED_CITY, "Theme must be DESTROYED_CITY")
-	assert(seg.ground_polygon.texture.resource_path.ends_with("survival_drivable_ground_strip.png") or seg.ground_polygon.texture.resource_path.ends_with("apocalyptic_ground_seamless.png"), "Must use survival ground strip")
+	assert(seg.ground_polygon.texture.resource_path.ends_with("abandoned_city_v2/terrain/road_crust_tile.png"), "Must use abandoned-city v2 road crust")
 
 	var decs: Node2D = seg.decorations_root
 	assert(decs != null, "Decorations root exists")
@@ -137,7 +137,8 @@ func _test_decorations_destroyed_city_only(root: Window) -> void:
 		if child is Sprite2D and child.texture != null:
 			var path: String = child.texture.resource_path
 			assert(not "countryside" in path, "No countryside assets allowed in destroyed city: %s" % path)
-			assert("destroyed_city" in path, "Must use destroyed_city asset: %s" % path)
+			assert(not "wasteland" in path, "No desert/wasteland assets allowed in abandoned city: %s" % path)
+			assert("survival/abandoned_city" in path, "Must use survival abandoned_city asset: %s" % path)
 
 	seg.queue_free()
 	print("  ✓ Strictly 0 countryside assets present on destroyed city terrain!")

@@ -1,0 +1,33 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/components/survival_obstacles/SurvivalCityFallingObstacle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rolling_giant_tire/giant_tire_large.png" id="2_tire"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rolling_giant_tire/giant_tire_dust.png" id="3_dust"]
+[ext_resource type="PackedScene" uid="uid://ground_shadow_001" path="res://scenes/modes/survival/shadows/ground_shadow.tscn" id="4_shadow"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_tire"]
+radius = 50.0
+
+[node name="SurvivalRollingGiantTire" type="Node2D"]
+script = ExtResource("1_script")
+obstacle_id = "rolling_giant_tire"
+fall_speed = 430.0
+rotation_speed = 1.6
+pose_textures = Array[Texture2D]([ExtResource("2_tire")])
+impact_texture = ExtResource("3_dust")
+impact_scale = 0.52
+target_visual_size = 112.0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("2_tire")
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("CircleShape2D_tire")
+
+[node name="GroundShadow" parent="." instance=ExtResource("4_shadow")]
+base_scale = Vector2(0.82, 0.52)

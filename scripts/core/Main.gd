@@ -6,11 +6,13 @@ extends Node
 
 @export var default_game_scene: PackedScene = preload("res://scenes/game/Game.tscn")
 @export var default_menu_scene: PackedScene = preload("res://scenes/main/MainMenu.tscn")
+@export var default_loading_scene: PackedScene = preload("res://scenes/loading/CarLoadingScreen.tscn")
 @export var default_survival_scene: PackedScene = preload("res://scenes/modes/survival/Survival.tscn")
 @export var default_garage_scene: PackedScene = preload("res://scenes/modes/garage/VintageCarGarage.tscn")
 @export var default_indian_roads_scene: PackedScene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadsModeV2.tscn")
 @export var default_settings_scene: PackedScene = preload("res://scenes/main/SettingsMenu.tscn")
 @export var start_with_menu: bool = true
+@export var show_loading_screen_on_start: bool = true
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 
@@ -21,10 +23,29 @@ var _settings_instance: Node = null
 
 func _ready() -> void:
 	_apply_startup_audio_settings()
-	if start_with_menu and default_menu_scene != null:
+	if start_with_menu and show_loading_screen_on_start and default_loading_scene != null:
+		load_startup_loading_screen()
+	elif start_with_menu and default_menu_scene != null:
 		load_menu()
 	else:
 		load_game()
+
+func load_startup_loading_screen() -> void:
+	_switch_scene(default_loading_scene)
+	if is_instance_valid(current_scene_node):
+		current_scene_node.set("auto_transition", false)
+		if current_scene_node.has_signal("loading_completed") and not current_scene_node.loading_completed.is_connected(_on_startup_loading_completed):
+			current_scene_node.loading_completed.connect(_on_startup_loading_completed)
+		if current_scene_node.has_signal("loading_failed") and not current_scene_node.loading_failed.is_connected(_on_startup_loading_failed):
+			current_scene_node.loading_failed.connect(_on_startup_loading_failed)
+
+func _on_startup_loading_completed(loaded_scene: PackedScene) -> void:
+	if loaded_scene != null:
+		default_menu_scene = loaded_scene
+	load_menu()
+
+func _on_startup_loading_failed(_scene_path: String) -> void:
+	load_menu()
 
 func _apply_startup_audio_settings() -> void:
 	var music_vol := SaveManager.get_music_volume()
