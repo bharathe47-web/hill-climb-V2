@@ -11,7 +11,7 @@ signal wave_stopped_at_portal(hazard: HellExitLavaWave, cycle_idx: int)
 const TEX_WAVE_MAGMA_BODY: Texture2D = preload("res://assets/environments/hell/vfx/lava/hell_exit_lava_body_v2.png")
 
 @export var advance_speed_px: float = 185.0
-@export var post_escape_surge_speed_px: float = 720.0
+@export var post_escape_surge_speed_px: float = 1120.0
 @export var portal_world_x: float = 100000.0
 @export var initial_swell_speed_px: float = 135.0
 @export var rise_duration_sec: float = 0.55

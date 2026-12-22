@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/landmarks/courtallam_waterfalls.png" id="2_main"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/kerala/props/fg_wet_boulders.png" id="3_boulders"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/kerala/props/fg_fern_tuft.png" id="4_fern"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/props/tree_banyan.png" id="5_banyan"]
 
 [node name="CourtallamWaterfalls" type="Node2D"]
 script = ExtResource("1_script")
@@ -13,7 +12,7 @@ backdrop_secondary_color = Color(0.12, 0.25, 0.20, 0.76)
 backdrop_width_px = 450.0
 backdrop_height_px = 210.0
 shadow_half_width_px = 138.0
-enable_waterfall_mist = true
+enable_waterfall_mist = false
 
 [node name="BackgroundFillLayer" type="Node2D" parent="."]
 z_index = -5
@@ -24,17 +23,13 @@ z_index = -5
 z_index = -3
 
 [node name="MonumentSprite" type="Sprite2D" parent="MainStructureLayer"]
+visible = false
 z_index = -2
 position = Vector2(0, -100)
 texture = ExtResource("2_main")
 
 [node name="ForegroundPropsLayer" type="Node2D" parent="."]
 z_index = -1
-
-[node name="LeftForestCanopy" type="Sprite2D" parent="ForegroundPropsLayer"]
-position = Vector2(-148, -56)
-scale = Vector2(0.52, 0.52)
-texture = ExtResource("5_banyan")
 
 [node name="LeftBoulder" type="Sprite2D" parent="ForegroundPropsLayer"]
 position = Vector2(-108, -17)

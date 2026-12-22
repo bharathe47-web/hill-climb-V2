@@ -21,8 +21,8 @@ class GoaBridgeCanvas:
 		var t := terrain_ref
 		var bottom_y := t.base_y + t.bottom_depth + 420.0
 		var stream_y := t.base_y + 22.0
-		var water_l := BRIDGE_START_X - 180.0
-		var water_r := BRIDGE_END_X + 180.0
+		var water_l := BRIDGE_START_X + 6.0
+		var water_r := BRIDGE_END_X - 6.0
 
 		# 1. Realistic Mollem Rainforest River Gorge (multi-depth emerald water gradient + reflections)
 		var w_surf := Color(0.14, 0.52, 0.58, 1.0)
@@ -208,7 +208,7 @@ static func plan_scenery_slots(
 		if dist_m < 310.0:
 			if roll < 0.26 and not houses.is_empty():
 				st["last_house"] = Renderer.pick_non_repeat(rng, houses.size(), int(st["last_house"]))
-				slots.append({"x": snappedf(cursor, 1.0), "tex": houses[int(st["last_house"])], "h": rng.randf_range(155.0, 190.0), "z": -3, "flip_h": rng.randf() < 0.4})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": houses[int(st["last_house"])], "h": rng.randf_range(155.0, 190.0), "z": -3, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 150.0, "ease": 100.0})
 				if not palms.is_empty():
 					st["last_palm"] = Renderer.pick_non_repeat(rng, palms.size(), int(st["last_palm"]))
@@ -236,7 +236,7 @@ static func plan_scenery_slots(
 		elif dist_m < 620.0:
 			if roll < 0.36 and not houses.is_empty():
 				st["last_house"] = Renderer.pick_non_repeat(rng, houses.size(), int(st["last_house"]))
-				slots.append({"x": snappedf(cursor, 1.0), "tex": houses[int(st["last_house"])], "h": rng.randf_range(160.0, 200.0), "z": -3, "flip_h": rng.randf() < 0.45})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": houses[int(st["last_house"])], "h": rng.randf_range(160.0, 200.0), "z": -3, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 150.0, "ease": 100.0})
 				if not shrubs.is_empty() and rng.randf() < 0.60:
 					var sh_x := cursor - 115.0
@@ -349,18 +349,7 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 					return false
 		return true
 
-	# State-authentic Highway Information boards
-	var info_signs := [
-		{"x": 45500.0, "title": "FUEL & REST AREA", "sub": "PANAJI HIGHWAY SERVICES", "badge": "INFO", "dist": "2 KM"},
-		{"x": 102000.0, "title": "SCENIC VIEWPOINT", "sub": "PALOLEM CRESCENT BAY", "badge": "INFO", "dist": "1 KM"},
-	]
-	for isign in info_signs:
-		var ix: float = float(isign["x"])
-		if is_clear.call(ix, 800.0):
-			var ib := SignBoardScript.new()
-			ib.configure(SignBoardScript.SignType.INFO, isign["title"], isign["sub"], isign["badge"], isign["dist"], SignBoardScript.WarningKind.SPEED_BREAKER, false, -108.0, 0.0)
-			ib.position = Vector2(ix, terrain.get_height_at(ix))
-			get_prop_chunk.call(ix).add_child(ib)
+	# Roadside info/place signboards removed per gameplay upgrade.
 
 	var fg_verge := Renderer.load_list([
 		"res://assets/indian_locations/goa/v3/foreground/fg_grass_ferns_2.png",
@@ -398,20 +387,17 @@ static func _load_goa_textures() -> Dictionary:
 			"res://assets/indian_locations/goa/v3/props/tree_cashew_gulmohar.png",
 		]),
 		"shrubs": Renderer.load_list([
-			"res://assets/indian_locations/goa/v3/foreground/fg_grass_ferns_2.png",
-			"res://assets/indian_locations/goa/v3/props/prop_coastal_cliff_rock.png",
+			"res://assets/backgrounds/goa/props/bush_hibiscus_painterly.png",
 		]),
 		"coastal_props": Renderer.load_list([
 			"res://assets/indian_locations/goa/v3/props/prop_beach_shack.png",
 			"res://assets/indian_locations/goa/v3/props/prop_fishing_boat.png",
-			"res://assets/indian_locations/goa/v3/props/prop_coastal_cliff_rock.png",
 		]),
 		"heritage_props": Renderer.load_list([
 			"res://assets/indian_locations/goa/v3/props/prop_pao_bakery.png",
 			"res://assets/indian_locations/goa/v3/props/prop_stone_culvert.png",
 		]),
 		"forest_props": Renderer.load_list([
-			"res://assets/indian_locations/goa/v3/props/prop_coastal_cliff_rock.png",
 			"res://assets/indian_locations/goa/v3/props/prop_stone_culvert.png",
 		]),
 	}

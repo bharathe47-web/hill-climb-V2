@@ -92,7 +92,7 @@ func set_biome_theme(biome_type: int) -> void:
 				near_hills_body.color = Color(0.14, 0.06, 0.07, 0.95)
 		_: # COUNTRYSIDE / NORMAL LAND
 			if atmosphere_haze:
-				atmosphere_haze.color = Color(0.72, 0.84, 0.96, 0.35)
+				atmosphere_haze.color = Color(0.72, 0.84, 0.96, 0.08)
 			if mountain_range:
 				mountain_range.color = Color(0.55, 0.62, 0.72, 0.95)
 			if mountain_range_art:

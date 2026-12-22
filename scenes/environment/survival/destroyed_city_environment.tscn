@@ -1,32 +1,33 @@
-[gd_scene load_steps=23 format=3 uid="uid://destroyed_city_env_001"]
+[gd_scene load_steps=43 format=3 uid="uid://destroyed_city_env_001"]
 
 [ext_resource type="Script" path="res://scripts/environment/DestroyedCityEnvironment.gd" id="1_env_script"]
-[ext_resource type="Shader" path="res://scripts/shaders/prop_directional_depth.gdshader" id="23_prop_depth_shader"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/sunset_sky/orange_sunset_sky.png" id="2_sky_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/cloud_layers/dark_cloud_layer_01.png" id="3_cloud_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/cloud_layers/dark_cloud_layer_02.png" id="4_cloud2_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/distant_city_silhouettes/distant_ruined_city_skyline.png" id="5_skyline_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/distant_city_silhouettes/distant_city_silhouettes_wide.png" id="6_skyline_wide_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/smoke_plumes/distant_smoke_plumes_strip.png" id="7_smoke_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/distant_towers/distant_electrical_transmission_towers.png" id="8_towers_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/background/haze/dusty_atmospheric_haze_layer.png" id="9_haze_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/buildings/apartments/destroyed_apartment_buildings.png" id="10_buildings_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/buildings/apartments/destroyed_apartment_block_01.png" id="11_apt_block_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/buildings/broken_facades/broken_facade_structures.png" id="12_facades_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/buildings/collapsed_structures/collapsed_building_sections.png" id="13_collapsed_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/buildings/offices/damaged_commercial_office_buildings.png" id="14_offices_tex"]
-[ext_resource type="Texture2D" path="res://assets/terrain/rocks/large_rock_boulder_01.png" id="15_transmission_struct_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_birch_silhouette.png" id="16_tree_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/props/barriers_and_fences/concrete_road_barrier_single.png" id="17_pole_tex"]
-[ext_resource type="Texture2D" path="res://assets/terrain/rocks/large_rock_boulder_01.png" id="19_streetlight_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/props/barriers_and_fences/concrete_road_barrier_single.png" id="20_branch_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/effects/sunset_overlay/warm_sunset_lighting_overlay.png" id="21_overlay_tex"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/destroyed_city/effects/fog_haze/dust_fog_overlay.png" id="22_dust_fog_tex"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_city_depth"]
-shader = ExtResource("23_prop_depth_shader")
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_sky_gradient.png" id="2_sky_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_cloud_01.png" id="3_cloud1_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_cloud_02.png" id="4_cloud2_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_cloud_03.png" id="5_cloud3_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_cloud_wisp_01.png" id="6_wisp1_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_cloud_wisp_02.png" id="7_wisp2_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_cloud_wisp_03.png" id="8_wisp3_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_haze.png" id="9_haze_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/sky/survival_city_sunbeams.png" id="10_sunbeams_tex"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/skyline/ruined_skyline.png" id="11_skyline_far"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/skyline/survival_city_skyline_mid.png" id="12_skyline_mid"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/skyline/survival_city_ruin_tower_01.png" id="13_tower1"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/skyline/survival_city_ruin_tower_02.png" id="14_tower2"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city/skyline/survival_city_ruin_tower_03.png" id="15_tower3"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/landmarks/water_tower.png" id="16_water_tower"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/landmarks/bridge_elevated_full.png" id="22_bridge_full"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/landmarks/bridge_deck_broken.png" id="23_bridge_broken"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/landmarks/bridge_pillar_tall.png" id="26_bridge_pillar1"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/landmarks/bridge_pillar_broken.png" id="27_bridge_pillar2"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/vegetation/veg_02.png" id="29_hang_ivy1"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/vegetation/veg_00.png" id="31_tree1"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/vegetation/veg_13.png" id="32_bush1"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/debris/prop_14.png" id="33_utility_pole"]
+[ext_resource type="Texture2D" path="res://assets/modes/survival/abandoned_city_v2/vegetation/veg_21.png" id="42_bush2"]
 
 [node name="DestroyedCityEnvironment" type="ParallaxBackground"]
+scroll_ignore_camera_zoom = true
 script = ExtResource("1_env_script")
 
 [node name="SkyLayer" type="ParallaxLayer" parent="."]
@@ -38,164 +39,205 @@ offset_left = -2000.0
 offset_top = -2000.0
 offset_right = 6000.0
 offset_bottom = 4000.0
-color = Color(0.24, 0.17, 0.12, 1)
+color = Color(0.76, 0.87, 0.96, 1)
 
-[node name="SkyTexture" type="TextureRect" parent="SkyLayer"]
-offset_left = -2000.0
-offset_top = -1200.0
-offset_right = 6000.0
-offset_bottom = 1800.0
+[node name="SkyTexture" type="Sprite2D" parent="SkyLayer"]
+position = Vector2(1920, 290)
+scale = Vector2(1.0, 0.78)
 texture = ExtResource("2_sky_tex")
-stretch_mode = 1
 
 [node name="CloudLayer" type="ParallaxLayer" parent="."]
-motion_scale = Vector2(0.04, 0.02)
+motion_scale = Vector2(0.03, 0.01)
 motion_mirroring = Vector2(1920, 0)
 
-[node name="Clouds" type="Sprite2D" parent="CloudLayer"]
-position = Vector2(960, 80)
-texture = ExtResource("3_cloud_tex")
+[node name="CloudLeft" type="Sprite2D" parent="CloudLayer"]
+position = Vector2(310, 128)
+scale = Vector2(0.72, 0.72)
+modulate = Color(1, 1, 1, 0.92)
+texture = ExtResource("3_cloud1_tex")
 
-[node name="CloudsUpper" type="Sprite2D" parent="CloudLayer"]
-position = Vector2(960, -30)
-modulate = Color(0.85, 0.85, 0.85, 0.7)
+[node name="CloudWispLeft" type="Sprite2D" parent="CloudLayer"]
+position = Vector2(650, 180)
+scale = Vector2(0.82, 0.82)
+modulate = Color(1, 1, 1, 0.84)
+texture = ExtResource("6_wisp1_tex")
+
+[node name="CloudCenter" type="Sprite2D" parent="CloudLayer"]
+position = Vector2(1010, 118)
+scale = Vector2(0.78, 0.78)
+modulate = Color(1, 1, 1, 0.94)
 texture = ExtResource("4_cloud2_tex")
 
+[node name="CloudWispCenter" type="Sprite2D" parent="CloudLayer"]
+position = Vector2(1370, 165)
+scale = Vector2(0.88, 0.85)
+modulate = Color(1, 1, 1, 0.82)
+texture = ExtResource("7_wisp2_tex")
+
+[node name="CloudRight" type="Sprite2D" parent="CloudLayer"]
+position = Vector2(1680, 132)
+scale = Vector2(0.76, 0.76)
+modulate = Color(1, 1, 1, 0.92)
+texture = ExtResource("5_cloud3_tex")
+
+[node name="CloudWispRight" type="Sprite2D" parent="CloudLayer"]
+position = Vector2(1840, 198)
+scale = Vector2(0.78, 0.78)
+modulate = Color(1, 1, 1, 0.80)
+texture = ExtResource("8_wisp3_tex")
+
 [node name="DistantSkylineLayer" type="ParallaxLayer" parent="."]
-motion_scale = Vector2(0.08, 0.04)
-motion_mirroring = Vector2(2560, 0)
+motion_scale = Vector2(0.06, 0.06)
+motion_mirroring = Vector2(2688, 0)
 
 [node name="SkylineHorizonFill" type="Polygon2D" parent="DistantSkylineLayer"]
-color = Color(0.18, 0.14, 0.13, 1)
-polygon = PackedVector2Array(-2000, 445, 6000, 445, 6000, 3500, -2000, 3500)
+color = Color(0.76, 0.85, 0.93, 1)
+polygon = PackedVector2Array(-2000, 560, 6000, 560, 6000, 3500, -2000, 3500)
 
-[node name="DistantWideSkyline" type="Sprite2D" parent="DistantSkylineLayer"]
-position = Vector2(1280, 415)
-scale = Vector2(1.333, 1.05)
-modulate = Color(0.88, 0.78, 0.72, 0.65)
-texture = ExtResource("6_skyline_wide_tex")
-
-[node name="Skyline" type="Sprite2D" parent="DistantSkylineLayer"]
-position = Vector2(640, 435)
-scale = Vector2(1.15, 1.08)
-texture = ExtResource("5_skyline_tex")
-
-[node name="Towers" type="Sprite2D" parent="DistantSkylineLayer"]
-visible = false
-position = Vector2(1200, 160)
-scale = Vector2(0.9, 0.9)
-texture = ExtResource("8_towers_tex")
-
-[node name="SmokePlumes" type="Sprite2D" parent="DistantSkylineLayer"]
-position = Vector2(1850, 300)
-modulate = Color(0.95, 0.85, 0.78, 0.52)
-texture = ExtResource("7_smoke_tex")
+[node name="FarSkylineA" type="Sprite2D" parent="DistantSkylineLayer"]
+position = Vector2(1344, 345)
+scale = Vector2(1.0, 0.92)
+modulate = Color(1, 1, 1, 0.88)
+texture = ExtResource("11_skyline_far")
 
 [node name="AtmosphericHaze" type="Sprite2D" parent="DistantSkylineLayer"]
-position = Vector2(1280, 420)
-scale = Vector2(1.333, 1.0)
-modulate = Color(1, 0.88, 0.76, 0.35)
+position = Vector2(1280, 480)
+scale = Vector2(2.8, 0.85)
+modulate = Color(0.92, 0.96, 1.0, 0.50)
 texture = ExtResource("9_haze_tex")
 
 [node name="MidgroundLayer" type="ParallaxLayer" parent="."]
-motion_scale = Vector2(0.18, 0.08)
+motion_scale = Vector2(0.14, 0.14)
 motion_mirroring = Vector2(2560, 0)
 
-[node name="ApartmentBlock" type="Sprite2D" parent="MidgroundLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-position = Vector2(380, 320)
-scale = Vector2(0.52, 0.62)
-texture = ExtResource("11_apt_block_tex")
+[node name="MidSkylineStrip" type="Sprite2D" parent="MidgroundLayer"]
+position = Vector2(1280, 405)
+scale = Vector2(1.0, 0.72)
+modulate = Color(0.88, 0.92, 0.97, 0.92)
+texture = ExtResource("12_skyline_mid")
 
-[node name="Apartments" type="Sprite2D" parent="MidgroundLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-position = Vector2(960, 290)
-scale = Vector2(0.48, 0.60)
-texture = ExtResource("10_buildings_tex")
+[node name="HeroRuinTowerA" type="Sprite2D" parent="MidgroundLayer"]
+position = Vector2(540, 385)
+scale = Vector2(0.88, 0.94)
+modulate = Color(0.90, 0.93, 0.96, 0.98)
+texture = ExtResource("13_tower1")
 
-[node name="Offices" type="Sprite2D" parent="MidgroundLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-position = Vector2(1500, 310)
-scale = Vector2(0.50, 0.62)
-texture = ExtResource("14_offices_tex")
+[node name="HeroRuinTowerB" type="Sprite2D" parent="MidgroundLayer"]
+position = Vector2(1420, 395)
+scale = Vector2(0.86, 0.92)
+modulate = Color(0.89, 0.92, 0.96, 0.98)
+texture = ExtResource("14_tower2")
 
-[node name="DamagedTransmission" type="Sprite2D" parent="MidgroundLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-modulate = Color(0.58, 0.46, 0.38, 0.85)
-position = Vector2(1850, 388)
-scale = Vector2(0.45, 0.45)
-texture = ExtResource("15_transmission_struct_tex")
+[node name="HeroRuinTowerC" type="Sprite2D" parent="MidgroundLayer"]
+position = Vector2(2150, 390)
+scale = Vector2(0.88, 0.94)
+modulate = Color(0.90, 0.93, 0.96, 0.98)
+texture = ExtResource("15_tower3")
 
-[node name="Facades" type="Sprite2D" parent="MidgroundLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-position = Vector2(2250, 290)
-scale = Vector2(0.45, 0.58)
-texture = ExtResource("12_facades_tex")
+[node name="MidHorizonHaze" type="Sprite2D" parent="MidgroundLayer"]
+position = Vector2(1280, 495)
+scale = Vector2(2.8, 0.55)
+modulate = Color(0.90, 0.95, 1.0, 0.30)
+texture = ExtResource("9_haze_tex")
+
+[node name="WaterTowerAssembly" type="Node2D" parent="MidgroundLayer"]
+position = Vector2(145, 360)
+scale = Vector2(0.32, 0.32)
+
+[node name="WaterTowerSprite" type="Sprite2D" parent="MidgroundLayer/WaterTowerAssembly"]
+texture = ExtResource("16_water_tower")
 
 [node name="ForegroundPropsLayer" type="ParallaxLayer" parent="."]
-motion_scale = Vector2(0.18, 0.08)
+motion_scale = Vector2(0.26, 0.26)
 motion_mirroring = Vector2(2800, 0)
 
-[node name="Streetlight" type="Sprite2D" parent="ForegroundPropsLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-modulate = Color(0.66, 0.54, 0.46, 0.92)
-position = Vector2(280, 445)
-scale = Vector2(0.42, 0.42)
-texture = ExtResource("19_streetlight_tex")
+[node name="BridgeAssembly" type="Node2D" parent="ForegroundPropsLayer"]
+position = Vector2(1020, 345)
+
+[node name="PillarExtLeft" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(-128, 320)
+scale = Vector2(0.48, 1.25)
+texture = ExtResource("26_bridge_pillar1")
+
+[node name="PillarExtMid" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(96, 290)
+scale = Vector2(0.48, 1.25)
+texture = ExtResource("26_bridge_pillar1")
+
+[node name="PillarExtRight" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(286, 255)
+scale = Vector2(0.50, 1.25)
+texture = ExtResource("26_bridge_pillar1")
+
+[node name="BridgeFull" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(85, -18)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("22_bridge_full")
+
+[node name="PillarUnderBrokenDeck" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(1150, 340)
+scale = Vector2(0.48, 1.20)
+texture = ExtResource("26_bridge_pillar1")
+
+[node name="BrokenDeckFar" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(1150, 185)
+scale = Vector2(0.48, 0.48)
+texture = ExtResource("23_bridge_broken")
+
+[node name="PillarFar" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(1380, 320)
+scale = Vector2(0.50, 1.15)
+texture = ExtResource("26_bridge_pillar1")
+
+[node name="PillarBroken" type="Sprite2D" parent="ForegroundPropsLayer/BridgeAssembly"]
+position = Vector2(830, 320)
+scale = Vector2(0.48, 1.15)
+texture = ExtResource("26_bridge_pillar1")
 
 [node name="DeadTree" type="Sprite2D" parent="ForegroundPropsLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-modulate = Color(0.44, 0.34, 0.28, 0.90)
-position = Vector2(650, 385)
-scale = Vector2(0.42, 0.42)
-texture = ExtResource("16_tree_tex")
+position = Vector2(1580, 465)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("31_tree1")
 
 [node name="ElectricPole" type="Sprite2D" parent="ForegroundPropsLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-modulate = Color(0.78, 0.66, 0.56, 0.95)
-position = Vector2(1250, 440)
-scale = Vector2(0.45, 0.45)
-texture = ExtResource("17_pole_tex")
+position = Vector2(1180, 465)
+scale = Vector2(0.36, 0.36)
+texture = ExtResource("33_utility_pole")
 
-[node name="FallenBranch" type="Sprite2D" parent="ForegroundPropsLayer"]
-visible = false
-material = SubResource("ShaderMaterial_city_depth")
-modulate = Color(0.74, 0.62, 0.54, 0.95)
-position = Vector2(1750, 440)
-scale = Vector2(0.38, 0.38)
-texture = ExtResource("20_branch_tex")
+[node name="MidBushA" type="Sprite2D" parent="ForegroundPropsLayer"]
+position = Vector2(890, 505)
+scale = Vector2(0.30, 0.30)
+texture = ExtResource("32_bush1")
+
+[node name="MidBushB" type="Sprite2D" parent="ForegroundPropsLayer"]
+position = Vector2(2360, 505)
+scale = Vector2(0.32, 0.32)
+flip_h = true
+texture = ExtResource("42_bush2")
 
 [node name="AtmosphereOverlayLayer" type="CanvasLayer" parent="."]
-layer = 5
+layer = 1
 
-[node name="SunsetLightingOverlay" type="TextureRect" parent="AtmosphereOverlayLayer"]
-modulate = Color(1, 1, 1, 0.24)
+[node name="SunbeamsOverlay" type="TextureRect" parent="AtmosphereOverlayLayer"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("21_overlay_tex")
+modulate = Color(1, 1, 1, 0.88)
+texture = ExtResource("10_sunbeams_tex")
 expand_mode = 1
 stretch_mode = 6
 
 [node name="DustFogOverlay" type="TextureRect" parent="AtmosphereOverlayLayer"]
-modulate = Color(1, 0.95, 0.9, 0.14)
+modulate = Color(0.95, 0.98, 1.0, 0.04)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("22_dust_fog_tex")
+texture = ExtResource("9_haze_tex")
 expand_mode = 1
 stretch_mode = 6

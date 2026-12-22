@@ -109,11 +109,7 @@ static func _load_tn_textures() -> Dictionary:
 		"s_potti": Renderer.load_tex("res://assets/indian_locations/tamil_nadu/shops/shop_tamil_potti_kadai.png"),
 		"s_flower": Renderer.load_tex("res://assets/indian_locations/tamil_nadu/shops/shop_tamil_flower_poo_kadai.png"),
 		"s_coconut": Renderer.load_tex("res://assets/backgrounds/tamil_nadu/props/shop_tender_coconut.png"),
-		"t_coconut": Renderer.load_tex("res://assets/backgrounds/tamil_nadu/props/tree_coconut.png"),
-		"t_palmyra": Renderer.load_tex("res://assets/backgrounds/tamil_nadu/props/tree_palmyra.png"),
 		"t_banana": Renderer.load_tex("res://assets/indian_locations/tamil_nadu/v3/props/prop_tn_banana_clump.png"),
-		"t_banyan": Renderer.load_tex("res://assets/backgrounds/tamil_nadu/props/tree_banyan.png"),
-		"t_neem": Renderer.load_tex("res://assets/backgrounds/tamil_nadu/props/tree_neem.png"),
 		"shrub_pink": Renderer.load_tex("res://assets/indian_locations/tamil_nadu/vegetation/shrub_tamil_bougainvillea_pink.png"),
 		"p_boats": Renderer.load_tex("res://assets/indian_locations/tamil_nadu/roadside_props/prop_tamil_boat_nets.png"),
 		"p_cart": Renderer.load_tex("res://assets/indian_locations/tamil_nadu/roadside_props/prop_tamil_bullock_cart.png"),
@@ -130,32 +126,32 @@ static func _tn_pools_for_dist(tex: Dictionary, d_m: float) -> Dictionary:
 	var prop_pool: Array[Texture2D] = []
 	if d_m < 160.0:
 		bldg_pool = [tex["h_cottage"], tex["h_thatched"]]
-		tree_pool = [tex["t_coconut"], tex["t_banana"]]
+		tree_pool = [tex["t_banana"]]
 		shop_pool = [tex["s_coconut"], tex["s_tea"]]
 		prop_pool = [tex["p_boats"]]
 	elif d_m < 420.0:
 		bldg_pool = [tex["h_thatched"], tex["h_temple"], tex["p_turbine"]]
-		tree_pool = [tex["t_palmyra"], tex["t_neem"], tex["t_banyan"]]
+		tree_pool = []
 		shop_pool = [tex["s_potti"], tex["s_tea"]]
 		prop_pool = [tex["p_cart"]]
 	elif d_m < 625.0:
 		bldg_pool = [tex["h_chettinad"], tex["h_temple"], tex["p_mandapam"]]
-		tree_pool = [tex["t_banyan"], tex["t_coconut"], tex["t_neem"]]
+		tree_pool = []
 		shop_pool = [tex["s_flower"], tex["s_tea"]]
 		prop_pool = [tex["p_kolam"]]
 	elif d_m < 790.0:
 		bldg_pool = [tex["h_temple"], tex["p_mandapam"], tex["h_agraharam"]]
-		tree_pool = [tex["t_banyan"], tex["t_coconut"], tex["t_banana"]]
+		tree_pool = [tex["t_banana"]]
 		shop_pool = [tex["s_flower"], tex["s_coconut"]]
 		prop_pool = [tex["p_cart"], tex["p_kolam"]]
 	elif d_m < 1035.0:
 		bldg_pool = [tex["h_agraharam"], tex["h_chettinad"], tex["h_thatched"]]
-		tree_pool = [tex["t_palmyra"], tex["t_banyan"], tex["t_neem"]]
+		tree_pool = []
 		shop_pool = [tex["s_coconut"], tex["s_tea"]]
 		prop_pool = [tex["p_cart"], tex["p_kolam"]]
 	else:
 		bldg_pool = [tex["h_modern"], tex["h_chettinad"]]
-		tree_pool = [tex["t_coconut"], tex["t_palmyra"], tex["t_neem"]]
+		tree_pool = []
 		shop_pool = [tex["s_tea"], tex["s_flower"]]
 		prop_pool = [tex["p_signal"], tex["p_kolam"]]
 	return {"bldg": bldg_pool, "tree": tree_pool, "shop": shop_pool, "prop": prop_pool}

@@ -101,25 +101,12 @@ func _ready() -> void:
 		subtitle_label.text = landmark_subtitle
 
 	var sb_node := get_node_or_null("Signboard")
-	if is_instance_valid(sb_node) and sb_node.visible:
+	if is_instance_valid(sb_node):
+		sb_node.visible = false
 		for legacy_name in ["SignPost", "SignBg", "SignBorder", "TitleLabel", "SubtitleLabel"]:
 			var ln := sb_node.get_node_or_null(legacy_name)
 			if is_instance_valid(ln):
 				ln.visible = false
-		var board := IndianRoadSignBoardScript.new()
-		board.name = "IndianRoadSignBoard"
-		board.configure(
-			IndianRoadSignBoardScript.SignType.TOURIST,
-			landmark_title,
-			landmark_subtitle,
-			"",
-			"",
-			IndianRoadSignBoardScript.WarningKind.SPEED_BREAKER,
-			true,
-			0.0,
-			-sb_node.position.y
-		)
-		sb_node.add_child(board)
 
 	if is_instance_valid(trigger_area):
 		trigger_area.body_entered.connect(_on_body_entered)

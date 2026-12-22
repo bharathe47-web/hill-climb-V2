@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3 uid="uid://parallax_environment_001"]
+[gd_scene load_steps=30 format=3 uid="uid://parallax_environment_001"]
 
 [ext_resource type="Script" path="res://scripts/environment/ParallaxEnvironment.gd" id="1_parallax_script"]
 [ext_resource type="Texture2D" path="res://assets/environment/sky/sky_daylight_1920x1200.png" id="2_sky_tex"]
@@ -27,6 +27,18 @@
 [ext_resource type="Texture2D" path="res://assets/environment/parallax/countryside_hill_meadow_tex.png" id="32_hill_meadow"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/trees/tree_elm_illustrated.png" id="33_elm"]
 [ext_resource type="Texture2D" path="res://assets/environment/countryside/bushes/bush_round_green.png" id="34_bush_round"]
+[ext_resource type="Shader" path="res://scripts/shaders/realistic_sun.gdshader" id="35_sun_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_realistic_sun"]
+shader = ExtResource("35_sun_shader")
+shader_parameter/core_color = Color(1, 0.99, 0.94, 1)
+shader_parameter/limb_color = Color(1, 0.91, 0.65, 1)
+shader_parameter/glow_color = Color(1, 0.87, 0.56, 1)
+shader_parameter/disc_radius = 0.068
+shader_parameter/glow_strength = 0.64
+shader_parameter/glow_falloff = 4.4
+shader_parameter/sun_visibility = 1.0
+shader_parameter/ignore_texture_alpha = true
 
 [node name="ParallaxEnvironment" type="ParallaxBackground"]
 script = ExtResource("1_parallax_script")
@@ -45,23 +57,14 @@ texture = ExtResource("2_sky_tex")
 stretch_mode = 1
 
 [node name="AtmosphereHaze" type="Polygon2D" parent="SkyLayer"]
-color = Color(0.72, 0.84, 0.96, 0.35)
+color = Color(0.72, 0.84, 0.96, 0.08)
 polygon = PackedVector2Array(-6000, 180, 30000, 180, 30000, 800, -6000, 800)
 
 [node name="SunSprite" type="Sprite2D" parent="SkyLayer"]
-position = Vector2(980, 95)
-scale = Vector2(0.85, 0.85)
+material = SubResource("ShaderMaterial_realistic_sun")
+position = Vector2(980, 112)
+scale = Vector2(3, 3)
 texture = ExtResource("3_sun_tex")
-
-[node name="SunGlowOuter" type="Polygon2D" parent="SkyLayer"]
-position = Vector2(980, 95)
-color = Color(1, 0.92, 0.65, 0.18)
-polygon = PackedVector2Array(0, -90, 64, -64, 90, 0, 64, 64, 0, 90, -64, 64, -90, 0, -64, -64)
-
-[node name="SunGlow" type="Polygon2D" parent="SkyLayer"]
-position = Vector2(980, 95)
-color = Color(1, 0.95, 0.75, 0.3)
-polygon = PackedVector2Array(0, -56, 40, -40, 56, 0, 40, 40, 0, 56, -40, 40, -56, 0, -40, -40)
 
 [node name="DistantCloudsLayer" type="ParallaxLayer" parent="."]
 motion_scale = Vector2(0.03, 0.015)

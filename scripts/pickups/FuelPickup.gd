@@ -29,7 +29,7 @@ var is_collected: bool = false
 var _elapsed: float = 0.0
 var _initial_visual_y: float = 0.0
 
-const FUEL_DIR := "res://assets/survival/collectibles/fuel/"
+const FUEL_CAN_TEXTURE_PATH := "res://assets/images/fuel_can.png"
 static var _fuel_frames_cache: SpriteFrames = null
 
 static func _get_frames() -> SpriteFrames:
@@ -40,8 +40,7 @@ static func _get_frames() -> SpriteFrames:
 	sf.add_animation(&"default")
 	sf.set_animation_speed(&"default", 6.0)
 	sf.set_animation_loop(&"default", true)
-	for i in range(1, 7):
-		sf.add_frame(&"default", load("%sfuel_frame_%02d.png" % [FUEL_DIR, i]))
+	sf.add_frame(&"default", load(FUEL_CAN_TEXTURE_PATH))
 	_fuel_frames_cache = sf
 	return sf
 
@@ -58,7 +57,8 @@ func _ready() -> void:
 			fuel_animated_sprite.sprite_frames = _get_frames()
 		if not fuel_animated_sprite.is_playing():
 			fuel_animated_sprite.play(&"default")
-		fuel_animated_sprite.frame = randi() % 6
+		var fc: int = maxi(1, fuel_animated_sprite.sprite_frames.get_frame_count(&"default"))
+		fuel_animated_sprite.frame = randi() % fc
 	if is_instance_valid(visual):
 		_initial_visual_y = visual.position.y
 		# #5: bob animation runs in _process (every frame), so render it as-is rather than
@@ -84,8 +84,9 @@ func _process(delta: float) -> void:
 	if not is_collected and is_instance_valid(visual):
 		_elapsed += delta
 		visual.position.y = _initial_visual_y - (sin(_elapsed * bob_frequency) * 0.5 + 0.5) * bob_height
+		visual.rotation = sin(_elapsed * 2.1) * 0.065
 		if is_instance_valid(glow_aura):
-			var pulse := (sin(_elapsed * 4.0) * 0.15) + 0.85
+			var pulse := (sin(_elapsed * 4.2) * 0.16) + 0.96
 			glow_aura.scale = Vector2(pulse, pulse)
 
 func _find_vehicle(node: Node) -> Node:
@@ -177,7 +178,8 @@ func reset_pickup() -> void:
 		visual.scale = Vector2.ONE
 	if not is_nitro_pickup and is_instance_valid(fuel_animated_sprite):
 		fuel_animated_sprite.play(&"default")
-		fuel_animated_sprite.frame = randi() % 6
+		var fc: int = maxi(1, fuel_animated_sprite.sprite_frames.get_frame_count(&"default"))
+		fuel_animated_sprite.frame = randi() % fc
 	if is_instance_valid(popup_label):
 		popup_label.visible = false
 	if is_instance_valid(vapor_particles):
@@ -207,4 +209,4 @@ func apply_biome_theme(theme_name: String) -> void:
 		"hell":
 			_set_glow_color(Color(1.0, 0.4, 0.1, 0.35))
 		_:
-			_set_glow_color(Color(0.2, 0.8, 0.3, 0.22))
+			_set_glow_color(Color(1.0, 0.62, 0.12, 0.42))

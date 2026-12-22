@@ -9,7 +9,7 @@ extends CanvasLayer
 ## - 1035-1200m (Coromandel & Chennai): Golden-coral coastal evening glow along Marina Beach
 
 const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
-const CLOUDS_EVENING_PATH := "res://assets/backgrounds/tamil_nadu/sky/clouds_tn_evening.png"
+const CLOUDS_EVENING_PATH := "res://assets/backgrounds/telangana/sky/clouds_hyd_sunset.png"
 
 var _overlay: Node2D = null
 var _time: float = 0.0
@@ -29,6 +29,10 @@ var _bolt_pts: PackedVector2Array = PackedVector2Array()
 var _bolt_branches: Array[PackedVector2Array] = []
 var _bolt_tip: Vector2 = Vector2.ZERO
 var _rain_drops: Array[Dictionary] = []
+var suppress_screen_rain_streaks: bool = false
+
+func get_rain_intensity() -> float:
+	return clampf(maxf(_rain_intensity, _storm_blend), 0.0, 1.0)
 
 func _init() -> void:
 	layer = 0
@@ -151,25 +155,31 @@ func update_weather(
 	# Harmonize parallax sprite tint with regional lighting
 	var sky_tint := Color(1.0, 1.0, 1.0, 1.0)
 	var land_tint := Color(1.0, 1.0, 1.0, 1.0)
+	var cloud_tint := Color(1.0, 1.0, 1.0, 1.0)
 	if _cloud_cover > 0.02:
 		sky_tint = sky_tint.lerp(Color(0.84, 0.89, 0.96, 1.0), _cloud_cover * 0.45)
 		land_tint = land_tint.lerp(Color(0.86, 0.90, 0.95, 1.0), _cloud_cover * 0.35)
+		cloud_tint = cloud_tint.lerp(Color(0.90, 0.93, 0.98, 1.0), _cloud_cover * 0.30)
 	if _golden_intensity > 0.02:
 		sky_tint = sky_tint.lerp(Color(1.0, 0.96, 0.90, 1.0), _golden_intensity * 0.55)
 		land_tint = land_tint.lerp(Color(1.0, 0.97, 0.92, 1.0), _golden_intensity * 0.45)
+		cloud_tint = cloud_tint.lerp(Color(1.0, 0.97, 0.92, 1.0), _golden_intensity * 0.45)
 	if _sunset_intensity > 0.02:
 		sky_tint = sky_tint.lerp(Color(1.0, 0.90, 0.78, 1.0), _sunset_intensity * 0.55)
 		land_tint = land_tint.lerp(Color(1.0, 0.93, 0.84, 1.0), _sunset_intensity * 0.40)
+		cloud_tint = cloud_tint.lerp(Color(1.0, 0.92, 0.82, 1.0), _sunset_intensity * 0.40)
 	if _storm_blend > 0.02:
-		sky_tint = sky_tint.lerp(Color(0.32, 0.37, 0.48, 1.0), _storm_blend * 0.88)
-		land_tint = land_tint.lerp(Color(0.46, 0.52, 0.62, 1.0), _storm_blend * 0.72)
+		sky_tint = sky_tint.lerp(Color(0.46, 0.53, 0.65, 1.0), _storm_blend * 0.78)
+		land_tint = land_tint.lerp(Color(0.58, 0.64, 0.74, 1.0), _storm_blend * 0.62)
+		cloud_tint = cloud_tint.lerp(Color(0.72, 0.78, 0.86, 1.0), _storm_blend * 0.62)
 	if _lightning_flash > 0.02:
 		sky_tint = sky_tint.lerp(Color(0.92, 0.96, 1.0, 1.0), _lightning_flash * 0.65)
+		cloud_tint = cloud_tint.lerp(Color(0.95, 0.98, 1.0, 1.0), _lightning_flash * 0.65)
 
 	if is_instance_valid(sky_spr):
 		sky_spr.modulate = sky_tint
 	if is_instance_valid(cloud_spr):
-		cloud_spr.modulate = Color(land_tint.r, land_tint.g, land_tint.b, 0.96)
+		cloud_spr.modulate = Color(cloud_tint.r, cloud_tint.g, cloud_tint.b, 0.96)
 	if is_instance_valid(plains_spr):
 		plains_spr.modulate = Color(land_tint.r, land_tint.g, land_tint.b, plains_spr.modulate.a)
 	if is_instance_valid(mid_spr):
@@ -186,30 +196,16 @@ func _draw_weather() -> void:
 	var w := sz.x
 	var h := sz.y
 
-	# Coastal/morning soft sun bloom (soft radial gradient texture, zero hard circles)
-	var glow_tex := RendererScript.get_soft_glow_texture()
-	if _sunlight_intensity > 0.04 and glow_tex:
-		var sun_pos := Vector2(w * 0.78, h * 0.17)
-		var pulse := 1.0 + sin(_time * 1.1) * 0.04
-		var r1 := 145.0 * pulse
-		var r2 := 64.0 * pulse
-		_overlay.draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r1, r1), Vector2(r1 * 2.0, r1 * 2.0)), false, Color(1.0, 0.97, 0.86, 0.14 * _sunlight_intensity))
-		_overlay.draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r2, r2), Vector2(r2 * 2.0, r2 * 2.0)), false, Color(1.0, 0.98, 0.90, 0.22 * _sunlight_intensity))
-
-	# Coromandel coastal evening glow
+	# Sky sun handled cleanly behind clouds in CelestialSunLayer (keep foreground wash subtle)
 	if _sunset_intensity > 0.03:
-		var eve_sun := Vector2(w * 0.25, h * 0.22)
-		if glow_tex:
-			var r_e := 165.0
-			_overlay.draw_texture_rect(glow_tex, Rect2(eve_sun - Vector2(r_e, r_e), Vector2(r_e * 2.0, r_e * 2.0)), false, Color(1.0, 0.76, 0.45, 0.18 * _sunset_intensity))
-		_overlay.draw_rect(Rect2(0.0, h * 0.35, w, h * 0.65), Color(1.0, 0.68, 0.36, 0.05 * _sunset_intensity))
+		_overlay.draw_rect(Rect2(0.0, h * 0.35, w, h * 0.65), Color(1.0, 0.68, 0.36, 0.04 * _sunset_intensity))
 
 	# Storm sky darkening veil
 	if _storm_blend > 0.02:
 		_overlay.draw_rect(Rect2(0.0, 0.0, w, h), Color(0.06, 0.09, 0.16, 0.30 * _storm_blend))
 
-	# Passing light shower or storm rain streaks
-	if _rain_intensity > 0.04:
+	# Passing light shower or storm rain streaks (skipped when world-space RainRoadFX renders ground-accurate rain)
+	if _rain_intensity > 0.04 and not suppress_screen_rain_streaks:
 		var rain_alpha := clampf(0.24 * _rain_intensity + 0.18 * _storm_blend, 0.0, 0.44)
 		var rain_col := Color(0.84, 0.92, 1.0, rain_alpha)
 		var rain_w := 1.2 + _storm_blend * 0.7

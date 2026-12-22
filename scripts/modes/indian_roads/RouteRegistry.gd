@@ -150,7 +150,7 @@ static func get_tamil_nadu_route() -> RouteData:
 	wp1.subtitle = "Padmanabhapuram Palace & Coconut Groves"
 	wp1.distance_m = 100.0
 	wp1.waypoint_type = WaypointData.WaypointType.LANDMARK
-	wp1.landmark_texture_path = "res://assets/indian_locations/tamil_nadu/v3/landmarks/padmanabhapuram_palace.png"
+	wp1.landmark_texture_path = "res://assets/backgrounds/tamil_nadu/landmarks/padmanabhapuram_palace.png"
 	wp1.announcement_text = "TOWN REACHED: NAGERCOIL (TN-02)"
 	wp1.coins_reward = 50
 	r.waypoints.append(wp1)

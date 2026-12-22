@@ -54,16 +54,20 @@ func _run_tests() -> void:
 
 	var checkpoints: Array[Node] = []
 	var waypoints_container: Node = terr.get_node_or_null("WaypointsContainer")
+	var has_removed_tirunelveli := false
 	if is_instance_valid(waypoints_container):
 		for child in waypoints_container.get_children():
 			if child is IndianCheckpointV2:
+				var icp := child as IndianCheckpointV2
+				if icp.waypoint and icp.waypoint.id == "tn_03_tirunelveli":
+					has_removed_tirunelveli = true
 				checkpoints.append(child)
 
-	if checkpoints.size() == 5:
-		print("TEST 3 PASSED: Exactly 5 checkpoints spawned along Tamil Nadu route")
+	if checkpoints.size() == 4 and not has_removed_tirunelveli:
+		print("TEST 3 PASSED: Exactly 4 checkpoints spawned along Tamil Nadu route (incorrect Tirunelveli signboard removed)")
 		passed += 1
 	else:
-		print("FAIL: Expected 5 checkpoints, got %d" % checkpoints.size())
+		print("FAIL: Expected 4 checkpoints without tn_03_tirunelveli, got %d (has_tirunelveli=%s)" % [checkpoints.size(), str(has_removed_tirunelveli)])
 
 	# 4. Verify gate_sprite and barrier_pivot visibility per checkpoint
 	total += 1

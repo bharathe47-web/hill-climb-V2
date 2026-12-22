@@ -877,6 +877,9 @@ func _spawn_waypoints() -> void:
 		match wp.waypoint_type:
 			WaypointData.WaypointType.CHECKPOINT:
 				var is_tn: bool = active_route != null and active_route.state_id == "tamil_nadu"
+				if is_tn and wp.id == "tn_03_tirunelveli":
+					# Removed incorrect Tirunelveli highway signboard from Tamil Nadu route
+					continue
 				var is_toll: bool = wp.get_meta("is_toll_plaza", false) if wp.has_meta("is_toll_plaza") else false
 				if is_tn and not wp.has_meta("is_toll_plaza"):
 					is_toll = ("toll" in wp.title.to_lower()) or ("toll" in wp.subtitle.to_lower())
@@ -1075,8 +1078,7 @@ func _spawn_roadside_props() -> void:
 				bridge.setup_bridge(self)
 			props_container.add_child(bridge)
 
-	# 1.75 Spawn unified Indian National Highway-inspired Direction, Location, Info & Warning signs across all 6 states
-	IndianRoadSignBoardScript.spawn_route_signage(self, state_id, active_route, landmark_x_positions)
+	# 1.75 All roadside place/destination/direction/warning signboards removed per gameplay upgrade
 
 	# Helper check to ensure props/signs never clash with landmarks or bridge spans
 	if state_id == "goa":
@@ -1341,7 +1343,8 @@ func _is_seeded_pickup_x_clear(
 	state_id: String,
 	obs_xs: Array[float],
 	existing_pickups: Array[float],
-	min_sep_px: float = 280.0
+	min_sep_px: float = 280.0,
+	allow_relaxed: bool = false
 ) -> bool:
 	if cand_x < 9200.0 or cand_x > total_length_px - 4500.0:
 		return false
@@ -1351,24 +1354,25 @@ func _is_seeded_pickup_x_clear(
 		if cand_x >= sp.x and cand_x <= sp.y:
 			return false
 	for lx in landmark_x_positions:
-		if absf(cand_x - lx) < 550.0:
+		if absf(cand_x - lx) < (380.0 if allow_relaxed else 550.0):
 			return false
 	if active_route != null:
 		for wp in active_route.waypoints:
-			if absf(cand_x - wp.distance_m * 100.0) < 600.0:
+			if absf(cand_x - wp.distance_m * 100.0) < (420.0 if allow_relaxed else 600.0):
 				return false
 	for ox in obs_xs:
-		if absf(cand_x - ox) < 360.0:
+		if absf(cand_x - ox) < (240.0 if allow_relaxed else 360.0):
 			return false
 	for h_raw in _terrain_potholes:
 		var h: Dictionary = h_raw
 		if cand_x >= float(h.get("x_start", 0.0)) - 140.0 and cand_x <= float(h.get("x_end", 0.0)) + 140.0:
 			return false
-	var feature_spans_meta: Array = get_meta("rhythm_feature_spans", [])
-	for fsp in feature_spans_meta:
-		var fv: Vector2 = fsp
-		if cand_x >= fv.x - 100.0 and cand_x <= fv.y + 100.0:
-			return false
+	if not allow_relaxed:
+		var feature_spans_meta: Array = get_meta("rhythm_feature_spans", [])
+		for fsp in feature_spans_meta:
+			var fv: Vector2 = fsp
+			if cand_x >= fv.x - 100.0 and cand_x <= fv.y + 100.0:
+				return false
 	for px in existing_pickups:
 		if absf(cand_x - px) < min_sep_px:
 			return false
@@ -1386,7 +1390,7 @@ func _pick_seeded_slot_in_band(
 	var hi_px := band_m.y * 100.0
 	var sx := lo_px
 	while sx <= hi_px:
-		if _is_seeded_pickup_x_clear(sx, state_id, obs_xs, existing_pickups, 280.0):
+		if _is_seeded_pickup_x_clear(sx, state_id, obs_xs, existing_pickups, 280.0, false):
 			cands.append(sx)
 		sx += 200.0
 	# Widen ±14m around target band if landmark/protected span covered the primary band
@@ -1394,33 +1398,42 @@ func _pick_seeded_slot_in_band(
 		var wx := maxf(9400.0, lo_px - 1400.0)
 		var whi := minf(total_length_px - 4500.0, hi_px + 1400.0)
 		while wx <= whi:
-			if _is_seeded_pickup_x_clear(wx, state_id, obs_xs, existing_pickups, 240.0):
+			if _is_seeded_pickup_x_clear(wx, state_id, obs_xs, existing_pickups, 240.0, false):
 				cands.append(wx)
 			wx += 200.0
+	# Tier 2 fallback: ±32m relaxing rhythm_feature exclusion while keeping potholes/obstacles/protected spans strict
+	if cands.is_empty():
+		var rx := maxf(9400.0, lo_px - 3200.0)
+		var rhi := minf(total_length_px - 4500.0, hi_px + 3200.0)
+		while rx <= rhi:
+			if _is_seeded_pickup_x_clear(rx, state_id, obs_xs, existing_pickups, 220.0, true):
+				cands.append(rx)
+			rx += 200.0
 	if cands.is_empty():
 		return -1.0
 	return cands[rng.randi() % cands.size()]
 
-func _spawn_tn_seeded_resources(
+func _spawn_seeded_resources(
+	state_id: String,
 	rng: RandomNumberGenerator,
 	obs_xs: Array[float],
 	spawned_pickup_xs: Array[float]
 ) -> void:
-	var res_prof := IndianRoadProfileDataScript.get_resource_profile("tamil_nadu")
+	var res_prof := IndianRoadProfileDataScript.get_resource_profile(state_id)
 	var fuel_bands: Array = res_prof.get("fuel_target_bands_m", [])
 	var nitro_bands: Array = res_prof.get("nitro_target_bands_m", [])
-	var fuel_amt := float(res_prof.get("fuel_can_amount", 35.0))
+	var fuel_amt := float(res_prof.get("fuel_can_amount", 32.0))
 	var nitro_amt := float(res_prof.get("nitro_refill_amount", 25.0))
 
 	var fuel_xs: Array[float] = []
 	for band_raw in fuel_bands:
 		var band: Vector2 = band_raw
-		var fx := _pick_seeded_slot_in_band(band, "tamil_nadu", rng, obs_xs, spawned_pickup_xs)
+		var fx := _pick_seeded_slot_in_band(band, state_id, rng, obs_xs, spawned_pickup_xs)
 		if fx > 0.0:
 			var fuel_inst: Area2D = FuelPickupScene.instantiate()
 			if "fuel_amount" in fuel_inst:
 				fuel_inst.fuel_amount = fuel_amt
-			fuel_inst.position = Vector2(fx, get_height_at(fx) - 24.0)
+			fuel_inst.position = Vector2(fx, get_height_at(fx) - 26.0)
 			if fuel_inst.has_signal("collected"):
 				fuel_inst.collected.connect(func(amt): fuel_collected.emit(amt))
 			props_container.add_child(fuel_inst)
@@ -1430,7 +1443,7 @@ func _spawn_tn_seeded_resources(
 	var nitro_xs: Array[float] = []
 	for nband_raw in nitro_bands:
 		var nband: Vector2 = nband_raw
-		var nx := _pick_seeded_slot_in_band(nband, "tamil_nadu", rng, obs_xs, spawned_pickup_xs)
+		var nx := _pick_seeded_slot_in_band(nband, state_id, rng, obs_xs, spawned_pickup_xs)
 		if nx > 0.0:
 			var nitro_inst: Area2D = NitroPickupScene.instantiate()
 			if "nitro_amount" in nitro_inst:
@@ -1442,21 +1455,23 @@ func _spawn_tn_seeded_resources(
 			spawned_pickup_xs.append(nx)
 			nitro_xs.append(nx)
 
-	set_meta("tn_fuel_pickup_xs", fuel_xs)
-	set_meta("tn_nitro_pickup_xs", nitro_xs)
+	set_meta("seeded_fuel_pickup_xs", fuel_xs)
+	set_meta("seeded_nitro_pickup_xs", nitro_xs)
+	if state_id == "tamil_nadu":
+		set_meta("tn_fuel_pickup_xs", fuel_xs)
+		set_meta("tn_nitro_pickup_xs", nitro_xs)
 
 func _populate_pickups_and_coins(total_len: float, state_id: String, rng: RandomNumberGenerator) -> void:
 	var pickup_x := 1000.0
-	var next_fuel_x := 6500.0
-	var use_tn_seeded := (state_id == "tamil_nadu")
 	var obs_xs: Array[float] = []
 	var spawned_pickup_xs: Array[float] = []
 	if has_meta("indian_obstacle_layout"):
 		for obs in get_meta("indian_obstacle_layout"):
 			obs_xs.append(float(obs.get("x", -99999.0)))
 
-	if use_tn_seeded:
-		_spawn_tn_seeded_resources(rng, obs_xs, spawned_pickup_xs)
+	# All 6 states use seeded, terrain-aware Fuel & Nitro bands aligned to route length & hazards
+	_spawn_seeded_resources(state_id, rng, obs_xs, spawned_pickup_xs)
+	var use_seeded := true
 
 	while pickup_x < total_len - 1200.0:
 		# Don't place inside ocean bridge span on Tamil Nadu
@@ -1494,16 +1509,7 @@ func _populate_pickups_and_coins(total_len: float, state_id: String, rng: Random
 			pickup_x += 360.0
 			continue
 
-		# Other states retain their uniform cadence until rolled out; TN uses _spawn_tn_seeded_resources
-		if not use_tn_seeded and pickup_x >= next_fuel_x:
-			var fuel_inst: Area2D = FuelPickupScene.instantiate()
-			var fy := get_height_at(pickup_x) - 24.0
-			fuel_inst.position = Vector2(pickup_x, fy)
-			if fuel_inst.has_signal("collected"):
-				fuel_inst.collected.connect(func(amt): fuel_collected.emit(amt))
-			props_container.add_child(fuel_inst)
-			spawned_pickup_xs.append(pickup_x)
-			next_fuel_x = pickup_x + rng.randf_range(6500.0, 8500.0)
+		if not use_seeded:
 			pickup_x += 450.0
 			continue
 
@@ -1967,7 +1973,11 @@ func _add_roadside_sprite(tex: Texture2D, target_height: float, pos_x: float, ro
 	spr.centered = true
 	spr.position = Vector2(pos_x, road_y - (target_height * 0.5))
 	spr.z_index = z_idx
-	if target_height <= 125.0:
+	var tex_p := tex.resource_path.to_lower()
+	var is_foliage := target_height >= 110.0 and (("tree_" in tex_p) or ("palm" in tex_p) or ("banyan" in tex_p) or ("neem" in tex_p) or ("babul" in tex_p) or ("gulmohar" in tex_p) or ("coconut" in tex_p) or ("banana" in tex_p) or ("acacia" in tex_p))
+	if is_foliage:
+		spr.material = GroundContactShadowHelper.get_shared_foliage_wind_material()
+	elif target_height <= 175.0:
 		spr.material = GroundContactShadowHelper.get_shared_prop_depth_material()
 	props_container.add_child(spr)
 	return spr

@@ -23,7 +23,7 @@ signal live_position_updated(position_m: float)
 signal fuel_updated(current: float, max_fuel: float)
 signal coins_updated(count: int)
 
-@export var fuel_drain_rate: float = 4.0
+@export var fuel_drain_rate: float = 4.4
 @export var idle_driving_fuel_drain_scale: float = 0.35
 
 var current_state: RunState = RunState.READY

@@ -21,6 +21,10 @@ var _canvas: _GujaratAtmosphereOverlay = null
 var _motes: Array[Dictionary] = []
 var _drops: Array[Dictionary] = []
 var _time: float = 0.0
+var suppress_screen_rain_streaks: bool = false
+
+func get_rain_intensity() -> float:
+	return clampf(light_rain_intensity, 0.0, 1.0)
 
 
 func _init() -> void:
@@ -112,18 +116,17 @@ func update_weather(
 	# 915-1150m (Great Rann): Golden-hour sunset over white salt desert & Bhungas
 	cloud_intensity = smoothstep(200.0, 275.0, distance_m) * (1.0 - smoothstep(450.0, 520.0, distance_m) * 0.45)
 
-	var dust_in := smoothstep(465.0, 550.0, distance_m)
-	var dust_out := 1.0 - smoothstep(735.0, 795.0, distance_m)
-	dust_intensity = dust_in * dust_out * 0.92
+	# Mud/dust storm gusts removed from Gujarat after 500m for clean semi-arid & White Rann clarity
+	dust_intensity = 0.0
 
 	var rain_in := smoothstep(760.0, 805.0, distance_m)
 	var rain_out := 1.0 - smoothstep(880.0, 925.0, distance_m)
-	light_rain_intensity = rain_in * rain_out * 0.85
+	light_rain_intensity = rain_in * rain_out * 0.72
 
 	sunset_intensity = smoothstep(920.0, 1025.0, distance_m)
 
 	var active := (
-		cloud_intensity > 0.01 or dust_intensity > 0.01
+		cloud_intensity > 0.01
 		or light_rain_intensity > 0.01 or sunset_intensity > 0.01
 	)
 	visible = active
@@ -143,9 +146,9 @@ func update_weather(
 		land_col = land_col.lerp(Color(1.0, 0.93, 0.82), dust_intensity * 0.30)
 
 	if light_rain_intensity > 0.01:
-		sky_col = sky_col.lerp(Color(0.56, 0.64, 0.75), light_rain_intensity * 0.88)
-		cloud_col = cloud_col.lerp(Color(0.45, 0.50, 0.58), light_rain_intensity * 0.95)
-		land_col = land_col.lerp(Color(0.76, 0.82, 0.88), light_rain_intensity * 0.65)
+		sky_col = sky_col.lerp(Color(0.68, 0.76, 0.86), light_rain_intensity * 0.78)
+		cloud_col = cloud_col.lerp(Color(0.76, 0.81, 0.88), light_rain_intensity * 0.85)
+		land_col = land_col.lerp(Color(0.82, 0.87, 0.92), light_rain_intensity * 0.55)
 
 	if sunset_intensity > 0.01:
 		sky_col = sky_col.lerp(Color(1.0, 0.74, 0.50), sunset_intensity * 0.88)
@@ -217,25 +220,7 @@ class _GujaratAtmosphereOverlay extends Node2D:
 				])
 			)
 
-		# Hot dry weather: horizon shimmer bands & dusty wind streaks
-		if di > 0.01:
-			draw_polygon(
-				PackedVector2Array([Vector2(0.0, 140.0), Vector2(VIEW_W, 140.0), Vector2(VIEW_W, 440.0), Vector2(0.0, 440.0)]),
-				PackedColorArray([
-					Color(0.92, 0.78, 0.54, 0.0), Color(0.92, 0.78, 0.54, 0.0),
-					Color(0.92, 0.78, 0.54, di * 0.14), Color(0.92, 0.78, 0.54, di * 0.14)
-				])
-			)
-			for hi in range(3):
-				var hy := 320.0 + float(hi) * 28.0 + sin(t * 2.5 + float(hi)) * 3.0
-				draw_rect(Rect2(0.0, hy, VIEW_W, 9.0), Color(1.0, 0.88, 0.64, di * 0.05))
-			var count := int(roundf(float(controller._motes.size()) * di))
-			for i in range(count):
-				var m: Dictionary = controller._motes[i]
-				var pos := Vector2(float(m["x"]), float(m["y"]))
-				var col := Color(0.94, 0.84, 0.64, clampf(float(m["alpha"]) * di * 1.3, 0.0, 0.60))
-				draw_circle(pos, float(m["r"]), col)
-				draw_line(pos, pos + Vector2(18.0, 1.5), Color(col.r, col.g, col.b, col.a * 0.55), 1.4, true)
+		# Sunlit warm clarity after 480m without muddy storm/wave overlays
 
 		# Overcast rainy weather: dark monsoon mist, crisp diagonal rain & road splash ticks
 		if ri > 0.01:
@@ -248,12 +233,13 @@ class _GujaratAtmosphereOverlay extends Node2D:
 				])
 			)
 			var rcount := int(roundf(float(controller._drops.size()) * ri))
-			for i in range(rcount):
-				var d: Dictionary = controller._drops[i]
-				var p1 := Vector2(float(d["x"]), float(d["y"]))
-				var dir := Vector2(float(d["vx"]), float(d["vy"])).normalized()
-				var p2 := p1 - dir * float(d["len"])
-				draw_line(p1, p2, Color(0.88, 0.93, 0.99, float(d["alpha"]) * ri), float(d["width"]), true)
+			if not controller.suppress_screen_rain_streaks:
+				for i in range(rcount):
+					var d: Dictionary = controller._drops[i]
+					var p1 := Vector2(float(d["x"]), float(d["y"]))
+					var dir := Vector2(float(d["vx"]), float(d["vy"])).normalized()
+					var p2 := p1 - dir * float(d["len"])
+					draw_line(p1, p2, Color(0.88, 0.93, 0.99, float(d["alpha"]) * ri), float(d["width"]), true)
 
 		# Golden-hour sunset glow over the White Rann salt flats (seamless smooth vertical falloff)
 		if si > 0.01:

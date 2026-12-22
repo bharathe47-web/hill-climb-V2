@@ -119,13 +119,31 @@ static func plan_scenery_slots(
 		terrain, 0.0, -1.0, landmark_x_positions, sections, warnings, obs_layout,
 		20261128, "_rj_scenery_slots", slot_builder, {"end_margin_px": 1700.0}
 	)
-	# Osian Sandstone Temple Pillar in open Zone 3 stretch (~605 m)
+	# Osian Sandstone Temple Pillar in open Zone 3 stretch (~585-645 m), strictly clear of potholes & obstacles
 	var osian_tex: Texture2D = tex["osian_pillar"]
 	if osian_tex:
-		var slots_cur: Array = terrain.get_meta("_rj_scenery_slots", [])
-		slots_cur.append({"x": 60500.0, "tex": osian_tex, "h": 195.0, "z": -2})
-		terrain.set_meta("_rj_scenery_slots", slots_cur)
-		pads_out.append({"x": 60500.0, "flat_half": 150.0, "ease": 120.0})
+		var ox_ok := -1.0
+		var holes_rj: Array = terrain.get("_terrain_potholes")
+		for cand in [60500.0, 61200.0, 59800.0, 62000.0, 59000.0, 63000.0, 58400.0, 64200.0]:
+			var blocked := false
+			for h_raw in holes_rj:
+				var hd: Dictionary = h_raw
+				if cand + 180.0 >= float(hd.get("x_start", 0.0)) and cand - 180.0 <= float(hd.get("x_end", 0.0)):
+					blocked = true
+					break
+			if not blocked:
+				for o_raw in obs_layout:
+					if absf(cand - float((o_raw as Dictionary).get("x", -9999.0))) < 320.0:
+						blocked = true
+						break
+			if not blocked:
+				ox_ok = cand
+				break
+		if ox_ok > 0.0:
+			var slots_cur: Array = terrain.get_meta("_rj_scenery_slots", [])
+			slots_cur.append({"x": ox_ok, "tex": osian_tex, "h": 195.0, "z": -2})
+			terrain.set_meta("_rj_scenery_slots", slots_cur)
+			pads_out.append({"x": ox_ok, "flat_half": 150.0, "ease": 120.0})
 	return pads_out
 
 static func spawn_rajasthan_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions: Array[float]) -> void:

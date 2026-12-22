@@ -64,7 +64,11 @@ func _test_survival_scene_and_environment(root: Window) -> void:
 	for seg in t_gen.active_segments:
 		assert(seg.theme == TerrainSegment.TerrainTheme.DESTROYED_CITY, "Segment theme must be DESTROYED_CITY")
 		assert(seg.collision_polygon.polygon.size() > 0, "Segment must have collision geometry")
-		assert(seg.collision_polygon.polygon == seg.ground_polygon.polygon, "Collision geometry must match visual geometry")
+		# Wasteland visuals: the visible crust top edge and the collision top edge are both
+		# exactly the generated surface (collision keeps the full deep body below it).
+		var n_surf: int = seg.generated_surface_points.size()
+		assert(seg.collision_polygon.polygon.slice(0, n_surf) == seg.generated_surface_points, "Collision geometry must match visual geometry surface")
+		assert(seg.ground_polygon.polygon.slice(0, n_surf) == seg.generated_surface_points, "Visible surface edge must follow collision surface exactly")
 		for pt in seg.generated_surface_points:
 			var wy := seg.global_position.y + pt.y
 			min_y = minf(min_y, wy)

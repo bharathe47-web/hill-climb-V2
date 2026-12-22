@@ -22,10 +22,10 @@ void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
 	float ridge = 0.06 + 0.07 * sin(UV.x * 8.2) + 0.04 * cos(UV.x * 18.0);
 	float side_taper = pow(clamp((UV.x - 0.5) * 2.0, -1.0, 1.0), 2.0) * 0.28;
-	float edge_l = smoothstep(0.0, 0.32, UV.x);
-	float edge_r = smoothstep(1.0, 0.68, UV.x);
+	float edge_l = smoothstep(0.0, 0.30, UV.x);
+	float edge_r = smoothstep(1.0, 0.70, UV.x);
 	float edge_t = smoothstep(ridge + side_taper, ridge + side_taper + 0.22, UV.y);
-	float edge_b = smoothstep(1.0, 0.86, UV.y);
+	float edge_b = smoothstep(0.99, 0.78, UV.y);
 	tex.a *= edge_l * edge_r * edge_t * edge_b;
 	COLOR = tex;
 }
@@ -67,77 +67,59 @@ func _rebuild() -> void:
 		_build_palolem_layers()
 
 func _build_dudhsagar_layers() -> void:
-	# 1. Painterly Western Ghats stepped granite cliff + multi-tier waterfall backdrop (no rectangular edge)
-	if ResourceLoader.exists(CLIFF_BACKDROP_PATH):
-		var c_tex := load(CLIFF_BACKDROP_PATH) as Texture2D
-		if c_tex:
-			_cliff_sprite = Sprite2D.new()
-			_cliff_sprite.name = "DudhsagarCliffBackdrop"
-			_cliff_sprite.texture = c_tex
-			var cw := float(c_tex.get_width())
-			var ch := float(c_tex.get_height())
-			var s := 0.86
-			_cliff_sprite.scale = Vector2(s, s)
-			# Ground plunge pool slightly below road horizon so boulder base sinks seamlessly behind shoulder
-			_cliff_sprite.position = Vector2(0.0, 28.0 - (ch * s * 0.5))
-			_cliff_sprite.z_index = -1
-			var sh := Shader.new()
-			sh.code = CLIFF_FEATHER_SHADER
-			var mat := ShaderMaterial.new()
-			mat.shader = sh
-			_cliff_sprite.material = mat
-			add_child(_cliff_sprite)
+	# Waterfalls removed globally: replace with lush Mollem Western Ghats painterly banyan & palm grove strictly behind road & car (z <= -2)
+	_water_node.z_index = -3
+	const JUNGLE_TREE_PATH := "res://assets/backgrounds/kerala/props/tree_tropical_jungle.png"
+	if ResourceLoader.exists(JUNGLE_TREE_PATH):
+		var jt_tex := load(JUNGLE_TREE_PATH) as Texture2D
+		if jt_tex:
+			for cfg in [
+				{"x": -92.0, "h": 215.0, "flip": false},
+				{"x": 86.0, "h": 195.0, "flip": true},
+			]:
+				var jt := Sprite2D.new()
+				jt.texture = jt_tex
+				var sc: float = float(cfg["h"]) / maxf(1.0, float(jt_tex.get_height()))
+				jt.scale = Vector2(sc, sc)
+				jt.flip_h = cfg["flip"]
+				jt.position = Vector2(cfg["x"], 8.0 - float(cfg["h"]) * 0.48)
+				jt.z_index = -3
+				jt.material = GShadowHelper.get_shared_foliage_wind_material()
+				GShadowHelper.attach_shadow(self, Vector2(float(cfg["x"]), 6.0), 175.0, 20.0, 0.30, -3, false, false)
+				add_child(jt)
 
-	# 2. Animated water & pool shimmer overlay sits at z_index = 0 in front of cliff rock face
-	_water_node.z_index = 0
-
-	# 3. Foreground wet river boulders + lush Ghats ferns grounding bottom lip (z_index = 1)
-	if ResourceLoader.exists(BOULDERS_TEX_PATH):
-		var b_tex := load(BOULDERS_TEX_PATH) as Texture2D
-		if b_tex:
-			for bx in [-175.0, -45.0, 145.0]:
-				var b := Sprite2D.new()
-				b.texture = b_tex
-				b.scale = Vector2(1.05, 1.0)
-				b.flip_h = bx > 0.0
-				b.position = Vector2(bx, 12.0)
-				b.z_index = 1
-				b.material = GShadowHelper.get_shared_prop_depth_material()
-				GShadowHelper.attach_shadow(self, Vector2(bx + 2.5, 22.0), 82.0, 14.0, 0.34, 0, false, false)
-				add_child(b)
-
+	# Grounded rainforest ferns along hill base behind road (z_index = -2)
 	if ResourceLoader.exists(FERN_TEX_PATH):
 		var f_tex := load(FERN_TEX_PATH) as Texture2D
 		if f_tex:
-			for fx in [-215.0, -110.0, 95.0, 205.0]:
+			for fx in [-185.0, -110.0, -35.0, 48.0, 128.0, 196.0]:
 				var f := Sprite2D.new()
 				f.texture = f_tex
-				f.scale = Vector2(0.95, 0.95)
+				f.scale = Vector2(0.78, 0.78)
 				f.flip_h = fx < 0.0
-				f.position = Vector2(fx, 10.0)
-				f.z_index = 1
+				f.position = Vector2(fx, -4.0)
+				f.z_index = -2
 				f.material = GShadowHelper.get_shared_foliage_wind_material()
 				add_child(f)
 
-	# 4. Waterfall mist plume over emerald plunge pool (preserves DudhsagarMist node name!)
-	_mist_particles = CPUParticles2D.new()
-	_mist_particles.name = "DudhsagarMist"
-	_mist_particles.position = Vector2(12.0, -24.0)
-	_mist_particles.z_index = 2
-	_mist_particles.texture = _create_soft_mist_texture()
-	_mist_particles.amount = 34
-	_mist_particles.lifetime = 2.0
-	_mist_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_mist_particles.emission_rect_extents = Vector2(105.0, 18.0)
-	_mist_particles.direction = Vector2(0.0, -1.0)
-	_mist_particles.spread = 48.0
-	_mist_particles.gravity = Vector2(0.0, -14.0)
-	_mist_particles.initial_velocity_min = 12.0
-	_mist_particles.initial_velocity_max = 36.0
-	_mist_particles.scale_amount_min = 0.65
-	_mist_particles.scale_amount_max = 1.45
-	_mist_particles.color = Color(0.94, 0.99, 1.0, 0.34)
-	add_child(_mist_particles)
+	# Tropical Western Ghats palms framing grove behind road (z_index = -2)
+	if ResourceLoader.exists(PALM_TEX_PATH):
+		var p_tex := load(PALM_TEX_PATH) as Texture2D
+		if p_tex:
+			for cfg in [
+				{"x": -165.0, "sx": 0.34, "sy": 0.34, "rot": -0.06, "flip": false},
+				{"x": 152.0, "sx": 0.38, "sy": 0.38, "rot": 0.07, "flip": true},
+			]:
+				var spr := Sprite2D.new()
+				spr.texture = p_tex
+				spr.flip_h = cfg["flip"]
+				spr.scale = Vector2(cfg["sx"], cfg["sy"])
+				spr.rotation = cfg["rot"]
+				var ph := float(p_tex.get_height()) * float(cfg["sy"])
+				spr.position = Vector2(cfg["x"], 4.0 - ph * 0.5)
+				spr.modulate = Color(0.92, 1.0, 0.92, 0.96)
+				spr.z_index = -2
+				add_child(spr)
 
 func _create_soft_mist_texture() -> Texture2D:
 	var size := 48
@@ -152,7 +134,8 @@ func _create_soft_mist_texture() -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 func _build_palolem_layers() -> void:
-	# Painterly leaning coconut palms framing Palolem cove organically behind road shoulder
+	# Painterly leaning coconut palms framing Palolem cove behind road & car (z = -2)
+	_water_node.z_index = -3
 	if ResourceLoader.exists(PALM_TEX_PATH):
 		var p_tex := load(PALM_TEX_PATH) as Texture2D
 		if p_tex:
@@ -168,23 +151,10 @@ func _build_palolem_layers() -> void:
 				spr.scale = Vector2(cfg["sx"], cfg["sy"])
 				spr.rotation = cfg["rot"]
 				var ph := float(p_tex.get_height()) * float(cfg["sy"])
-				spr.position = Vector2(cfg["x"], 14.0 - ph * 0.5)
+				spr.position = Vector2(cfg["x"], 4.0 - ph * 0.5)
 				spr.modulate = Color(1.04, 0.94, 0.85, 0.96)
-				spr.z_index = -1
+				spr.z_index = -2
 				add_child(spr)
-
-	if ResourceLoader.exists(BOULDERS_TEX_PATH):
-		var b_tex := load(BOULDERS_TEX_PATH) as Texture2D
-		if b_tex:
-			for bx in [-210.0, 195.0]:
-				var b := Sprite2D.new()
-				b.texture = b_tex
-				b.scale = Vector2(0.95, 0.90)
-				b.flip_h = bx > 0.0
-				b.position = Vector2(bx, 10.0)
-				b.modulate = Color(0.86, 0.78, 0.72, 1.0)
-				b.z_index = 1
-				add_child(b)
 
 func _on_draw_env() -> void:
 	if env_kind == EnvKind.PALOLEM_BEACH:
@@ -193,41 +163,8 @@ func _on_draw_env() -> void:
 		_draw_dudhsagar_streams()
 
 func _draw_dudhsagar_streams() -> void:
-	# Animate frothy white water streams originating directly at cliff gorge (+68, -285)
-	# cascading across the lower ledges down into the plunge pool (-110..+95, -24..+6)
-	var upper_x := 66.0
-	var top_y := -278.0
-	var mid_y := -170.0
-	var base_y := -20.0
-
-	for lane in range(5):
-		var frac := float(lane) / 4.0
-		var phase := fposmod(_time * (1.25 + frac * 0.18) + frac * 0.37, 1.0)
-		# Upper vertical gorge stream -> lower diagonal wide fan
-		var x_top := upper_x - 10.0 + frac * 22.0
-		var x_mid := 42.0 - frac * 26.0
-		var x_bot := -65.0 + frac * 145.0
-		for seg in range(5):
-			var t0 := fposmod(phase + float(seg) * 0.20, 1.0)
-			var t1 := minf(1.0, t0 + 0.13)
-			var p0 := _eval_fall_point(t0, x_top, x_mid, x_bot, top_y, mid_y, base_y)
-			var p1 := _eval_fall_point(t1, x_top, x_mid, x_bot, top_y, mid_y, base_y)
-			var alpha := sin(clampf(t0, 0.0, 1.0) * PI) * 0.65
-			_water_node.draw_line(p0, p1, Color(0.95, 0.99, 1.0, alpha), 3.6 - frac * 0.4, true)
-
-	# Plunge pool gentle emerald ripples & white foam spray at bottom of rock steps
-	for r in range(3):
-		var rp := fposmod(_time * 0.55 + float(r) * 0.33, 1.0)
-		var rx := -12.0 + float(r - 1) * 44.0
-		var rw := lerpf(16.0, 56.0, rp)
-		var ra := (1.0 - rp) * 0.42
-		_water_node.draw_line(
-			Vector2(rx - rw, -12.0 + float(r) * 5.0),
-			Vector2(rx + rw, -12.0 + float(r) * 5.0),
-			Color(0.90, 0.99, 1.0, ra),
-			2.4,
-			true
-		)
+	# Painterly rainforest banyan grove, palms & ferns now replace waterfall & polygon hills cleanly
+	pass
 
 func _eval_fall_point(t: float, xt: float, xm: float, xb: float, yt: float, ym: float, yb: float) -> Vector2:
 	if t < 0.38:

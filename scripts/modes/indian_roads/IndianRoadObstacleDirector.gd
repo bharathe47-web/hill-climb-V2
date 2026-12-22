@@ -466,8 +466,26 @@ static func spawn_obstacles(terrain: Node2D, state_id: String, layout: Array) ->
 		var variant: int = int(item.get("variant", 0))
 
 		var parent_node: Node2D = _resolve_parent_container(terrain, state_id, obs_x)
-		var ground_y: float = terrain.get_terrain_y_at(obs_x) if has_terrain_y else (terrain.get_height_at(obs_x) if has_rj_height_y else 0.0)
-		var slope_ang: float = clampf(terrain.get_slope_angle_at(obs_x) if has_slope else (((terrain.get_height_at(obs_x + 20.0) - terrain.get_height_at(obs_x - 20.0)) / 40.0) if has_rj_height_y else 0.0), -0.62, 0.62)
+		var sample_hw: float = 24.0
+		match obs_type:
+			ObstacleType.SPEED_BREAKER_SMALL, ObstacleType.SPEED_BREAKER_MEDIUM:
+				sample_hw = 48.0
+			ObstacleType.SAND_DRIFT, ObstacleType.GRAVEL_PATCH:
+				sample_hw = 54.0 * obs_scale
+			ObstacleType.FALLEN_BRANCH:
+				sample_hw = 28.0 * obs_scale
+			ObstacleType.ROADWORK_BARRICADE:
+				sample_hw = 22.0 * obs_scale
+			ObstacleType.TRAFFIC_CONE:
+				sample_hw = 12.0 * obs_scale
+			ObstacleType.POTHOLE_SMALL, ObstacleType.POTHOLE_MEDIUM:
+				sample_hw = 32.0
+
+		var y_mid: float = terrain.get_terrain_y_at(obs_x) if has_terrain_y else (terrain.get_height_at(obs_x) if has_rj_height_y else 0.0)
+		var y_left: float = terrain.get_terrain_y_at(obs_x - sample_hw) if has_terrain_y else (terrain.get_height_at(obs_x - sample_hw) if has_rj_height_y else y_mid)
+		var y_right: float = terrain.get_terrain_y_at(obs_x + sample_hw) if has_terrain_y else (terrain.get_height_at(obs_x + sample_hw) if has_rj_height_y else y_mid)
+		var ground_y: float = maxf(y_mid, 0.5 * (y_left + y_right) + 1.0)
+		var slope_ang: float = clampf(terrain.get_slope_angle_at(obs_x) if has_slope else (atan2(y_right - y_left, maxf(10.0, 2.0 * sample_hw)) if has_rj_height_y else 0.0), -0.58, 0.58)
 
 		match obs_type:
 			ObstacleType.SPEED_BREAKER_SMALL, ObstacleType.SPEED_BREAKER_MEDIUM:

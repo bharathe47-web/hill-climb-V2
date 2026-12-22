@@ -161,17 +161,7 @@ class _RajasthanAtmosphereOverlay extends Node2D:
 		var si := controller.sunset_intensity
 		var sun_i := controller.sun_intensity
 
-		# 1. Warm Radial Desert Sunlight (soft radial glow texture, zero hard circular ring)
-		var glow_tex := RendererScript.get_soft_glow_texture()
-		var sun_col := Color(1.0, 0.94, 0.76).lerp(Color(1.0, 0.72, 0.38), si)
-		var sun_pos := Vector2(vp.x * (0.76 - 0.14 * si), vp.y * (0.17 + 0.11 * si))
-		var pulse := 1.0 + 0.04 * sin(controller._time * 1.1)
-		var sun_r := vp.x * 0.28 * pulse
-		var sun_a := clampf(sun_i * 0.24 + si * 0.18, 0.0, 0.26)
-		if glow_tex:
-			draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(sun_r, sun_r), Vector2(sun_r * 2.0, sun_r * 2.0)), false, Color(sun_col.r, sun_col.g, sun_col.b, sun_a * 0.55))
-			var core_r := sun_r * 0.45
-			draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(core_r, core_r), Vector2(core_r * 2.0, core_r * 2.0)), false, Color(sun_col.r, sun_col.g, sun_col.b, sun_a * 0.65))
+		# 1. Desert sky sun rendered naturally behind clouds in CelestialSunLayer (avoid oversized foreground circular halo)
 
 		# 2. Smooth Golden-Amber Sunset Wash (vertex-alpha faded cleanly top & bottom)
 		if si > 0.02:

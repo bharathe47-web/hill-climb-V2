@@ -25,11 +25,11 @@ static func plan_scenery_slots(
 
 		if dist_m < 220.0:
 			if roll < 0.34 and tex["pol"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["pol"], "h": rng.randf_range(130.0, 160.0), "z": -3, "flip_h": flip})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["pol"], "h": rng.randf_range(130.0, 160.0), "z": -3, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 145.0, "ease": 95.0})
 				adv = rng.randf_range(820.0, 1140.0)
 			elif roll < 0.62 and tex["dhaba"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["dhaba"], "h": rng.randf_range(96.0, 114.0), "z": -2, "flip_h": flip})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["dhaba"], "h": rng.randf_range(96.0, 114.0), "z": -2, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
 				adv = rng.randf_range(760.0, 1080.0)
 			elif tex["neem"]:
@@ -38,11 +38,11 @@ static func plan_scenery_slots(
 				adv = rng.randf_range(680.0, 980.0)
 		elif dist_m < 480.0:
 			if roll < 0.28 and tex["cottage"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["cottage"], "h": rng.randf_range(110.0, 138.0), "z": -3, "flip_h": flip})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["cottage"], "h": rng.randf_range(110.0, 138.0), "z": -3, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 135.0, "ease": 95.0})
 				adv = rng.randf_range(840.0, 1160.0)
 			elif roll < 0.48 and tex["dhaba"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["dhaba"], "h": 98.0, "z": -2, "flip_h": flip})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["dhaba"], "h": 98.0, "z": -2, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
 				adv = rng.randf_range(800.0, 1100.0)
 			elif roll < 0.78 and tex["neem"]:
@@ -63,35 +63,27 @@ static func plan_scenery_slots(
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
 				adv = rng.randf_range(680.0, 980.0)
 			elif tex["dhaba"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["dhaba"], "h": 95.0, "z": -2, "flip_h": flip})
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["dhaba"], "h": 95.0, "z": -2, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
 				adv = rng.randf_range(860.0, 1180.0)
 		elif dist_m < 940.0:
-			if roll < 0.45 and tex["flamingos"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["flamingos"], "h": rng.randf_range(88.0, 110.0), "z": -3, "flip_h": flip})
-				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
-				adv = rng.randf_range(860.0, 1180.0)
-			elif roll < 0.80 and tex["scrub"]:
+			if roll < 0.48 and tex["scrub"]:
 				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["scrub"], "h": rng.randf_range(60.0, 82.0), "z": -2, "flip_h": flip})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 95.0, "ease": 75.0})
-				adv = rng.randf_range(740.0, 1040.0)
+				adv = rng.randf_range(820.0, 1140.0)
 			elif tex["salt"]:
 				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["salt"], "h": rng.randf_range(58.0, 74.0), "z": -2, "flip_h": flip})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 100.0, "ease": 80.0})
-				adv = rng.randf_range(760.0, 1060.0)
+				adv = rng.randf_range(820.0, 1140.0)
 		else:
-			if roll < 0.36 and tex["bhunga"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["bhunga"], "h": rng.randf_range(120.0, 148.0), "z": -3, "flip_h": flip})
+			if roll < 0.46 and tex["bhunga"]:
+				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["bhunga"], "h": rng.randf_range(120.0, 148.0), "z": -3, "flip_h": false})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 140.0, "ease": 95.0})
-				adv = rng.randf_range(880.0, 1220.0)
-			elif roll < 0.68 and tex["salt"]:
+				adv = rng.randf_range(920.0, 1260.0)
+			elif tex["salt"]:
 				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["salt"], "h": rng.randf_range(62.0, 86.0), "z": -2, "flip_h": flip})
 				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 105.0, "ease": 80.0})
-				adv = rng.randf_range(740.0, 1040.0)
-			elif tex["flamingos"]:
-				slots.append({"x": snappedf(cursor, 1.0), "tex": tex["flamingos"], "h": rng.randf_range(85.0, 108.0), "z": -3, "flip_h": flip})
-				pads.append({"x": snappedf(cursor, 1.0), "flat_half": 120.0, "ease": 90.0})
-				adv = rng.randf_range(840.0, 1140.0)
+				adv = rng.randf_range(840.0, 1160.0)
 
 		return {"slots": slots, "pads": pads, "advance": adv}
 
@@ -108,8 +100,6 @@ static func spawn_gujarat_scenery(terrain: IndianRoadTerrainV2, landmark_x_posit
 			"rock_step": 330.0,
 			"stone_dark_col": Color(0.45, 0.36, 0.27, 0.85),
 			"stone_light_col": Color(0.68, 0.56, 0.42, 0.70),
-			"rain_sheen_min_m": 760.0,
-			"rain_sheen_max_m": 915.0,
 		}
 	)
 	if ctx.is_empty():
