@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/TamilNaduLayeredLandmark.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/landmarks/samanar_hills.png" id="2_main"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/props/tree_palmyra.png" id="3_palmyra"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/props/tree_neem.png" id="4_neem"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/kerala/props/fg_wet_boulders.png" id="5_boulders"]
 
 [node name="SamanarHills" type="Node2D"]
@@ -29,14 +27,3 @@ texture = ExtResource("2_main")
 
 [node name="ForegroundPropsLayer" type="Node2D" parent="."]
 z_index = -1
-
-[node name="LeftPalmyra" type="Sprite2D" parent="ForegroundPropsLayer"]
-position = Vector2(-176, -69)
-scale = Vector2(0.46, 0.46)
-texture = ExtResource("3_palmyra")
-
-[node name="RightNeem" type="Sprite2D" parent="ForegroundPropsLayer"]
-position = Vector2(172, -49)
-scale = Vector2(0.48, 0.48)
-flip_h = true
-texture = ExtResource("4_neem")

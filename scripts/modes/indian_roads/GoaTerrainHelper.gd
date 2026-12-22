@@ -21,8 +21,8 @@ class GoaBridgeCanvas:
 		var t := terrain_ref
 		var bottom_y := t.base_y + t.bottom_depth + 420.0
 		var stream_y := t.base_y + 22.0
-		var water_l := BRIDGE_START_X - 180.0
-		var water_r := BRIDGE_END_X + 180.0
+		var water_l := BRIDGE_START_X + 6.0
+		var water_r := BRIDGE_END_X - 6.0
 
 		# 1. Realistic Mollem Rainforest River Gorge (multi-depth emerald water gradient + reflections)
 		var w_surf := Color(0.14, 0.52, 0.58, 1.0)

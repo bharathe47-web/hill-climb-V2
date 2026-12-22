@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/TamilNaduLayeredLandmark.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/landmarks/perambalur_gopuram.png" id="2_main"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/props/tree_palmyra.png" id="3_palmyra"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/props/tree_neem.png" id="4_neem"]
 [ext_resource type="Texture2D" path="res://assets/indian_locations/tamil_nadu/v3/props/prop_tn_mandapam.png" id="5_house"]
 
 [node name="PerambalurGopuram" type="Node2D"]
@@ -34,14 +32,3 @@ z_index = -1
 position = Vector2(-132, -33)
 scale = Vector2(0.50, 0.50)
 texture = ExtResource("5_house")
-
-[node name="LeftNeem" type="Sprite2D" parent="ForegroundPropsLayer"]
-position = Vector2(-168, -48)
-scale = Vector2(0.54, 0.54)
-texture = ExtResource("4_neem")
-
-[node name="RightPalmyra" type="Sprite2D" parent="ForegroundPropsLayer"]
-position = Vector2(142, -69)
-scale = Vector2(0.50, 0.50)
-flip_h = true
-texture = ExtResource("3_palmyra")

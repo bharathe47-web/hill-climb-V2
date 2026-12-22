@@ -21,8 +21,8 @@ class KeralaBridgeCanvas:
 		var t := terrain_ref
 		var bottom_y := t.base_y + t.bottom_depth + 420.0
 		var stream_y := t.base_y + 24.0
-		var water_l := BRIDGE_START_X - 240.0
-		var water_r := BRIDGE_END_X + 240.0
+		var water_l := BRIDGE_START_X + 6.0
+		var water_r := BRIDGE_END_X - 6.0
 
 		# 1. Realistic Multi-Depth Periyar River (smooth surface -> emerald mid -> deep indigo-teal bed)
 		var col_surf := Color(0.16, 0.56, 0.62, 1.0)

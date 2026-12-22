@@ -206,16 +206,7 @@ class _DeccanWeatherOverlay extends Node2D:
 		var su := controller.sunset_intensity
 		var du := controller.dust_intensity
 
-		# 1. Deccan golden sun bloom & Golconda sunset horizon wash (radial glow texture, zero hard circles)
-		if si > 0.05:
-			var glow_tex := RendererScript.get_soft_glow_texture()
-			var sun_pos := Vector2(VIEW_W * (0.24 if su < 0.35 else 0.72), VIEW_H * (0.19 + su * 0.08))
-			var pulse := 1.0 + sin(controller._time * 0.9) * 0.04
-			if glow_tex:
-				var r1 := 140.0 * pulse
-				var r2 := 62.0 * pulse
-				draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r1, r1), Vector2(r1 * 2.0, r1 * 2.0)), false, Color(1.0, 0.94, 0.78, 0.14 * si))
-				draw_texture_rect(glow_tex, Rect2(sun_pos - Vector2(r2, r2), Vector2(r2 * 2.0, r2 * 2.0)), false, Color(1.0, 0.97, 0.86, 0.20 * si))
+		# 1. Sun rendered behind clouds in CelestialSunLayer (avoid competing foreground disc overlays)
 
 		if ov > 0.02:
 			var top_ov := Color(0.28, 0.34, 0.44, 0.34 * ov)
