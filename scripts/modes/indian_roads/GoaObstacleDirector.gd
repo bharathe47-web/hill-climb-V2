@@ -146,8 +146,8 @@ static func _pick_weighted_type(rng: RandomNumberGenerator, region: String) -> O
 	return ObstacleType.SPEED_BREAKER
 
 static func spawn_obstacles(terrain: Node2D, layout: Array[Dictionary], get_chunk_cb: Callable, landmark_xs: Array[float]) -> void:
-	var tex_barricade: Texture2D = load("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
-	var tex_cone: Texture2D = load("res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png")
+	var tex_barricade: Texture2D = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
+	var tex_cone: Texture2D = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png")
 
 	for item in layout:
 		var ox: float = float(item["x"])

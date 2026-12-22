@@ -117,13 +117,13 @@ static func draw_gujarat_world(_terrain: IndianRoadTerrainV2) -> void:
 
 static func _load_gujarat_textures() -> Dictionary:
 	return {
-		"pol": Renderer.load_tex("res://assets/backgrounds/gujarat/props/house_ahmedabad_pol.png"),
-		"dhaba": Renderer.load_tex("res://assets/backgrounds/gujarat/props/shop_dhaba.png"),
-		"neem": Renderer.load_tex("res://assets/backgrounds/gujarat/props/tree_neem.png"),
-		"cottage": Renderer.load_tex("res://assets/backgrounds/gujarat/props/house_saurashtra_cottage.png"),
-		"babul": Renderer.load_tex("res://assets/backgrounds/gujarat/props/tree_babul_acacia.png"),
-		"scrub": Renderer.load_tex("res://assets/backgrounds/gujarat/props/bush_thorny_scrub.png"),
-		"flamingos": Renderer.load_tex("res://assets/backgrounds/gujarat/props/prop_flamingos_group.png"),
-		"bhunga": Renderer.load_tex("res://assets/backgrounds/gujarat/props/house_bhunga.png"),
-		"salt": Renderer.load_tex("res://assets/backgrounds/gujarat/props/prop_salt_mound.png"),
+		"pol": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/house_ahmedabad_pol.png"),
+		"dhaba": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/shop_dhaba.png"),
+		"neem": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/tree_neem.png"),
+		"cottage": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/house_saurashtra_cottage.png"),
+		"babul": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/tree_babul_acacia.png"),
+		"scrub": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/bush_thorny_scrub.png"),
+		"flamingos": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/prop_flamingos_group.png"),
+		"bhunga": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/house_bhunga.png"),
+		"salt": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/prop_salt_mound.png"),
 	}

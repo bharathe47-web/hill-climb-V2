@@ -165,8 +165,8 @@ static func spawn_rajasthan_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 		Renderer.spawn_ambient_motes(get_prop_chunk.call(dxf), dxf, terrain.get_height_at(dxf) - 55.0, Color(0.98, 0.86, 0.62, 0.18))
 
 	var fg_verge := Renderer.load_list([
-		"res://assets/indian_locations/rajasthan/v3/foreground/fg_rj_dry_scrub_1.png",
-		"res://assets/indian_locations/rajasthan/v3/foreground/fg_rj_sandstone_rocks_2.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/foreground/fg_rj_dry_scrub_1.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/foreground/fg_rj_sandstone_rocks_2.png",
 	])
 	Renderer.spawn_foreground_verge(terrain, get_prop_chunk, fg_verge, 20261128, 420.0, Vector2(500.0, 820.0), Vector2(36.0, 50.0))
 	update_visible_chunks(terrain, 0.0)
@@ -182,16 +182,16 @@ static func draw_rajasthan_world(_terrain: IndianRoadTerrainV2) -> void:
 
 static func _load_rj_textures() -> Dictionary:
 	return {
-		"haveli_pink": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_pink_haveli.png"),
-		"bhunga_hut": Renderer.load_tex("res://assets/backgrounds/rajasthan/props/house_bhunga.png"),
-		"house_jodhpur": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_jodhpur_blue.png"),
-		"house_golden": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/house_rj_golden_haveli.png"),
-		"shop_chai": Renderer.load_tex("res://assets/backgrounds/rajasthan/props/shop_dhaba.png"),
-		"tree_khejri": Renderer.load_tex("res://assets/backgrounds/rajasthan/props/tree_neem.png"),
-		"tree_acacia": Renderer.load_tex("res://assets/backgrounds/rajasthan/props/tree_babul.png"),
-		"tree_palm": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/tree_rj_date_palm.png"),
-		"bush_thorn": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/bush_rj_thorn_scrub.png"),
-		"bush_grass": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/bush_rj_dry_grass.png"),
-		"wall_sandstone": Renderer.load_tex("res://assets/indian_locations/rajasthan/v3/props/prop_rj_sandstone_wall.png"),
-		"osian_pillar": Renderer.load_tex("res://assets/backgrounds/rajasthan/landmarks/osian_temple_pillar.png"),
+		"haveli_pink": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/house_rj_pink_haveli.png"),
+		"bhunga_hut": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/props/house_bhunga.png"),
+		"house_jodhpur": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/house_rj_jodhpur_blue.png"),
+		"house_golden": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/house_rj_golden_haveli.png"),
+		"shop_chai": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/props/shop_dhaba.png"),
+		"tree_khejri": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/props/tree_neem.png"),
+		"tree_acacia": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/props/tree_babul.png"),
+		"tree_palm": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/tree_rj_date_palm.png"),
+		"bush_thorn": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/bush_rj_thorn_scrub.png"),
+		"bush_grass": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/bush_rj_dry_grass.png"),
+		"wall_sandstone": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/prop_rj_sandstone_wall.png"),
+		"osian_pillar": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/landmarks/osian_temple_pillar.png"),
 	}

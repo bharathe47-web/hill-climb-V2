@@ -10,10 +10,10 @@ enum EnvKind {
 	CHEEYAPPARA_WATERFALLS,
 }
 
-const VALARA_CLIFF_PATH := "res://assets/backgrounds/kerala/waterfalls/valara_cliff_backdrop.png"
-const CHEEYAPPARA_CLIFF_PATH := "res://assets/backgrounds/kerala/waterfalls/cheeyappara_cliff_backdrop.png"
-const FERN_PATH := "res://assets/backgrounds/kerala/props/fg_fern_tuft.png"
-const BOULDER_PATH := "res://assets/backgrounds/kerala/props/fg_wet_boulders.png"
+const VALARA_CLIFF_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/waterfalls/valara_cliff_backdrop.png"
+const CHEEYAPPARA_CLIFF_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/waterfalls/cheeyappara_cliff_backdrop.png"
+const FERN_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_fern_tuft.png"
+const BOULDER_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_wet_boulders.png"
 const KShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 
 @export var env_kind: EnvKind = EnvKind.VALARA_WATERFALLS
@@ -80,7 +80,7 @@ func _build_layers() -> void:
 
 	# All waterfalls, falling cascade ribbons, and waterfall mist removed globally;
 	# replaced with painterly 2.5D tropical banyan grove & grounded ferns behind the road.
-	const JUNGLE_TREE_PATH := "res://assets/backgrounds/kerala/props/tree_tropical_jungle.png"
+	const JUNGLE_TREE_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/tree_tropical_jungle.png"
 	if ResourceLoader.exists(JUNGLE_TREE_PATH):
 		var jt_tex := load(JUNGLE_TREE_PATH) as Texture2D
 		if jt_tex:

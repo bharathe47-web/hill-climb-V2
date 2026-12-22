@@ -4,7 +4,7 @@ extends RefCounted
 ## RajasthanLocationManager: 6-region progressive configuration and asynchronous lookahead preloader
 ## for the 1,200m Jaipur-to-Jaisalmer highway. Eliminates repetitive backdrops and VRAM spikes.
 
-const PARALLAX_DIR := "res://assets/backgrounds/rajasthan/"
+const PARALLAX_DIR := "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/"
 const CLOUDS_PATH := PARALLAX_DIR + "sky/clouds_rj_painterly.png"
 const PRELOAD_LOOKAHEAD_M := 80.0
 
@@ -14,7 +14,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 0.0,
 		"max_m": 200.0,
 		"sky": PARALLAX_DIR + "sky/sky_rj_jaipur_morning.png",
-		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/dist_semi_arid.png",
 		"mid": PARALLAX_DIR + "desert_transition/mid_desert_transition.png",
 		"badge": "1. Jaipur • Pink City Heritage",
 		"title": "JAIPUR PINK CITY",
@@ -25,7 +25,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 200.0,
 		"max_m": 400.0,
 		"sky": PARALLAX_DIR + "sky/sky_rj_desert_day.png",
-		"dist": "res://assets/backgrounds/gujarat/saurashtra/dist_saurashtra.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/saurashtra/dist_saurashtra.png",
 		"mid": PARALLAX_DIR + "historic/mid_historic.png",
 		"badge": "2. Rural Rajasthan • Villages & Wells",
 		"title": "RAJASTHANI COUNTRYSIDE",
@@ -36,7 +36,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 400.0,
 		"max_m": 600.0,
 		"sky": PARALLAX_DIR + "sky/sky_rj_desert_day.png",
-		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/dist_semi_arid.png",
 		"mid": PARALLAX_DIR + "historic/mid_historic.png",
 		"badge": "3. Historic Rajasthan • Sandstone Forts",
 		"title": "HISTORIC RAJASTHAN",
@@ -47,7 +47,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 600.0,
 		"max_m": 800.0,
 		"sky": PARALLAX_DIR + "sky/sky_rj_golden_haze.png",
-		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/dist_semi_arid.png",
 		"mid": PARALLAX_DIR + "desert_transition/mid_desert_transition.png",
 		"badge": "4. Desert Transition • Scrub & Mesas",
 		"title": "DESERT TRANSITION",
@@ -58,7 +58,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 800.0,
 		"max_m": 1000.0,
 		"sky": PARALLAX_DIR + "sky/sky_rj_golden_haze.png",
-		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/dist_semi_arid.png",
 		"mid": PARALLAX_DIR + "historic/mid_historic.png",
 		"badge": "5. Thar Desert • Golden Sand Dunes",
 		"title": "THAR DESERT",
@@ -69,7 +69,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 1000.0,
 		"max_m": 1400.0,
 		"sky": PARALLAX_DIR + "sky/sky_rj_jaisalmer_sunset.png",
-		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/dist_semi_arid.png",
 		"mid": PARALLAX_DIR + "desert_transition/mid_desert_transition.png",
 		"badge": "6. Jaisalmer • Golden Sunset Citadel",
 		"title": "JAISALMER DESTINATION",

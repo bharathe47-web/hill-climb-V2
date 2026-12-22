@@ -4,9 +4,9 @@ extends RefCounted
 ## TamilNaduLocationManager: Zone directory, geography metadata, and background threaded texture
 ## preloader for the 1,200m Kanyakumari -> Chennai highway journey.
 
-const BG_DIR := "res://assets/backgrounds/tamil_nadu/"
-const CLOUDS_DAY_PATH := "res://assets/backgrounds/goa/sky/clouds_goa_day.png"
-const CLOUDS_EVENING_PATH := "res://assets/backgrounds/telangana/sky/clouds_hyd_sunset.png"
+const BG_DIR := "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/"
+const CLOUDS_DAY_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_day.png"
+const CLOUDS_EVENING_PATH := "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/clouds_hyd_sunset.png"
 const PRELOAD_LOOKAHEAD_M := 140.0
 
 const ZONES: Array[Dictionary] = [

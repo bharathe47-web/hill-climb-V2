@@ -15,8 +15,8 @@ const WARN_SFX_PATH := "res://assets/audio/survival/sfx/other/obstacle_warning_b
 const THUD_SFX_PATH := "res://assets/audio/survival/sfx/other/pothole_suspension_thud.wav"
 const HEAVY_HIT_SFX_PATH := "res://assets/audio/survival/sfx/asteroids/stone_rock_crash_heavy.wav"
 const PASS_SFX_PATH := "res://assets/audio/sfx/pickups/coin_collection_sound.wav"
-const CONE_TEX_PATH := "res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png"
-const BARRICADE_TEX_PATH := "res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png"
+const CONE_TEX_PATH := "res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png"
+const BARRICADE_TEX_PATH := "res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png"
 
 signal clean_pass_rewarded(coins: int, hazard_title: String)
 signal hazard_impacted(hazard_title: String)

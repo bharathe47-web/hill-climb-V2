@@ -352,8 +352,8 @@ static func spawn_goa_scenery(terrain: IndianRoadTerrainV2, landmark_x_positions
 	# Roadside info/place signboards removed per gameplay upgrade.
 
 	var fg_verge := Renderer.load_list([
-		"res://assets/indian_locations/goa/v3/foreground/fg_grass_ferns_2.png",
-		"res://assets/indian_locations/goa/v3/foreground/fg_coastal_rocks_3.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/foreground/fg_grass_ferns_2.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/foreground/fg_coastal_rocks_3.png",
 	])
 	Renderer.spawn_foreground_verge(terrain, get_prop_chunk, fg_verge, 20261127, 320.0, Vector2(440.0, 760.0), Vector2(38.0, 52.0), BRIDGE_START_X, BRIDGE_END_X)
 	update_visible_chunks(terrain, 0.0)
@@ -370,34 +370,34 @@ static func draw_goa_world(_terrain: IndianRoadTerrainV2) -> void:
 static func _load_goa_textures() -> Dictionary:
 	return {
 		"houses": Renderer.load_list([
-			"res://assets/backgrounds/goa/props/prop_goa_portuguese_villa.png",
-			"res://assets/indian_locations/goa/v3/props/house_portuguese_ochre.png",
-			"res://assets/indian_locations/goa/v3/props/house_portuguese_cobalt.png",
-			"res://assets/indian_locations/goa/v3/props/house_portuguese_coral.png",
-			"res://assets/indian_locations/goa/v3/props/house_laterite_heritage.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/props/prop_goa_portuguese_villa.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/house_portuguese_ochre.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/house_portuguese_cobalt.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/house_portuguese_coral.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/house_laterite_heritage.png",
 		]),
 		"palms": Renderer.load_list([
-			"res://assets/backgrounds/kerala/props/tree_coconut_palm.png",
-			"res://assets/indian_locations/goa/v3/props/tree_coconut_lean_right.png",
-			"res://assets/indian_locations/goa/v3/props/tree_coconut_lean_left.png",
-			"res://assets/indian_locations/goa/v3/props/tree_coconut_double.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/tree_coconut_palm.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_coconut_lean_right.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_coconut_lean_left.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_coconut_double.png",
 		]),
 		"inland_trees": Renderer.load_list([
-			"res://assets/indian_locations/goa/v3/props/tree_banyan_rain.png",
-			"res://assets/indian_locations/goa/v3/props/tree_cashew_gulmohar.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_banyan_rain.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_cashew_gulmohar.png",
 		]),
 		"shrubs": Renderer.load_list([
-			"res://assets/backgrounds/goa/props/bush_hibiscus_painterly.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/props/bush_hibiscus_painterly.png",
 		]),
 		"coastal_props": Renderer.load_list([
-			"res://assets/indian_locations/goa/v3/props/prop_beach_shack.png",
-			"res://assets/indian_locations/goa/v3/props/prop_fishing_boat.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_beach_shack.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_fishing_boat.png",
 		]),
 		"heritage_props": Renderer.load_list([
-			"res://assets/indian_locations/goa/v3/props/prop_pao_bakery.png",
-			"res://assets/indian_locations/goa/v3/props/prop_stone_culvert.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_pao_bakery.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_stone_culvert.png",
 		]),
 		"forest_props": Renderer.load_list([
-			"res://assets/indian_locations/goa/v3/props/prop_stone_culvert.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_stone_culvert.png",
 		]),
 	}

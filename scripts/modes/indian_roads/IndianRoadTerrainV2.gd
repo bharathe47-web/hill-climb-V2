@@ -926,7 +926,7 @@ func _spawn_waypoints() -> void:
 				waypoints_container.add_child(fin)
 				if active_route != null and active_route.state_id == "goa":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
-					var goa_arch_tex := _load_tex("res://assets/indian_locations/goa/v3/props/prop_goa_arch_welcome.png")
+					var goa_arch_tex := _load_tex("res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_goa_arch_welcome.png")
 					if is_instance_valid(arch_spr) and goa_arch_tex:
 						arch_spr.texture = goa_arch_tex
 						var ah := float(goa_arch_tex.get_height())
@@ -944,7 +944,7 @@ func _spawn_waypoints() -> void:
 						sub_lbl.text = "GOA ROUTE COMPLETE"
 				elif active_route != null and active_route.state_id == "kerala":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
-					var ker_arch_tex := _load_tex("res://assets/indian_locations/kerala/v3/props/prop_kerala_arch_munnar.png")
+					var ker_arch_tex := _load_tex("res://assets/modes/indian_roadways/maps/optional/map_03/locations/v3/props/prop_kerala_arch_munnar.png")
 					if is_instance_valid(arch_spr) and ker_arch_tex:
 						arch_spr.texture = ker_arch_tex
 						var ah := float(ker_arch_tex.get_height())
@@ -963,7 +963,7 @@ func _spawn_waypoints() -> void:
 						sub_lbl.text = "KOCHI → MUNNAR"
 				elif active_route != null and active_route.state_id == "rajasthan":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
-					var rj_arch_tex := _load_tex("res://assets/indian_locations/rajasthan/v3/props/prop_rajasthan_arch_jaisalmer.png")
+					var rj_arch_tex := _load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/prop_rajasthan_arch_jaisalmer.png")
 					if is_instance_valid(arch_spr) and rj_arch_tex:
 						arch_spr.texture = rj_arch_tex
 						var ah := float(rj_arch_tex.get_height())
@@ -982,7 +982,7 @@ func _spawn_waypoints() -> void:
 						sub_lbl.text = "JAIPUR → JAISALMER"
 				elif active_route != null and active_route.state_id == "telangana":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
-					var tg_arch_tex := _load_tex("res://assets/backgrounds/telangana/props/prop_hyd_arch_golconda.png")
+					var tg_arch_tex := _load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_arch_golconda.png")
 					if is_instance_valid(arch_spr) and tg_arch_tex:
 						arch_spr.texture = tg_arch_tex
 						var ah := float(tg_arch_tex.get_height())
@@ -1002,7 +1002,7 @@ func _spawn_waypoints() -> void:
 						sub_lbl.text = "HYDERABAD → GOLCONDA"
 				elif active_route != null and active_route.state_id == "tamil_nadu":
 					var arch_spr := fin.get_node_or_null("ArchSprite") as Sprite2D
-					var tn_arch_tex := _load_tex("res://assets/indian_locations/tamil_nadu/v3/props/prop_tn_arch_chennai.png")
+					var tn_arch_tex := _load_tex("res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/props/prop_tn_arch_chennai.png")
 					if is_instance_valid(arch_spr) and tn_arch_tex:
 						arch_spr.texture = tn_arch_tex
 						var ah := float(tn_arch_tex.get_height())
@@ -1145,10 +1145,10 @@ func _spawn_roadside_props() -> void:
 		return true
 
 	# 2. Warning signs handled by IndianRoadSignBoard.spawn_route_signage
-	var tex_barricade := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
-	var tex_cone := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png")
-	var tex_guardrail := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_guardrail_concrete.png")
-	var tex_milestone := _load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_roadside_milestone_km.png")
+	var tex_barricade := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
+	var tex_cone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png")
+	var tex_guardrail := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_guardrail_concrete.png")
+	var tex_milestone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_milestone_km.png")
 
 	# 3. Road Work / Hazard zone markers
 	for hz_x in hazard_zone_x_positions:
@@ -1162,19 +1162,20 @@ func _spawn_roadside_props() -> void:
 				_add_roadside_sprite(tex_barricade, 55.0, hz_x, get_height_at(hz_x), -1)
 
 	# 4. Load State-Specific Asset Palettes for Supporting Scenery
-	var buildings: Array[Texture2D] = _load_textures_in_folder("res://assets/indian_locations/%s/buildings/" % state_id)
-	var shops: Array[Texture2D] = _load_textures_in_folder("res://assets/indian_locations/%s/shops/" % state_id)
-	var vegetation: Array[Texture2D] = _load_textures_in_folder("res://assets/indian_locations/%s/vegetation/" % state_id)
-	var props: Array[Texture2D] = _load_textures_in_folder("res://assets/indian_locations/%s/roadside_props/" % state_id)
+	var state_loc_base := _get_state_locations_base(state_id)
+	var buildings: Array[Texture2D] = _load_textures_in_folder("%s/buildings/" % state_loc_base)
+	var shops: Array[Texture2D] = _load_textures_in_folder("%s/shops/" % state_loc_base)
+	var vegetation: Array[Texture2D] = _load_textures_in_folder("%s/vegetation/" % state_loc_base)
+	var props: Array[Texture2D] = _load_textures_in_folder("%s/roadside_props/" % state_loc_base)
 
 	if buildings.is_empty():
-		buildings = _load_textures_in_folder("res://assets/indian_locations/tamil_nadu/buildings/")
+		buildings = _load_textures_in_folder("res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/buildings/")
 	if shops.is_empty():
-		shops = _load_textures_in_folder("res://assets/indian_locations/tamil_nadu/shops/")
+		shops = _load_textures_in_folder("res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/shops/")
 	if vegetation.is_empty():
-		vegetation = _load_textures_in_folder("res://assets/indian_locations/tamil_nadu/vegetation/")
+		vegetation = _load_textures_in_folder("res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/vegetation/")
 	if props.is_empty():
-		props = _load_textures_in_folder("res://assets/indian_locations/tamil_nadu/roadside_props/")
+		props = _load_textures_in_folder("res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/roadside_props/")
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261114 + state_id.hash()
@@ -2149,3 +2150,13 @@ func _draw() -> void:
 		var dist_along := fmod(p1.x, cycle)
 		if dist_along < stripe_len:
 			draw_line(c1, c2, stripe_color, 3.0, true)
+
+func _get_state_locations_base(state_id: String) -> String:
+	match state_id:
+		"tamil_nadu": return "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations"
+		"goa": return "res://assets/modes/indian_roadways/maps/optional/map_02/locations"
+		"kerala": return "res://assets/modes/indian_roadways/maps/optional/map_03/locations"
+		"rajasthan": return "res://assets/modes/indian_roadways/maps/optional/map_04/locations"
+		"gujarat": return "res://assets/modes/indian_roadways/maps/optional/map_05/locations"
+		"telangana": return "res://assets/modes/indian_roadways/maps/optional/map_06/locations"
+		_: return "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations"

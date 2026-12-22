@@ -381,8 +381,8 @@ static func spawn_chunked_world(
 	# Pothole advance warning signboards removed per gameplay update
 
 	# Road work / construction zones (exclusion-checked against potholes, obstacles & buildings, slope-grounded)
-	var tex_barricade := load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
-	var tex_cone := load_tex("res://assets/indian_roads/visual_upgrade_v2/indian_traffic_cone.png")
+	var tex_barricade := load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
+	var tex_cone := load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png")
 	for hz_x in terrain.hazard_zone_x_positions:
 		if is_clear.call(hz_x, 950.0):
 			if tex_cone:

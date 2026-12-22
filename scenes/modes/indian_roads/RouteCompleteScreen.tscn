@@ -5,7 +5,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="3_font_narrow"]
 [ext_resource type="FontFile" path="res://assets/fonts/Boxy-Bold.ttf" id="4_font_boxy"]
 [ext_resource type="Texture2D" path="res://assets/ui/hud/coin_hud/coin_icon.png" id="5_coin"]
-[ext_resource type="Texture2D" path="res://assets/indian_roads/indian_finish_arch.png" id="6_arch"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/common/roads/indian_finish_arch.png" id="6_arch"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay"]
 bg_color = Color(0.04, 0.06, 0.1, 0.88)

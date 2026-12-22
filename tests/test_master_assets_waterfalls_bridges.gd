@@ -52,18 +52,18 @@ func _run() -> void:
 	# 1. Check all 12 upgraded 2.5D PNG assets
 	print("\n[1] Checking 12 upgraded 2.5D landmark & prop assets...")
 	for spec in [
-		["res://assets/backgrounds/tamil_nadu/landmarks/thiruvalluvar_statue.png", "TN Thiruvalluvar Statue"],
-		["res://assets/backgrounds/tamil_nadu/props/shop_tea_kadai.png", "TN Kovilpatti Sweet Corner"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/thirumalai_nayakkar_mahal.png", "TN Thirumalai Nayakkar Mahal"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/samanar_hills.png", "TN Samanar Hills"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/srirangam_temple.png", "TN Srirangam Temple"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/perambalur_gopuram.png", "TN Perambalur Gopuram"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/villupuram_gopuram.png", "TN Villupuram Gopuram"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/san_thome_basilica.png", "TN San Thome Church"],
-		["res://assets/backgrounds/tamil_nadu/landmarks/fort_st_george.png", "TN Fort St George"],
-		["res://assets/backgrounds/goa/landmarks/fontainhas_colourful_houses.png", "Goa Fontainhas Heritage House"],
-		["res://assets/indian_locations/kerala/v3/props/house_tea_estate_cottage.png", "Kerala Tea Estate Cottage"],
-		["res://assets/backgrounds/kerala/props/tree_tropical_jungle.png", "Kerala Tropical Banyan Tree"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/thiruvalluvar_statue.png", "TN Thiruvalluvar Statue"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/props/shop_tea_kadai.png", "TN Kovilpatti Sweet Corner"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/thirumalai_nayakkar_mahal.png", "TN Thirumalai Nayakkar Mahal"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/samanar_hills.png", "TN Samanar Hills"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/srirangam_temple.png", "TN Srirangam Temple"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/perambalur_gopuram.png", "TN Perambalur Gopuram"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/villupuram_gopuram.png", "TN Villupuram Gopuram"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/san_thome_basilica.png", "TN San Thome Church"],
+		["res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/fort_st_george.png", "TN Fort St George"],
+		["res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/landmarks/fontainhas_colourful_houses.png", "Goa Fontainhas Heritage House"],
+		["res://assets/modes/indian_roadways/maps/optional/map_03/locations/v3/props/house_tea_estate_cottage.png", "Kerala Tea Estate Cottage"],
+		["res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/tree_tropical_jungle.png", "Kerala Tropical Banyan Tree"],
 	]:
 		_check_png(spec[0], spec[1])
 

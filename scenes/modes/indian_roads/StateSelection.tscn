@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/StateSelectionController.gd" id="1_script"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="2_font_future"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="3_font_narrow"]
-[ext_resource type="Texture2D" path="res://assets/indian_locations/india_map_states.png" id="4_indiamap"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/common/ui/india_map_states.png" id="4_indiamap"]
 [ext_resource type="Texture2D" path="res://assets/ui/buttons/button_home.png" id="5_back"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]

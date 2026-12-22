@@ -33,14 +33,14 @@ func _init() -> void:
 func _run() -> void:
 	print("=== 1. CLOUD TEXTURE LUMINANCE CHECK ===")
 	var cloud_paths := [
-		"res://assets/backgrounds/goa/sky/clouds_goa_day.png",
-		"res://assets/backgrounds/goa/sky/clouds_goa_monsoon.png",
-		"res://assets/backgrounds/kerala/sky/clouds_kerala_day.png",
-		"res://assets/backgrounds/kerala/sky/clouds_kerala_monsoon.png",
-		"res://assets/backgrounds/gujarat/sky/clouds_gujarat.png",
-		"res://assets/backgrounds/rajasthan/sky/clouds_rj_painterly.png",
-		"res://assets/backgrounds/telangana/sky/clouds_hyd_day.png",
-		"res://assets/backgrounds/telangana/sky/clouds_hyd_sunset.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_day.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_monsoon.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_day.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_monsoon.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/sky/clouds_gujarat.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/sky/clouds_rj_painterly.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/clouds_hyd_day.png",
+		"res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/clouds_hyd_sunset.png",
 	]
 	for p in cloud_paths:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(p))

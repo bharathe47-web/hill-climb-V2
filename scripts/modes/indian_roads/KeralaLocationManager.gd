@@ -4,7 +4,7 @@ extends RefCounted
 ## KeralaLocationManager: Reusable configuration + asynchronous lookahead background preloader
 ## for all 9 Kochi-to-Munnar zones. Eliminates main-thread PNG decode stalls and bounds VRAM cache.
 
-const PARALLAX_DIR := "res://assets/backgrounds/kerala/"
+const PARALLAX_DIR := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/"
 const PRELOAD_LOOKAHEAD_M := 95.0
 
 const ZONES: Array[Dictionary] = [

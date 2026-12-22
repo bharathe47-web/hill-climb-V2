@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/TamilNaduLayeredLandmark.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/tamil_nadu/landmarks/samanar_hills.png" id="2_main"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/kerala/props/fg_wet_boulders.png" id="5_boulders"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/samanar_hills.png" id="2_main"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_wet_boulders.png" id="5_boulders"]
 
 [node name="SamanarHills" type="Node2D"]
 script = ExtResource("1_script")

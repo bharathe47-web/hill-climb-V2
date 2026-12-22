@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://c2lndmrkv2001"]
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/LandmarkV2.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/indian_locations/visual_upgrade_v2/tamil_nadu_madurai_meenakshi_temple.png" id="2_monument"]
-[ext_resource type="Texture2D" path="res://assets/indian_roads/visual_upgrade_v2/indian_roadside_milestone_km.png" id="3_milestone"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/visual_upgrade_v2/tamil_nadu_madurai_meenakshi_temple.png" id="2_monument"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_milestone_km.png" id="3_milestone"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="4_font_future"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="5_font_narrow"]
 

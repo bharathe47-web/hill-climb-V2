@@ -9,7 +9,7 @@ extends CanvasLayer
 ## - 1035-1200m (Coromandel & Chennai): Golden-coral coastal evening glow along Marina Beach
 
 const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
-const CLOUDS_EVENING_PATH := "res://assets/backgrounds/telangana/sky/clouds_hyd_sunset.png"
+const CLOUDS_EVENING_PATH := "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/clouds_hyd_sunset.png"
 
 var _overlay: Node2D = null
 var _time: float = 0.0
