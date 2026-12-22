@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d3indianfinish01"]
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/FinishArch.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/indian_roads/indian_finish_arch.png" id="2_arch"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/common/roads/indian_finish_arch.png" id="2_arch"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="3_font_future"]
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="4_font_narrow"]
 

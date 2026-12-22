@@ -10,10 +10,10 @@ enum EnvKind {
 	DUDHSAGAR_FALLS,
 }
 
-const CLIFF_BACKDROP_PATH := "res://assets/backgrounds/goa/waterfalls/dudhsagar_cliff_backdrop.png"
-const BOULDERS_TEX_PATH := "res://assets/backgrounds/kerala/props/fg_wet_boulders.png"
-const FERN_TEX_PATH := "res://assets/backgrounds/kerala/props/fg_fern_tuft.png"
-const PALM_TEX_PATH := "res://assets/backgrounds/kerala/props/tree_coconut_palm.png"
+const CLIFF_BACKDROP_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/waterfalls/dudhsagar_cliff_backdrop.png"
+const BOULDERS_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_wet_boulders.png"
+const FERN_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_fern_tuft.png"
+const PALM_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/tree_coconut_palm.png"
 const GShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 
 const CLIFF_FEATHER_SHADER := """
@@ -69,7 +69,7 @@ func _rebuild() -> void:
 func _build_dudhsagar_layers() -> void:
 	# Waterfalls removed globally: replace with lush Mollem Western Ghats painterly banyan & palm grove strictly behind road & car (z <= -2)
 	_water_node.z_index = -3
-	const JUNGLE_TREE_PATH := "res://assets/backgrounds/kerala/props/tree_tropical_jungle.png"
+	const JUNGLE_TREE_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/tree_tropical_jungle.png"
 	if ResourceLoader.exists(JUNGLE_TREE_PATH):
 		var jt_tex := load(JUNGLE_TREE_PATH) as Texture2D
 		if jt_tex:

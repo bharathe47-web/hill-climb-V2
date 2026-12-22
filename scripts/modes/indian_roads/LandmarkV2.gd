@@ -59,8 +59,8 @@ func _ready() -> void:
 			var tex_path := waypoint.landmark_texture_path
 			
 			# Upgrade to v2 asset path if available
-			var v2_path := tex_path.replace("assets/indian_locations/", "assets/indian_locations/visual_upgrade_v2/")
-			v2_path = v2_path.replace("assets/indian_roads/", "assets/indian_roads/visual_upgrade_v2/")
+			var v2_path := tex_path.replace("assets/modes/indian_roadways/maps/starter/tamil_nadu/", "assets/modes/indian_roadways/maps/starter/tamil_nadu/visual_upgrade_v2/")
+			v2_path = v2_path.replace("assets/modes/indian_roadways/common/roads/", "assets/modes/indian_roadways/common/roads/visual_upgrade_v2/")
 			if ResourceLoader.exists(v2_path):
 				tex_path = v2_path
 				

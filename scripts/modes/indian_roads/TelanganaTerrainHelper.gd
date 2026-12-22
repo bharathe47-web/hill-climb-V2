@@ -90,7 +90,7 @@ static func spawn_telangana_scenery(terrain: IndianRoadTerrainV2, landmark_x_pos
 		var mx: float = mote_m * 100.0
 		Renderer.spawn_ambient_motes(get_prop_chunk.call(mx), mx, terrain.get_height_at(mx) - 95.0, Color(1.0, 0.88, 0.62, 0.16))
 
-	var fg := Renderer.load_tex("res://assets/backgrounds/telangana/props/fg_hyd_verge.png")
+	var fg := Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/fg_hyd_verge.png")
 	if fg:
 		Renderer.spawn_foreground_verge(terrain, get_prop_chunk, [fg], 20261128, 460.0, Vector2(540.0, 860.0), Vector2(34.0, 46.0))
 	update_visible_chunks(terrain, 0.0)
@@ -106,16 +106,16 @@ static func draw_telangana_world(_terrain: IndianRoadTerrainV2) -> void:
 
 static func _load_tg_textures() -> Dictionary:
 	return {
-		"house_old": Renderer.load_tex("res://assets/backgrounds/telangana/props/house_hyd_oldcity_haveli.png"),
-		"house_heritage": Renderer.load_tex("res://assets/backgrounds/telangana/props/house_hyd_heritage_mansion.png"),
-		"shop_chai": Renderer.load_tex("res://assets/backgrounds/telangana/props/shop_hyd_irani_chai.png"),
-		"gate_old": Renderer.load_tex("res://assets/backgrounds/telangana/props/prop_hyd_oldcity_gate.png"),
-		"wall_golconda": Renderer.load_tex("res://assets/backgrounds/telangana/props/prop_hyd_golconda_wall.png"),
-		"boulder_tor": Renderer.load_tex("res://assets/backgrounds/telangana/props/prop_hyd_granite_tor.png"),
-		"lamp": Renderer.load_tex("res://assets/backgrounds/telangana/props/prop_hyd_streetlight.png"),
-		"tree_gulmohar": Renderer.load_tex("res://assets/backgrounds/telangana/props/tree_hyd_gulmohar.png"),
-		"tree_neem": Renderer.load_tex("res://assets/backgrounds/telangana/props/tree_hyd_neem.png"),
-		"tree_palm": Renderer.load_tex("res://assets/backgrounds/telangana/props/tree_hyd_palm.png"),
-		"bush_bougain": Renderer.load_tex("res://assets/backgrounds/telangana/props/bush_hyd_bougainvillea.png"),
-		"bush_scrub": Renderer.load_tex("res://assets/backgrounds/telangana/props/bush_hyd_scrub.png"),
+		"house_old": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/house_hyd_oldcity_haveli.png"),
+		"house_heritage": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/house_hyd_heritage_mansion.png"),
+		"shop_chai": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/shop_hyd_irani_chai.png"),
+		"gate_old": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_oldcity_gate.png"),
+		"wall_golconda": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_golconda_wall.png"),
+		"boulder_tor": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_granite_tor.png"),
+		"lamp": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_streetlight.png"),
+		"tree_gulmohar": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/tree_hyd_gulmohar.png"),
+		"tree_neem": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/tree_hyd_neem.png"),
+		"tree_palm": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/tree_hyd_palm.png"),
+		"bush_bougain": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/bush_hyd_bougainvillea.png"),
+		"bush_scrub": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/bush_hyd_scrub.png"),
 	}

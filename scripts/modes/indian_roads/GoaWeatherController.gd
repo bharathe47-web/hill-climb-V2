@@ -8,7 +8,7 @@ extends CanvasLayer
 ## - South Goa (900-1200m): Clearing golden coastal light, warm sunset glow & Arabian Sea horizon shimmer
 
 const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
-const MONSOON_CLOUDS_PATH := "res://assets/backgrounds/goa/sky/clouds_goa_monsoon.png"
+const MONSOON_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_monsoon.png"
 
 var _overlay: Node2D = null
 var _time: float = 0.0

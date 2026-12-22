@@ -317,18 +317,18 @@ func _spawn_roadside_props() -> void:
 		return
 
 	# Load textures
-	var tex_banyan = load("res://assets/indian_roads/tropical_roadside_banyan_tree.png") if ResourceLoader.exists("res://assets/indian_roads/tropical_roadside_banyan_tree.png") else load("res://assets/indian_roads/indian_roadside_banyan_tree.png")
-	var tex_coconut = load("res://assets/indian_roads/tropical_roadside_coconut_tree.png") if ResourceLoader.exists("res://assets/indian_roads/tropical_roadside_coconut_tree.png") else load("res://assets/indian_roads/indian_roadside_coconut_tree.png")
-	var tex_dhaba = load("res://assets/indian_roads/indian_roadside_dhaba_stall.png")
-	var tex_tea = load("res://assets/indian_roads/indian_roadside_tea_stall.png")
-	var tex_sign_nh44 = load("res://assets/indian_roads/indian_road_sign_nh44.png")
-	var tex_sign_speed = load("res://assets/indian_roads/indian_road_sign_speed_limit.png")
-	var tex_milestone = load("res://assets/indian_roads/indian_roadside_milestone_km.png")
-	var tex_guardrail = load("res://assets/indian_roads/indian_guardrail_concrete.png")
-	var tex_sign_sb = load("res://assets/indian_roads/indian_road_sign_speed_breaker.png")
-	var tex_sign_curve = load("res://assets/indian_roads/indian_road_sign_curve_ahead.png")
-	var tex_barricade = load("res://assets/indian_roads/indian_road_barricade_yellow_black.png")
-	var tex_cone = load("res://assets/indian_roads/indian_traffic_cone.png")
+	var tex_banyan = load("res://assets/modes/indian_roadways/common/roads/tropical_roadside_banyan_tree.png") if ResourceLoader.exists("res://assets/modes/indian_roadways/common/roads/tropical_roadside_banyan_tree.png") else load("res://assets/modes/indian_roadways/common/roads/indian_roadside_banyan_tree.png")
+	var tex_coconut = load("res://assets/modes/indian_roadways/common/roads/tropical_roadside_coconut_tree.png") if ResourceLoader.exists("res://assets/modes/indian_roadways/common/roads/tropical_roadside_coconut_tree.png") else load("res://assets/modes/indian_roadways/common/roads/indian_roadside_coconut_tree.png")
+	var tex_dhaba = load("res://assets/modes/indian_roadways/common/roads/indian_roadside_dhaba_stall.png")
+	var tex_tea = load("res://assets/modes/indian_roadways/common/roads/indian_roadside_tea_stall.png")
+	var tex_sign_nh44 = load("res://assets/modes/indian_roadways/common/roads/indian_road_sign_nh44.png")
+	var tex_sign_speed = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_sign_speed_limit.png")
+	var tex_milestone = load("res://assets/modes/indian_roadways/common/roads/indian_roadside_milestone_km.png")
+	var tex_guardrail = load("res://assets/modes/indian_roadways/common/roads/indian_guardrail_concrete.png")
+	var tex_sign_sb = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_sign_speed_breaker.png")
+	var tex_sign_curve = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_sign_curve_ahead.png")
+	var tex_barricade = load("res://assets/modes/indian_roadways/common/roads/indian_road_barricade_yellow_black.png")
+	var tex_cone = load("res://assets/modes/indian_roadways/common/roads/indian_traffic_cone.png")
 
 	# Roadside direction/warning/milestone signboards removed per gameplay upgrade
 

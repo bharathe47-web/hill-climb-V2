@@ -21,59 +21,59 @@ const STATE_PIN_CONFIGS := {
 }
 
 const REPRESENTATIVE_LANDMARKS := {
-	"tamil_nadu": "res://assets/indian_locations/tamil_nadu_thiruvalluvar_statue.png",
-	"goa": "res://assets/backgrounds/goa/landmarks/basilica_of_bom_jesus.png",
-	"kerala": "res://assets/indian_locations/kerala/v3/attached_landmarks/hill-palace.png",
-	"rajasthan": "res://assets/backgrounds/rajasthan/landmarks/hawa_mahal.png",
-	"gujarat": "res://assets/indian_locations/gujarat/illustrations_clean/somnath_temple.png",
-	"telangana": "res://assets/backgrounds/telangana/landmarks/charminar.png"
+	"tamil_nadu": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/tamil_nadu_thiruvalluvar_statue.png",
+	"goa": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/landmarks/basilica_of_bom_jesus.png",
+	"kerala": "res://assets/modes/indian_roadways/maps/optional/map_03/locations/v3/attached_landmarks/hill-palace.png",
+	"rajasthan": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/landmarks/hawa_mahal.png",
+	"gujarat": "res://assets/modes/indian_roadways/maps/optional/map_05/locations/illustrations_clean/somnath_temple.png",
+	"telangana": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/landmarks/charminar.png"
 }
 
 const STATE_SHOWCASE_PROFILES := {
 	"tamil_nadu": {
-		"sky": "res://assets/backgrounds/tamil_nadu/sky/sky_tn_01_coastal_morning.png",
-		"dist": "res://assets/backgrounds/tamil_nadu/z3_madurai/dist_madurai.png",
-		"mid": "res://assets/backgrounds/tamil_nadu/z3_madurai/mid_madurai.png",
+		"sky": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/sky/sky_tn_01_coastal_morning.png",
+		"dist": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/z3_madurai/dist_madurai.png",
+		"mid": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/z3_madurai/mid_madurai.png",
 		"climate": "TROPICAL COAST • TEMPLES • MONSOON",
 		"biome_short": "TEMPLE COASTWAY",
 		"accent": Color(1.0, 0.80, 0.24, 1.0),
 	},
 	"goa": {
-		"sky": "res://assets/backgrounds/goa/sky/sky_goa_sunset.png",
-		"dist": "res://assets/backgrounds/goa/south_goa/dist_south_goa.png",
-		"mid": "res://assets/backgrounds/goa/south_goa/mid_south_goa.png",
+		"sky": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/sky_goa_sunset.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/south_goa/dist_south_goa.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/south_goa/mid_south_goa.png",
 		"climate": "PALM BEACHES • GHATS • SUNSET SEA",
 		"biome_short": "BEACHES & GHATS",
 		"accent": Color(0.28, 0.88, 0.94, 1.0),
 	},
 	"kerala": {
-		"sky": "res://assets/backgrounds/kerala/sky/sky_kerala_highlands.png",
-		"dist": "res://assets/backgrounds/kerala/munnar/dist_pallivasal.png",
-		"mid": "res://assets/backgrounds/kerala/munnar/mid_adimali.png",
+		"sky": "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/sky_kerala_highlands.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/munnar/dist_pallivasal.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/munnar/mid_adimali.png",
 		"climate": "BACKWATERS • MISTY GHATS • TEA HILLS",
 		"biome_short": "MUNNAR HIGHLANDS",
 		"accent": Color(0.38, 0.94, 0.56, 1.0),
 	},
 	"rajasthan": {
-		"sky": "res://assets/backgrounds/rajasthan/sky/sky_rj_jaisalmer_sunset.png",
-		"dist": "res://assets/backgrounds/rajasthan/thar_desert/dist_thar_desert.png",
-		"mid": "res://assets/backgrounds/rajasthan/thar_desert/mid_thar_desert.png",
+		"sky": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/sky/sky_rj_jaisalmer_sunset.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/thar_desert/dist_thar_desert.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/thar_desert/mid_thar_desert.png",
 		"climate": "PINK FORTS • GOLDEN DUNES • DESERT SUN",
 		"biome_short": "ROYAL THAR DUNES",
 		"accent": Color(0.98, 0.66, 0.26, 1.0),
 	},
 	"gujarat": {
-		"sky": "res://assets/backgrounds/gujarat/sky/sky_gujarat_day.png",
-		"dist": "res://assets/backgrounds/gujarat/great_rann/dist_great_rann.png",
-		"mid": "res://assets/backgrounds/gujarat/great_rann/mid_great_rann.png",
+		"sky": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/sky/sky_gujarat_day.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/dist_great_rann.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/mid_great_rann.png",
 		"climate": "HERITAGE POLS • RANN SALT DESERT",
 		"biome_short": "WHITE RANN",
 		"accent": Color(0.94, 0.84, 0.52, 1.0),
 	},
 	"telangana": {
-		"sky": "res://assets/backgrounds/telangana/sky/sky_golconda_sunset.png",
-		"dist": "res://assets/backgrounds/telangana/zones/dist_05_golconda_dest.png",
-		"mid": "res://assets/backgrounds/telangana/zones/mid_05_golconda_dest.png",
+		"sky": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/sky_golconda_sunset.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/zones/dist_05_golconda_dest.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/zones/mid_05_golconda_dest.png",
 		"climate": "CHARMINAR • HUSSAIN SAGAR • GOLCONDA",
 		"biome_short": "DECCAN CITADEL",
 		"accent": Color(0.98, 0.56, 0.36, 1.0),
@@ -590,7 +590,7 @@ func _update_details_panel() -> void:
 			]
 
 	if is_instance_valid(map_texture_rect):
-		map_texture_rect.texture = _get_cached_tex("res://assets/indian_locations/india_map_states.png")
+		map_texture_rect.texture = _get_cached_tex("res://assets/modes/indian_roadways/common/ui/india_map_states.png")
 		map_texture_rect.modulate = Color(1, 1, 1, 1)
 
 	if is_instance_valid(route_quick_hint):

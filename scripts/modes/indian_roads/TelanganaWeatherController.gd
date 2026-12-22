@@ -11,7 +11,7 @@ const DUST_COUNT := 64
 const VIEW_W := 1280.0
 const VIEW_H := 720.0
 const CLOUD_TILE_W := 1280.0
-const SUNSET_CLOUDS_PATH := "res://assets/backgrounds/telangana/sky/clouds_hyd_sunset.png"
+const SUNSET_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/clouds_hyd_sunset.png"
 
 var sun_intensity: float = 0.35
 var haze_intensity: float = 0.25

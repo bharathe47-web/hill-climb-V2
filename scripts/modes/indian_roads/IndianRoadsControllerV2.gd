@@ -365,7 +365,7 @@ func _setup_parallax_textures() -> void:
 			sky_path = k_cfg["sky"]
 			bg_path = k_cfg["dist"]
 			mid_path = k_cfg["mid"]
-			cloud_path = "res://assets/backgrounds/kerala/sky/clouds_kerala_day.png"
+			cloud_path = "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_day.png"
 			_kerala_env_zone = k_cfg["id"]
 			_kerala_announced_zones[_kerala_env_zone] = true
 			if not is_instance_valid(_kerala_weather):

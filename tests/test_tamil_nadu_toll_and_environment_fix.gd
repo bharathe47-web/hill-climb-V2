@@ -144,17 +144,17 @@ func _run_tests() -> void:
 	# 6. Verify Background Assets on Disk for all 6 Regional Zones
 	total += 1
 	var bgs := [
-		"assets/indian_locations/tamil_nadu/backgrounds/distant_landscape/tamil_nadu_bg_01_cape_comorin.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/distant_landscape/tamil_nadu_bg_02_western_ghats.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/distant_landscape/tamil_nadu_bg_03_palmyra_plains.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/distant_landscape/tamil_nadu_bg_04_granite_hills.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/distant_landscape/tamil_nadu_bg_05_cauvery_paddy.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/distant_landscape/tamil_nadu_bg_06_coromandel_coast.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/midground/tamil_nadu_mid_01_coastal_groves.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/midground/tamil_nadu_mid_02_thamirabarani_plains.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/midground/tamil_nadu_mid_03_palmyra_countryside.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/midground/tamil_nadu_mid_04_granite_boulders.png",
-		"assets/indian_locations/tamil_nadu/backgrounds/midground/tamil_nadu_mid_05_coromandel_suburb.png"
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_01_cape_comorin.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_02_western_ghats.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_03_palmyra_plains.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_04_granite_hills.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_05_cauvery_paddy.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_06_coromandel_coast.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/midground/tamil_nadu_mid_01_coastal_groves.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/midground/tamil_nadu_mid_02_thamirabarani_plains.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/midground/tamil_nadu_mid_03_palmyra_countryside.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/midground/tamil_nadu_mid_04_granite_boulders.png",
+		"assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/midground/tamil_nadu_mid_05_coromandel_suburb.png"
 	]
 	var all_bgs_exist := true
 	for bg in bgs:

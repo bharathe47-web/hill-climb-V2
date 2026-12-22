@@ -4,7 +4,7 @@ extends RefCounted
 ## TelanganaLocationManager: 5-zone configuration and asynchronous lookahead preloader
 ## for the 1,000m Hyderabad City Explorer route (State: Telangana).
 
-const PARALLAX_DIR := "res://assets/backgrounds/telangana/"
+const PARALLAX_DIR := "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/"
 const CLOUDS_DAY_PATH := PARALLAX_DIR + "sky/clouds_hyd_day.png"
 const CLOUDS_SUNSET_PATH := PARALLAX_DIR + "sky/clouds_hyd_sunset.png"
 const PRELOAD_LOOKAHEAD_M := 80.0

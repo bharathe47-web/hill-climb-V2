@@ -4,8 +4,8 @@ extends RefCounted
 ## GujaratLocationManager: Zone configuration and asynchronous lookahead background preloader
 ## for all 5 Ahmedabad-to-Rann-of-Kutch zones (1150m route).
 
-const SKY_PATH := "res://assets/backgrounds/gujarat/sky/sky_gujarat_day.png"
-const CLOUDS_PATH := "res://assets/backgrounds/gujarat/sky/clouds_gujarat.png"
+const SKY_PATH := "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/sky/sky_gujarat_day.png"
+const CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/sky/clouds_gujarat.png"
 const PRELOAD_LOOKAHEAD_M := 95.0
 
 const ZONES: Array[Dictionary] = [
@@ -14,7 +14,7 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 0.0,
 		"max_m": 220.0,
 		"sky": SKY_PATH,
-		"dist": "res://assets/backgrounds/gujarat/ahmedabad/dist_ahmedabad.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/ahmedabad/dist_ahmedabad.png",
 		"mid": "",
 		"badge": "1. Ahmedabad • Sabarmati City Outskirts",
 		"title": "AHMEDABAD CITY OUTSKIRTS",
@@ -25,8 +25,8 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 220.0,
 		"max_m": 480.0,
 		"sky": SKY_PATH,
-		"dist": "res://assets/backgrounds/gujarat/saurashtra/dist_saurashtra.png",
-		"mid": "res://assets/backgrounds/gujarat/saurashtra/mid_saurashtra.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/saurashtra/dist_saurashtra.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/saurashtra/mid_saurashtra.png",
 		"badge": "2. Saurashtra • Countryside & Stepwells",
 		"title": "SAURASHTRA COUNTRYSIDE",
 		"sub": "Farmland, Neem Groves & Historic Gujarat Heritage",
@@ -36,8 +36,8 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 480.0,
 		"max_m": 760.0,
 		"sky": SKY_PATH,
-		"dist": "res://assets/backgrounds/gujarat/semi_arid/dist_semi_arid.png",
-		"mid": "res://assets/backgrounds/gujarat/semi_arid/mid_semi_arid.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/dist_semi_arid.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/semi_arid/mid_semi_arid.png",
 		"badge": "3. Semi-Arid Plains • Kutch Highway",
 		"title": "SEMI-ARID GUJARAT",
 		"sub": "Sandstone Mesas, Babul Scrub & Dusty Breeze",
@@ -47,8 +47,8 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 760.0,
 		"max_m": 940.0,
 		"sky": SKY_PATH,
-		"dist": "res://assets/backgrounds/gujarat/little_rann/dist_little_rann.png",
-		"mid": "res://assets/backgrounds/gujarat/little_rann/mid_little_rann.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/little_rann/dist_little_rann.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/little_rann/mid_little_rann.png",
 		"badge": "4. Little Rann • Salt Marsh & Flamingos",
 		"title": "LITTLE RANN APPROACH",
 		"sub": "Seasonal Salt Wetlands & Passing Desert Shower",
@@ -58,8 +58,8 @@ const ZONES: Array[Dictionary] = [
 		"min_m": 940.0,
 		"max_m": 1300.0,
 		"sky": SKY_PATH,
-		"dist": "res://assets/backgrounds/gujarat/great_rann/dist_great_rann.png",
-		"mid": "res://assets/backgrounds/gujarat/great_rann/mid_great_rann.png",
+		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/dist_great_rann.png",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/mid_great_rann.png",
 		"badge": "5. Great Rann of Kutch • Sunset Salt Desert",
 		"title": "WELCOME TO RANN OF KUTCH!",
 		"sub": "White Crystalline Salt Flats, Bhungas & Sunset Glow",

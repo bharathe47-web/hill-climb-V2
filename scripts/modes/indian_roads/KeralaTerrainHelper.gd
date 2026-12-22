@@ -420,8 +420,8 @@ static func draw_kerala_world(_terrain: IndianRoadTerrainV2) -> void:
 	pass
 
 static func _load_kerala_textures() -> Dictionary:
-	const KERALA_PROPS := "res://assets/backgrounds/kerala/props/"
-	const KERALA_V3_PROPS := "res://assets/indian_locations/kerala/v3/props/"
+	const KERALA_PROPS := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/"
+	const KERALA_V3_PROPS := "res://assets/modes/indian_roadways/maps/optional/map_03/locations/v3/props/"
 	return {
 		"coconuts": Renderer.load_list([KERALA_PROPS + "tree_coconut_palm.png"]),
 		"rubber": Renderer.load_tex(KERALA_PROPS + "tree_tropical_jungle.png"),

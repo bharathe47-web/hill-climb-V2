@@ -4,7 +4,7 @@ extends RefCounted
 ## GoaLocationManager: 4-region coastal-to-Ghats configuration and asynchronous
 ## threaded lookahead preloader for Goa (North Goa -> Central Goa -> East Goa -> South Goa, 1200m).
 
-const BG_DIR := "res://assets/backgrounds/goa/"
+const BG_DIR := "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/"
 const SKY_TROPICAL_PATH := BG_DIR + "sky/sky_goa_tropical.png"
 const SKY_FOREST_PATH := BG_DIR + "sky/sky_goa_forest.png"
 const SKY_SUNSET_PATH := BG_DIR + "sky/sky_goa_sunset.png"
