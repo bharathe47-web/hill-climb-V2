@@ -5,7 +5,14 @@
 **Reference Art:** `Vintage Car Garage Spotlight.png`  
 **Todo Checklist:** `/home/johnwick/Downloads/vintage_car_garage_asset_todo.html`  
 **Specification:** `/home/johnwick/Downloads/vintage_car_garage_specification.md`  
-**Status:** **100% Complete** (All 48 of 48 checklist items collected & verified)  
+**Status:** **100% Complete** (All 48 of 48 checklist items collected & verified)
+
+## Workshop Re-Theme Asset Additions (Live Garage)
+
+| Folder | Asset | Description |
+|---|---|---|
+| `01_background/` | `workshop_background.png` | `1280x720` sunlit open mechanic's workshop interior (angled skylights, exposed steel trusses, 3 pendant lights, open cream-brick center bay, pegboard hand tools, workbench with drill press & diagnostic monitor, red rolling tool chest, open roller door showing daylight exterior, tire rack, coiled hoses, fuel cans, engine on stand, welding mask/vice station, vertical air compressor, concrete floor) |
+| `02_decorations/` | `workshop_lift_platform.png` | `660x124` transparent straight-on side-view raised steel hydraulic scissor-lift platform with black/yellow hazard-stripe edge strip, approach end lips, twin chrome hydraulic pistons, and bolted baseplate |  
 
 ---
 
