@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://orc_racer_001"]
+[gd_scene load_steps=17 format=3 uid="uid://orc_racer_001"]
 
 [ext_resource type="Script" path="res://scripts/vehicle/VehicleController.gd" id="1_controller"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/effects/exhaust_smoke_particle_01.png" id="2_smoke"]
@@ -9,8 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/vehicles/suspension/suspension_shock_absorber.png" id="7_shock"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/orc_racer/body.png" id="9_body"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/exhaust/exhaust_pipe.png" id="10_exhaust"]
-[ext_resource type="Texture2D" path="res://assets/vehicles/orc_racer/wheel_rear.png" id="11_rear_wheel"]
-[ext_resource type="Texture2D" path="res://assets/vehicles/orc_racer/wheel_front.png" id="12_front_wheel"]
+[ext_resource type="Texture2D" path="res://assets/vehicles/orc_racer/wheel.png" id="11_rear_wheel"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/engine/engine_acceleration_rev_high.wav" id="13_turbo"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_racer_chassis"]
@@ -190,7 +189,7 @@ shape = SubResource("CircleShape2D_wheel")
 
 [node name="TireSprite" type="Sprite2D" parent="FrontWheel"]
 scale = Vector2(0.18, 0.18)
-texture = ExtResource("12_front_wheel")
+texture = ExtResource("11_rear_wheel")
 
 [node name="RearJoint" type="PinJoint2D" parent="."]
 position = Vector2(-26.35, 11.03)

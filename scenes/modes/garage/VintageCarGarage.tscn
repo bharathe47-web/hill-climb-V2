@@ -1,7 +1,9 @@
-[gd_scene load_steps=38 format=3 uid="uid://vintage_car_garage_001"]
+[gd_scene load_steps=40 format=3 uid="uid://vintage_car_garage_001"]
 
 [ext_resource type="Script" path="res://scripts/modes/garage/VintageCarGarageController.gd" id="1_controller"]
 [ext_resource type="Texture2D" path="res://assets/garage/01_background/dark_brick_wall_background.png" id="2_wall"]
+[ext_resource type="Texture2D" path="res://assets/garage/01_background/workshop_background.png" id="30_workshop_bg"]
+[ext_resource type="Texture2D" path="res://assets/garage/02_decorations/workshop_lift_platform.png" id="31_workshop_lift"]
 [ext_resource type="Texture2D" path="res://assets/garage/01_background/pillar_left_brick.png" id="3_pillar_l"]
 [ext_resource type="Texture2D" path="res://assets/garage/01_background/pillar_right_brick.png" id="4_pillar_r"]
 [ext_resource type="Texture2D" path="res://assets/garage/02_decorations/pipe_vertical_left.png" id="9_pipe_l"]
@@ -240,6 +242,7 @@ grow_vertical = 2
 script = ExtResource("1_controller")
 
 [node name="WallBaseGradient" type="TextureRect" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -252,7 +255,6 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="Background" type="TextureRect" parent="."]
-self_modulate = Color(0.62, 0.66, 0.72, 0.26)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -260,13 +262,14 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_wall")
+texture = ExtResource("30_workshop_bg")
 expand_mode = 1
 stretch_mode = 6
 
 [node name="GarageEnvironment" type="Node2D" parent="."]
 
 [node name="BayPanelLeft" type="Panel" parent="GarageEnvironment"]
+visible = false
 offset_left = 112.0
 offset_top = 96.0
 offset_right = 332.0
@@ -275,6 +278,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_wall_panel")
 
 [node name="BayPanelCenter" type="Panel" parent="GarageEnvironment"]
+visible = false
 offset_left = 348.0
 offset_top = 96.0
 offset_right = 932.0
@@ -283,6 +287,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_wall_panel")
 
 [node name="BayPanelRight" type="Panel" parent="GarageEnvironment"]
+visible = false
 offset_left = 948.0
 offset_top = 96.0
 offset_right = 1168.0
@@ -291,43 +296,62 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_wall_panel")
 
 [node name="UpperShelf" type="Sprite2D" parent="GarageEnvironment"]
+visible = false
 position = Vector2(640, 108)
 scale = Vector2(0.95, 0.9)
 texture = SubResource("GradientTexture2D_steel_beam")
 
 [node name="LowerShelf" type="Sprite2D" parent="GarageEnvironment"]
+visible = false
 position = Vector2(640, 268)
 scale = Vector2(0.95, 0.55)
 texture = SubResource("GradientTexture2D_steel_beam")
 
 [node name="LeftPillar" type="Sprite2D" parent="GarageEnvironment"]
+visible = false
 modulate = Color(0.42, 0.45, 0.52, 0.85)
 position = Vector2(56, 360)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("3_pillar_l")
 
 [node name="RightPillar" type="Sprite2D" parent="GarageEnvironment"]
+visible = false
 modulate = Color(0.42, 0.45, 0.52, 0.85)
 position = Vector2(1224, 360)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("4_pillar_r")
 
 [node name="PipeLeft" type="Sprite2D" parent="GarageEnvironment"]
+visible = false
 position = Vector2(106, 300)
 scale = Vector2(0.012, 21.0)
 texture = SubResource("GradientTexture2D_steel_beam")
 
 [node name="PipeRight" type="Sprite2D" parent="GarageEnvironment"]
+visible = false
 position = Vector2(1174, 300)
 scale = Vector2(0.012, 21.0)
 texture = SubResource("GradientTexture2D_steel_beam")
 
+[node name="LiftFloorShadow" type="Sprite2D" parent="GarageEnvironment"]
+modulate = Color(0.05, 0.06, 0.08, 0.36)
+position = Vector2(640, 548)
+scale = Vector2(0.56, 0.14)
+texture = ExtResource("29_shadow")
+
+[node name="WorkshopLiftPlatform" type="Sprite2D" parent="GarageEnvironment"]
+position = Vector2(640, 501)
+scale = Vector2(0.92, 0.82)
+texture = ExtResource("31_workshop_lift")
+
 [node name="Floor" type="Sprite2D" parent="."]
+visible = false
 position = Vector2(640, 610)
 scale = Vector2(2.2, 1.0)
 texture = SubResource("GradientTexture2D_floor")
 
 [node name="FloorHorizonTrim" type="ColorRect" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -343,6 +367,7 @@ color = Color(0.82, 0.62, 0.24, 0.28)
 [node name="LightingEffects" type="Node2D" parent="."]
 
 [node name="OverheadFixture" type="ColorRect" parent="LightingEffects"]
+visible = false
 offset_left = 540.0
 offset_top = 98.0
 offset_right = 740.0
@@ -351,25 +376,25 @@ mouse_filter = 2
 color = Color(1, 0.86, 0.52, 0.78)
 
 [node name="SpotlightBeam" type="Sprite2D" parent="LightingEffects"]
-modulate = Color(1, 0.85, 0.54, 0.22)
-position = Vector2(640, 316)
-scale = Vector2(0.76, 0.78)
+modulate = Color(1, 0.96, 0.86, 0.16)
+position = Vector2(640, 290)
+scale = Vector2(0.86, 0.82)
 texture = ExtResource("15_spotlight")
 
 [node name="FloorGlow" type="Sprite2D" parent="LightingEffects"]
-modulate = Color(1, 0.8, 0.42, 0.22)
-position = Vector2(640, 514)
-scale = Vector2(0.68, 0.18)
+modulate = Color(1, 0.95, 0.84, 0.2)
+position = Vector2(640, 456)
+scale = Vector2(0.58, 0.12)
 texture = ExtResource("16_floor_glow")
 
 [node name="VehicleDisplay" type="Node2D" parent="."]
-position = Vector2(640, 385)
+position = Vector2(640, 322)
 
 [node name="VehicleShadow" type="Sprite2D" parent="VehicleDisplay"]
 unique_name_in_owner = true
-modulate = Color(0.02, 0.03, 0.05, 0.72)
+modulate = Color(0.02, 0.03, 0.05, 0.45)
 position = Vector2(0, 122)
-scale = Vector2(0.64, 0.24)
+scale = Vector2(0.64, 0.2)
 texture = ExtResource("29_shadow")
 
 [node name="CenterContainer" type="CenterContainer" parent="VehicleDisplay"]
@@ -393,7 +418,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="AmbientVignette" type="TextureRect" parent="."]
-self_modulate = Color(1, 1, 1, 0.65)
+self_modulate = Color(1, 1, 1, 0.24)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
