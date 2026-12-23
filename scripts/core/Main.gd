@@ -4,13 +4,22 @@ extends Node
 ## MainController: Master scene switcher and lifecycle manager.
 ## Orchestrates clean transitions between MainMenu, Game (Endless Map), Survival, and Garage scenes.
 
-@export var default_game_scene: PackedScene = preload("res://scenes/game/Game.tscn")
-@export var default_menu_scene: PackedScene = preload("res://scenes/main/MainMenu.tscn")
-@export var default_loading_scene: PackedScene = preload("res://scenes/loading/CarLoadingScreen.tscn")
-@export var default_survival_scene: PackedScene = preload("res://scenes/modes/survival/Survival.tscn")
-@export var default_garage_scene: PackedScene = preload("res://scenes/modes/garage/VintageCarGarage.tscn")
-@export var default_indian_roads_scene: PackedScene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadsModeV2.tscn")
-@export var default_settings_scene: PackedScene = preload("res://scenes/main/SettingsMenu.tscn")
+const MENU_SCENE_PATH := "res://scenes/main/MainMenu.tscn"
+const SETTINGS_SCENE_PATH := "res://scenes/main/SettingsMenu.tscn"
+const GARAGE_SCENE_PATH := "res://scenes/modes/garage/VintageCarGarage.tscn"
+const GAME_SCENE_PATH := "res://scenes/game/Game.tscn"
+const SURVIVAL_SCENE_PATH := "res://scenes/modes/survival/Survival.tscn"
+const INDIAN_ROADS_SCENE_PATH := "res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadsModeV2.tscn"
+const LOADING_SCENE_PATH := "res://scenes/loading/CarDestructionLoadingScreen.tscn"
+
+## Optional overrides. Left empty, all scenes load from the paths above once, behind the startup
+## loading screen, and are kept so every mode opens immediately from the menu.
+@export var default_game_scene: PackedScene
+@export var default_menu_scene: PackedScene
+@export var default_survival_scene: PackedScene
+@export var default_garage_scene: PackedScene
+@export var default_indian_roads_scene: PackedScene
+@export var default_settings_scene: PackedScene
 @export var start_with_menu: bool = true
 @export var show_loading_screen_on_start: bool = true
 
@@ -23,29 +32,48 @@ var _settings_instance: Node = null
 
 func _ready() -> void:
 	_apply_startup_audio_settings()
-	if start_with_menu and show_loading_screen_on_start and default_loading_scene != null:
+	if start_with_menu and show_loading_screen_on_start:
 		load_startup_loading_screen()
-	elif start_with_menu and default_menu_scene != null:
+	elif start_with_menu:
 		load_menu()
 	else:
 		load_game()
 
+## The only place the loading screen is shown: once, when the app starts.
 func load_startup_loading_screen() -> void:
-	_switch_scene(default_loading_scene)
-	if is_instance_valid(current_scene_node):
-		current_scene_node.set("auto_transition", false)
-		if current_scene_node.has_signal("loading_completed") and not current_scene_node.loading_completed.is_connected(_on_startup_loading_completed):
-			current_scene_node.loading_completed.connect(_on_startup_loading_completed)
-		if current_scene_node.has_signal("loading_failed") and not current_scene_node.loading_failed.is_connected(_on_startup_loading_failed):
-			current_scene_node.loading_failed.connect(_on_startup_loading_failed)
+	# Loaded on demand and not kept, so its textures are freed again afterwards.
+	_switch_scene(load(LOADING_SCENE_PATH))
+	var screen := current_scene_node as CarDestructionLoadingScreen
+	if screen == null:
+		load_menu()
+		return
+	screen.resources_ready.connect(func(scenes: Dictionary):
+		# The screen stays on top while the menu is built, then shows 100 % and frees itself.
+		current_scene_node = null
+		_on_startup_loaded(scenes)
+		screen.complete()
+	)
+	screen.loading_failed.connect(func(_path: String): load_menu())
+	screen.begin(PackedStringArray([
+		MENU_SCENE_PATH, GARAGE_SCENE_PATH, SETTINGS_SCENE_PATH,
+		GAME_SCENE_PATH, SURVIVAL_SCENE_PATH, INDIAN_ROADS_SCENE_PATH,
+	]))
 
-func _on_startup_loading_completed(loaded_scene: PackedScene) -> void:
-	if loaded_scene != null:
-		default_menu_scene = loaded_scene
+func _on_startup_loaded(scenes: Dictionary) -> void:
+	default_menu_scene = _loaded_unless_set(default_menu_scene, scenes[MENU_SCENE_PATH])
+	default_garage_scene = _loaded_unless_set(default_garage_scene, scenes[GARAGE_SCENE_PATH])
+	default_settings_scene = _loaded_unless_set(default_settings_scene, scenes[SETTINGS_SCENE_PATH])
+	default_game_scene = _loaded_unless_set(default_game_scene, scenes[GAME_SCENE_PATH])
+	default_survival_scene = _loaded_unless_set(default_survival_scene, scenes[SURVIVAL_SCENE_PATH])
+	default_indian_roads_scene = _loaded_unless_set(default_indian_roads_scene, scenes[INDIAN_ROADS_SCENE_PATH])
 	load_menu()
 
-func _on_startup_loading_failed(_scene_path: String) -> void:
-	load_menu()
+func _loaded_unless_set(override: PackedScene, loaded: PackedScene) -> PackedScene:
+	return override if override != null else loaded
+
+## Returns the override if there is one, otherwise the scene at path (already cached after a load).
+func _scene_or_load(override: PackedScene, path: String) -> PackedScene:
+	return override if override != null else load(path) as PackedScene
 
 func _apply_startup_audio_settings() -> void:
 	var music_vol := SaveManager.get_music_volume()
@@ -67,6 +95,7 @@ func _apply_startup_audio_settings() -> void:
 		AudioServer.set_bus_volume_db(ui_bus, sound_db)
 
 func load_menu() -> void:
+	default_menu_scene = _scene_or_load(default_menu_scene, MENU_SCENE_PATH)
 	_switch_scene(default_menu_scene)
 	if is_instance_valid(current_scene_node):
 		if current_scene_node.has_signal("start_game_requested") and not current_scene_node.start_game_requested.is_connected(load_game):
@@ -91,8 +120,9 @@ func load_game() -> void:
 		current_scene_node.queue_free()
 		current_scene_node = null
 	
-	if default_game_scene:
-		var game_inst = default_game_scene.instantiate()
+	var game_scene := _scene_or_load(default_game_scene, GAME_SCENE_PATH)
+	if game_scene:
+		var game_inst = game_scene.instantiate()
 		# Enable procedural terrain BEFORE add_child so _ready() initializes it immediately without frame flicker
 		if game_inst.has_method("setup_terrain"):
 			game_inst.set("use_procedural_terrain", true)
@@ -113,8 +143,9 @@ func load_survival(difficulty: int = -1) -> void:
 		current_scene_node.queue_free()
 		current_scene_node = null
 	
-	if default_survival_scene:
-		var surv_inst = default_survival_scene.instantiate()
+	var survival_scene := _scene_or_load(default_survival_scene, SURVIVAL_SCENE_PATH)
+	if survival_scene:
+		var surv_inst = survival_scene.instantiate()
 		var target_diff: int = difficulty
 		if target_diff < 0:
 			target_diff = SaveManager.get_survival_difficulty()
@@ -141,6 +172,7 @@ func load_garage() -> void:
 		current_scene_node.queue_free()
 		current_scene_node = null
 	
+	default_garage_scene = _scene_or_load(default_garage_scene, GARAGE_SCENE_PATH)
 	if default_garage_scene:
 		var garage_inst = default_garage_scene.instantiate()
 		scene_container.add_child(garage_inst)
@@ -160,8 +192,9 @@ func load_indian_roads() -> void:
 		current_scene_node.queue_free()
 		current_scene_node = null
 
-	if default_indian_roads_scene:
-		var roads_inst = default_indian_roads_scene.instantiate()
+	var roads_scene := _scene_or_load(default_indian_roads_scene, INDIAN_ROADS_SCENE_PATH)
+	if roads_scene:
+		var roads_inst = roads_scene.instantiate()
 		scene_container.add_child(roads_inst)
 		current_scene_node = roads_inst
 
@@ -187,6 +220,7 @@ func _switch_scene(new_scene: PackedScene) -> void:
 func open_settings() -> void:
 	if is_instance_valid(_settings_instance):
 		return
+	default_settings_scene = _scene_or_load(default_settings_scene, SETTINGS_SCENE_PATH)
 	if default_settings_scene:
 		_settings_instance = default_settings_scene.instantiate()
 		if _settings_instance.has_signal("close_requested"):
