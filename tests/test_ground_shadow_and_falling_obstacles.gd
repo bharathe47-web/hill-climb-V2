@@ -42,15 +42,15 @@ func _run_all_tests() -> void:
 func _test_1_asset_integrity() -> void:
 	print("-> [1/8] Verifying All Indian Food Assets (RGBA, Alpha, Preserved Coconut)...")
 	var expected_assets := [
-		{"path": "res://assets/obstacles/survival/foods/idli/idli.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/dosa/dosa.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/vada/vada.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/samosa/samosa.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/murukku/murukku.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/pani_puri/pani_puri.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/pani_puri/pani_puri_cluster.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/jalebi/jalebi.png", "is_coconut": false},
-		{"path": "res://assets/obstacles/survival/foods/coconut/coconut.png", "is_coconut": true}
+		{"path": "res://assets/obstacles/survival/foods/idli/idli.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/dosa/dosa.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/vada/vada.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/samosa/samosa.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/murukku/murukku.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/pani_puri/pani_puri.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/pani_puri/pani_puri_cluster.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/jalebi/jalebi.webp", "is_coconut": false},
+		{"path": "res://assets/obstacles/survival/foods/coconut/coconut.webp", "is_coconut": true}
 	]
 
 	for item in expected_assets:

@@ -42,15 +42,15 @@ static func create_normal_land_profile() -> Resource:
 	prof.set("decorations_enabled", true)
 
 	prof.set("props_textures", [
-		load("res://assets/environment/countryside/props/stone_cluster_small.png")
+		load("res://assets/environment/countryside/props/stone_cluster_small.webp")
 	])
 	prof.set("rocks_textures", [
-		load("res://assets/environment/countryside/props/stone_cluster_small.png")
+		load("res://assets/environment/countryside/props/stone_cluster_small.webp")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environment/countryside/bushes/bush_berry.png"),
-		load("res://assets/environment/countryside/plants/fern_wild.png"),
-		load("res://assets/environment/countryside/plants/grass_clump_dense.png")
+		load("res://assets/environment/countryside/bushes/bush_berry.webp"),
+		load("res://assets/environment/countryside/plants/fern_wild.webp"),
+		load("res://assets/environment/countryside/plants/grass_clump_dense.webp")
 	])
 	return prof
 
@@ -68,18 +68,18 @@ static func create_heaven_profile() -> Resource:
 	prof.set("decorations_enabled", true)
 
 	prof.set("props_textures", [
-		load("res://assets/environments/heaven/architecture/heaven_palace_column.png"),
-		load("res://assets/environments/heaven/architecture/heaven_golden_archway_front.png"),
-		load("res://assets/environments/heaven/architecture/heaven_golden_archway.png")
+		load("res://assets/environments/heaven/architecture/heaven_palace_column.webp"),
+		load("res://assets/environments/heaven/architecture/heaven_golden_archway_front.webp"),
+		load("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
 	])
 	prof.set("rocks_textures", [
-		load("res://assets/environments/heaven/decorations/heaven_angel_statue.png"),
-		load("res://assets/environments/heaven/vfx/clouds/white_puff_06.png"),
-		load("res://assets/environments/heaven/vfx/clouds/white_puff_18.png")
+		load("res://assets/environments/heaven/decorations/heaven_angel_statue.webp"),
+		load("res://assets/environments/heaven/vfx/clouds/white_puff_06.webp"),
+		load("res://assets/environments/heaven/vfx/clouds/white_puff_18.webp")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environment/countryside/plants/fern_wild.png"),
-		load("res://assets/environment/countryside/plants/grass_clump_dense.png")
+		load("res://assets/environment/countryside/plants/fern_wild.webp"),
+		load("res://assets/environment/countryside/plants/grass_clump_dense.webp")
 	])
 	return prof
 
@@ -97,12 +97,12 @@ static func create_hell_profile() -> Resource:
 	prof.set("decorations_enabled", true)
 
 	prof.set("props_textures", [
-		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
+		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
 	])
 	prof.set("rocks_textures", [
-		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
+		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
 	])
 	prof.set("flora_textures", [
-		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
+		load("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
 	])
 	return prof

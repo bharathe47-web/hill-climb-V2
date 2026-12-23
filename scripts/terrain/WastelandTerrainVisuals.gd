@@ -15,10 +15,10 @@ const ROOT := "res://assets/environment/survival/wasteland/terrain/"
 const ENV_ROOT := "res://assets/environment/survival/wasteland/environment/"
 
 # --- Layer textures (all seamless / horizontally tileable) ---
-const TEX_CRUST: Texture2D = preload(ROOT + "layers/surface_crust.png")
-const TEX_UPPER: Texture2D = preload(ROOT + "layers/upper_compacted_soil.png")
-const TEX_MIDDLE: Texture2D = preload(ROOT + "layers/middle_reddish_earth.png")
-const TEX_BEDROCK: Texture2D = preload(ROOT + "layers/lower_dark_bedrock.png")
+const TEX_CRUST: Texture2D = preload(ROOT + "layers/surface_crust.webp")
+const TEX_UPPER: Texture2D = preload(ROOT + "layers/upper_compacted_soil.webp")
+const TEX_MIDDLE: Texture2D = preload(ROOT + "layers/middle_reddish_earth.webp")
+const TEX_BEDROCK: Texture2D = preload(ROOT + "layers/lower_dark_bedrock.webp")
 const TEX_EDGE_UPPER_MID: Texture2D = preload(ROOT + "layers/layer_transition_upper_to_mid.png")
 const TEX_EDGE_MID_BED: Texture2D = preload(ROOT + "layers/layer_transition_mid_to_bedrock.png")
 const TEX_EDGE_JAGGED: Texture2D = preload(ROOT + "layers/foreground_rock_silhouette_strip.png")
@@ -27,82 +27,82 @@ const TEX_EDGE_JAGGED: Texture2D = preload(ROOT + "layers/foreground_rock_silhou
 const TEX_CRACKS: Array[Texture2D] = [
 	preload(ROOT + "cracks/fine_crack_01.png"),
 	preload(ROOT + "cracks/fine_crack_02.png"),
-	preload(ROOT + "cracks/large_crack_cluster_01.png"),
-	preload(ROOT + "cracks/crack_overlay_64.png"),
+	preload(ROOT + "cracks/large_crack_cluster_01.webp"),
+	preload(ROOT + "cracks/crack_overlay_64.webp"),
 ]
 const TEX_DUST: Array[Texture2D] = [
-	preload(ROOT + "cracks/dusty_worn_patch_01.png"),
-	preload(ROOT + "cracks/dusty_worn_patch_02.png"),
+	preload(ROOT + "cracks/dusty_worn_patch_01.webp"),
+	preload(ROOT + "cracks/dusty_worn_patch_02.webp"),
 ]
 const TEX_SHADOWS: Array[Texture2D] = [
 	preload(ROOT + "shadows/contact_shadow_01.png"),
 	preload(ROOT + "shadows/contact_shadow_02.png"),
-	preload(ROOT + "shadows/contact_shadow_03.png"),
+	preload(ROOT + "shadows/contact_shadow_03.webp"),
 ]
 
 # --- Embedded underground details (hand-drawn warm-outlined stones, pipes, slabs, skulls) ---
 const TEX_UNDERGROUND: Array[Texture2D] = [
-	preload(ROOT + "underground/embedded_stones_soil.png"),
+	preload(ROOT + "underground/embedded_stones_soil.webp"),
 	preload(ROOT + "underground/pebble_01.png"),
 	preload(ROOT + "underground/pebble_02.png"),
 	preload(ROOT + "underground/pebble_03.png"),
 	preload(ROOT + "underground/pebble_04.png"),
 	preload(ROOT + "underground/pebble_cluster_01.png"),
-	preload(ROOT + "rubble/broken_concrete_chunk_01.png"),
+	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
 ]
 const TEX_UNDERGROUND_DEBRIS: Array[Texture2D] = [
-	preload(ROOT + "rubble/pipe_debris_01.png"),
-	preload(ROOT + "rubble/pipe_debris_02.png"),
-	preload(ROOT + "rubble/broken_slab_01.png"),
+	preload(ROOT + "rubble/pipe_debris_01.webp"),
+	preload(ROOT + "rubble/pipe_debris_02.webp"),
+	preload(ROOT + "rubble/broken_slab_01.webp"),
 	preload(ROOT + "rubble/broken_slab_02.png"),
-	preload(ROOT + "rubble/buried_skull_01.png"),
-	preload(ROOT + "rubble/broken_concrete_chunk_01.png"),
-	preload(ROOT + "rocks/slab_ledge_23.png"),
-	preload(ROOT + "rocks/slab_ledge_24.png"),
+	preload(ROOT + "rubble/buried_skull_01.webp"),
+	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
+	preload(ROOT + "rocks/slab_ledge_23.webp"),
+	preload(ROOT + "rocks/slab_ledge_24.webp"),
 ]
 
 # --- Surface props (half-buried along crust edge, behind the vehicle) ---
 const TEX_SLABS: Array[Texture2D] = [
-	preload(ROOT + "rubble/broken_slab_01.png"),
+	preload(ROOT + "rubble/broken_slab_01.webp"),
 	preload(ROOT + "rubble/broken_slab_02.png"),
 ]
 const TEX_RUBBLE: Array[Texture2D] = [
-	preload(ROOT + "rubble/broken_concrete_chunk_01.png"),
-	preload(ROOT + "rubble/pipe_debris_01.png"),
-	preload(ROOT + "rubble/pipe_debris_02.png"),
+	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
+	preload(ROOT + "rubble/pipe_debris_01.webp"),
+	preload(ROOT + "rubble/pipe_debris_02.webp"),
 ]
 const TEX_SMALL_ROCKS: Array[Texture2D] = [
 	preload(ROOT + "underground/pebble_cluster_01.png"),
 	preload(ROOT + "underground/pebble_01.png"),
 	preload(ROOT + "underground/pebble_02.png"),
-	preload(ROOT + "rubble/broken_concrete_chunk_01.png"),
+	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
 ]
 const TEX_LEDGES: Array[Texture2D] = [
-	preload(ROOT + "rocks/slab_ledge_23.png"),
-	preload(ROOT + "rocks/slab_ledge_24.png"),
-	preload(ROOT + "rocks/slab_ledge_25.png"),
-	preload(ROOT + "rocks/slab_ledge_26.png"),
+	preload(ROOT + "rocks/slab_ledge_23.webp"),
+	preload(ROOT + "rocks/slab_ledge_24.webp"),
+	preload(ROOT + "rocks/slab_ledge_25.webp"),
+	preload(ROOT + "rocks/slab_ledge_26.webp"),
 ]
 const TEX_DEAD_TREES: Array[Texture2D] = [
-	preload(ROOT + "vegetation/dead_tree_stump_01.png"),
-	preload(ENV_ROOT + "midground_totem_stump.png"),
-	preload(ROOT + "vegetation/dry_dead_branches_01.png"),
-	preload(ROOT + "vegetation/dry_dead_branches_02.png"),
-	preload(ROOT + "vegetation/dry_dead_branches_03.png"),
+	preload(ROOT + "vegetation/dead_tree_stump_01.webp"),
+	preload(ENV_ROOT + "midground_totem_stump.webp"),
+	preload(ROOT + "vegetation/dry_dead_branches_01.webp"),
+	preload(ROOT + "vegetation/dry_dead_branches_02.webp"),
+	preload(ROOT + "vegetation/dry_dead_branches_03.webp"),
 ]
 const TEX_SHRUBS: Array[Texture2D] = [
-	preload(ROOT + "vegetation/dead_bush_01.png"),
-	preload(ROOT + "vegetation/dry_grass_tuft.png"),
+	preload(ROOT + "vegetation/dead_bush_01.webp"),
+	preload(ROOT + "vegetation/dry_grass_tuft.webp"),
 ]
 const TEX_BONES: Array[Texture2D] = [
-	preload(ROOT + "rubble/buried_skull_01.png"),
-	preload(ROOT + "bones/desert_skull_rib_skeleton.png"),
-	preload(ROOT + "bones/bone_platform_01.png"),
-	preload(ROOT + "bones/bone_platform_02.png"),
+	preload(ROOT + "rubble/buried_skull_01.webp"),
+	preload(ROOT + "bones/desert_skull_rib_skeleton.webp"),
+	preload(ROOT + "bones/bone_platform_01.webp"),
+	preload(ROOT + "bones/bone_platform_02.webp"),
 ]
 const TEX_LANDMARKS: Array[Texture2D] = [
-	preload(ROOT + "landmarks/half_buried_vehicle_wreck.png"),
-	preload(ROOT + "landmarks/caravan_wreck.png"),
+	preload(ROOT + "landmarks/half_buried_vehicle_wreck.webp"),
+	preload(ROOT + "landmarks/caravan_wreck.webp"),
 ]
 const LANDMARK_HEIGHTS: Array[float] = [62.0, 96.0]
 

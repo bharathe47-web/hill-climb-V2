@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/environment/portals/HellPortal.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/environments/portals/hell_portal_arch.png" id="2_arch"]
-[ext_resource type="Texture2D" path="res://assets/environments/portals/hell_portal_vortex.png" id="3_vortex"]
-[ext_resource type="Texture2D" path="res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.png" id="4_spark"]
-[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.png" id="5_glow"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/hell_portal_arch.webp" id="2_arch"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/hell_portal_vortex.webp" id="3_vortex"]
+[ext_resource type="Texture2D" path="res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.webp" id="4_spark"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.webp" id="5_glow"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
 size = Vector2(120, 320)

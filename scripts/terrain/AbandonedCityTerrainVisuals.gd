@@ -15,18 +15,18 @@ const ROOT := "res://assets/modes/survival/abandoned_city/"
 const ROOT_V2 := "res://assets/modes/survival/abandoned_city_v2/"
 
 # --- Road & Retaining Wall Seamless Layer Textures (extracted from g.png) ---
-const TEX_ROAD_CRUST: Texture2D = preload(ROOT_V2 + "terrain/road_crust_tile.png")
-const TEX_WALL_CONCRETE: Texture2D = preload(ROOT_V2 + "terrain/wall_concrete_tile.png")
-const TEX_WALL_BRICK: Texture2D = preload(ROOT_V2 + "terrain/wall_brick_tile.png")
-const TEX_WALL_MIXED: Texture2D = preload(ROOT + "terrain/survival_city_wall_mixed_masonry.png")
-const TEX_WALL_SOIL: Texture2D = preload(ROOT + "terrain/survival_city_wall_soil_base.png")
-const TEX_EDGE_CONC_BRICK: Texture2D = preload(ROOT + "terrain/survival_city_wall_transition_concrete_brick.png")
-const TEX_EDGE_BRICK_SOIL: Texture2D = preload(ROOT + "terrain/survival_city_wall_transition_brick_soil.png")
+const TEX_ROAD_CRUST: Texture2D = preload(ROOT_V2 + "terrain/road_crust_tile.webp")
+const TEX_WALL_CONCRETE: Texture2D = preload(ROOT_V2 + "terrain/wall_concrete_tile.webp")
+const TEX_WALL_BRICK: Texture2D = preload(ROOT_V2 + "terrain/wall_brick_tile.webp")
+const TEX_WALL_MIXED: Texture2D = preload(ROOT + "terrain/survival_city_wall_mixed_masonry.webp")
+const TEX_WALL_SOIL: Texture2D = preload(ROOT + "terrain/survival_city_wall_soil_base.webp")
+const TEX_EDGE_CONC_BRICK: Texture2D = preload(ROOT + "terrain/survival_city_wall_transition_concrete_brick.webp")
+const TEX_EDGE_BRICK_SOIL: Texture2D = preload(ROOT + "terrain/survival_city_wall_transition_brick_soil.webp")
 
 # --- Wall Patches, Cracks & Shadows ---
 const TEX_BRICK_PATCHES: Array[Texture2D] = [
-	preload(ROOT + "terrain/survival_city_wall_brick_patch_01.png"),
-	preload(ROOT + "terrain/survival_city_wall_brick_patch_02.png"),
+	preload(ROOT + "terrain/survival_city_wall_brick_patch_01.webp"),
+	preload(ROOT + "terrain/survival_city_wall_brick_patch_02.webp"),
 ]
 const TEX_ROAD_CRACKS: Array[Texture2D] = [
 	preload(ROOT + "terrain/survival_city_road_crack_01.png"),
@@ -34,94 +34,94 @@ const TEX_ROAD_CRACKS: Array[Texture2D] = [
 	preload(ROOT + "terrain/survival_city_road_crack_03.png"),
 ]
 const TEX_WALL_CRACKS: Array[Texture2D] = [
-	preload(ROOT + "terrain/survival_city_wall_crack_01.png"),
-	preload(ROOT + "terrain/survival_city_wall_crack_02.png"),
-	preload(ROOT + "terrain/survival_city_wall_crack_03.png"),
+	preload(ROOT + "terrain/survival_city_wall_crack_01.webp"),
+	preload(ROOT + "terrain/survival_city_wall_crack_02.webp"),
+	preload(ROOT + "terrain/survival_city_wall_crack_03.webp"),
 ]
 const TEX_SHADOWS: Array[Texture2D] = [
 	preload(ROOT + "terrain/survival_city_contact_shadow_01.png"),
-	preload(ROOT + "terrain/survival_city_contact_shadow_02.png"),
+	preload(ROOT + "terrain/survival_city_contact_shadow_02.webp"),
 ]
 
 # --- Roadside Fences, Walls, Poles, Vegetation, Rubble & Debris (p.png & q.png, zero colliders) ---
 const TEX_FENCES: Array[Texture2D] = [
-	preload(ROOT_V2 + "fences/prop_07.png"),
-	preload(ROOT_V2 + "fences/prop_08.png"),
-	preload(ROOT_V2 + "fences/prop_09.png"),
-	preload(ROOT_V2 + "fences/prop_10.png"),
+	preload(ROOT_V2 + "fences/prop_07.webp"),
+	preload(ROOT_V2 + "fences/prop_08.webp"),
+	preload(ROOT_V2 + "fences/prop_09.webp"),
+	preload(ROOT_V2 + "fences/prop_10.webp"),
 ]
-const TEX_FENCE_POST: Texture2D = preload(ROOT_V2 + "fences/prop_11.png")
+const TEX_FENCE_POST: Texture2D = preload(ROOT_V2 + "fences/prop_11.webp")
 const TEX_WALLS: Array[Texture2D] = [
-	preload(ROOT_V2 + "walls/prop_02.png"),
-	preload(ROOT_V2 + "walls/prop_03.png"),
-	preload(ROOT_V2 + "walls/prop_04.png"),
-	preload(ROOT_V2 + "walls/prop_00.png"),
-	preload(ROOT_V2 + "walls/prop_01.png"),
+	preload(ROOT_V2 + "walls/prop_02.webp"),
+	preload(ROOT_V2 + "walls/prop_03.webp"),
+	preload(ROOT_V2 + "walls/prop_04.webp"),
+	preload(ROOT_V2 + "walls/prop_00.webp"),
+	preload(ROOT_V2 + "walls/prop_01.webp"),
 ]
 const TEX_POLES: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_14.png"),
-	preload(ROOT_V2 + "debris/prop_15.png"),
+	preload(ROOT_V2 + "debris/prop_14.webp"),
+	preload(ROOT_V2 + "debris/prop_15.webp"),
 ]
 const TEX_BARRIERS: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_12.png"),
-	preload(ROOT_V2 + "debris/prop_13.png"),
-	preload(ROOT_V2 + "debris/prop_16.png"),
-	preload(ROOT_V2 + "debris/prop_17.png"),
+	preload(ROOT_V2 + "debris/prop_12.webp"),
+	preload(ROOT_V2 + "debris/prop_13.webp"),
+	preload(ROOT_V2 + "debris/prop_16.webp"),
+	preload(ROOT_V2 + "debris/prop_17.webp"),
 ]
 const TEX_TREES: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_00.png"),
-	preload(ROOT_V2 + "vegetation/veg_01.png"),
-	preload(ROOT_V2 + "vegetation/veg_04.png"),
-	preload(ROOT_V2 + "vegetation/veg_10.png"),
-	preload(ROOT_V2 + "vegetation/veg_06.png"),
+	preload(ROOT_V2 + "vegetation/veg_00.webp"),
+	preload(ROOT_V2 + "vegetation/veg_01.webp"),
+	preload(ROOT_V2 + "vegetation/veg_04.webp"),
+	preload(ROOT_V2 + "vegetation/veg_10.webp"),
+	preload(ROOT_V2 + "vegetation/veg_06.webp"),
 ]
 const TEX_BUSHES: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_13.png"),
-	preload(ROOT_V2 + "vegetation/veg_14.png"),
-	preload(ROOT_V2 + "vegetation/veg_21.png"),
-	preload(ROOT_V2 + "vegetation/veg_22.png"),
+	preload(ROOT_V2 + "vegetation/veg_13.webp"),
+	preload(ROOT_V2 + "vegetation/veg_14.webp"),
+	preload(ROOT_V2 + "vegetation/veg_21.webp"),
+	preload(ROOT_V2 + "vegetation/veg_22.webp"),
 ]
 const TEX_GRASS: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_15.png"),
-	preload(ROOT_V2 + "vegetation/veg_26.png"),
-	preload(ROOT_V2 + "vegetation/veg_31.png"),
-	preload(ROOT_V2 + "vegetation/veg_33.png"),
+	preload(ROOT_V2 + "vegetation/veg_15.webp"),
+	preload(ROOT_V2 + "vegetation/veg_26.webp"),
+	preload(ROOT_V2 + "vegetation/veg_31.webp"),
+	preload(ROOT_V2 + "vegetation/veg_33.webp"),
 ]
 const TEX_WEEDS: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_16.png"),
-	preload(ROOT_V2 + "vegetation/veg_17.png"),
-	preload(ROOT_V2 + "vegetation/veg_24.png"),
-	preload(ROOT_V2 + "vegetation/veg_34.png"),
+	preload(ROOT_V2 + "vegetation/veg_16.webp"),
+	preload(ROOT_V2 + "vegetation/veg_17.webp"),
+	preload(ROOT_V2 + "vegetation/veg_24.webp"),
+	preload(ROOT_V2 + "vegetation/veg_34.webp"),
 ]
 const TEX_MOSS: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_27.png"),
-	preload(ROOT_V2 + "vegetation/veg_30.png"),
-	preload(ROOT_V2 + "vegetation/veg_32.png"),
+	preload(ROOT_V2 + "vegetation/veg_27.webp"),
+	preload(ROOT_V2 + "vegetation/veg_30.webp"),
+	preload(ROOT_V2 + "vegetation/veg_32.webp"),
 ]
 const TEX_WALL_IVY: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_05.png"),
-	preload(ROOT_V2 + "vegetation/veg_12.png"),
+	preload(ROOT_V2 + "vegetation/veg_05.webp"),
+	preload(ROOT_V2 + "vegetation/veg_12.webp"),
 ]
 const TEX_HANGING_IVY: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_02.png"),
-	preload(ROOT_V2 + "vegetation/veg_03.png"),
-	preload(ROOT_V2 + "vegetation/veg_05.png"),
+	preload(ROOT_V2 + "vegetation/veg_02.webp"),
+	preload(ROOT_V2 + "vegetation/veg_03.webp"),
+	preload(ROOT_V2 + "vegetation/veg_05.webp"),
 ]
 const TEX_SMALL_ROCKS: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_25.png"),
-	preload(ROOT_V2 + "debris/prop_26.png"),
-	preload(ROOT_V2 + "debris/prop_27.png"),
+	preload(ROOT_V2 + "debris/prop_25.webp"),
+	preload(ROOT_V2 + "debris/prop_26.webp"),
+	preload(ROOT_V2 + "debris/prop_27.webp"),
 ]
 const TEX_RUBBLE: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_18.png"),
-	preload(ROOT_V2 + "debris/prop_19.png"),
-	preload(ROOT_V2 + "debris/prop_20.png"),
-	preload(ROOT_V2 + "debris/prop_21.png"),
-	preload(ROOT_V2 + "debris/prop_22.png"),
-	preload(ROOT_V2 + "debris/prop_23.png"),
-	preload(ROOT_V2 + "debris/prop_28.png"),
+	preload(ROOT_V2 + "debris/prop_18.webp"),
+	preload(ROOT_V2 + "debris/prop_19.webp"),
+	preload(ROOT_V2 + "debris/prop_20.webp"),
+	preload(ROOT_V2 + "debris/prop_21.webp"),
+	preload(ROOT_V2 + "debris/prop_22.webp"),
+	preload(ROOT_V2 + "debris/prop_23.webp"),
+	preload(ROOT_V2 + "debris/prop_28.webp"),
 ]
-const TEX_BG_WRECK: Texture2D = preload(ROOT + "foreground/survival_city_car_wreck_bg.png")
+const TEX_BG_WRECK: Texture2D = preload(ROOT + "foreground/survival_city_car_wreck_bg.webp")
 
 # --- Palette (sunny weathered concrete, exposed brick, moss & dark outlines) ---
 const OUTLINE_COLOR := Color(0.15, 0.11, 0.10, 1.0)

@@ -8,10 +8,10 @@ extends Area2D
 
 signal collected(gem: SurvivalGem)
 
-const GEM_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_crystal.png")
-const GLOW_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_glow.png")
+const GEM_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_crystal.webp")
+const GLOW_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_glow.webp")
 const SPARKLE_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
-const BURST_SHEET: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_burst.png")
+const BURST_SHEET: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_burst.webp")
 const SHARD_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_shard.png")
 const PICKUP_SOUND: AudioStream = preload("res://assets/audio/survival/sfx/gem/gem_pickup.wav")
 const SPARKLE_SOUND: AudioStream = preload("res://assets/audio/survival/sfx/gem/gem_sparkle.ogg")

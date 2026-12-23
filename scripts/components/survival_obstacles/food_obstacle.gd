@@ -24,7 +24,7 @@ const LandingDustEffectScene: PackedScene = preload("res://scenes/components/eff
 const LandingDustEffectClass = preload("res://scripts/components/effects/landing_dust_effect.gd")
 const TEX_IMPACT_BURST: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/ground_contact_impact_burst.png")
 const TEX_DUST_PARTICLE: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/small_dust_impact_particles.png")
-const TEX_VEHICLE_IMPACT: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/generic_collision_impact_effect.png")
+const TEX_VEHICLE_IMPACT: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/generic_collision_impact_effect.webp")
 
 @export var obstacle_id: String = "idli"
 @export var movement_type: MovementType = MovementType.STRAIGHT

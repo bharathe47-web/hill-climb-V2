@@ -13,13 +13,13 @@ enum HUDMode {
 }
 
 ## Hearts are only shown in Survival, so they use the wooden Survival HUD heart art.
-const HEART_FULL_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_full.png")
-const HEART_EMPTY_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_empty.png")
+const HEART_FULL_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_full.webp")
+const HEART_EMPTY_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_empty.webp")
 
 # --- Survival gem / shield HUD (Survival only) ---
-const GEM_COUNTER_BG_TEX: Texture2D = preload("res://assets/ui/survival/gem_counter_panel_blank.png")
+const GEM_COUNTER_BG_TEX: Texture2D = preload("res://assets/ui/survival/gem_counter_panel_blank.webp")
 const GEM_SPARKLE_TEX: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
-const SHIELD_BADGE_TEX: Texture2D = preload("res://assets/ui/survival/shield_ready_badge_751_no_nails.png")
+const SHIELD_BADGE_TEX: Texture2D = preload("res://assets/ui/survival/shield_ready_badge_751_no_nails.webp")
 const GEM_COUNT_COLOR := Color("#22E0F0")
 const GEM_COUNT_OUTLINE := Color("#1A0E08")
 const ShieldTimerRingClass = preload("res://scripts/ui/survival/ShieldTimerRing.gd")
@@ -383,6 +383,9 @@ func _apply_mode_layout() -> void:
 # =========================================================================
 
 func _skin_tex(file_name: String) -> Texture2D:
+	var webp_path := SKIN_DIR + file_name + ".webp"
+	if ResourceLoader.exists(webp_path):
+		return load(webp_path) as Texture2D
 	return load(SKIN_DIR + file_name + ".png") as Texture2D
 
 ## Anchors a control to (ax, ay) of the HUD and sets its rect relative to that anchor.

@@ -8,7 +8,7 @@ extends Node2D
 ## Stage 3 (Immediate Impact): Dangerous landing zone, maximum opacity and sharpness.
 ## Uncoupled from obstacle rotation, tumbling, and spinning. Safely fades on impact.
 
-const SHADOW_TEXTURE: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/obstacle_shadow.png")
+const SHADOW_TEXTURE: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/obstacle_shadow.webp")
 
 @export var base_scale: Vector2 = Vector2(0.45, 0.45)
 @export var min_alpha: float = 0.2
