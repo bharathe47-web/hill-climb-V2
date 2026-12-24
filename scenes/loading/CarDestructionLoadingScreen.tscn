@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/loading/CarDestructionLoadingScreen.gd" id="1_ctrl"]
 [ext_resource type="Texture2D" path="res://assets/ui/loading/car_destruction_atlas_0.png" id="a0"]
@@ -9,12 +9,14 @@
 [ext_resource type="Texture2D" path="res://assets/ui/loading/car_destruction_atlas_5.png" id="a5"]
 [ext_resource type="Texture2D" path="res://assets/ui/loading/wooden_bar.png" id="bar"]
 [ext_resource type="Texture2D" path="res://assets/ui/loading/percent_numbers.png" id="num"]
+[ext_resource type="Texture2D" path="res://assets/ui/loading/wildroute_banner.png" id="banner"]
 
 [node name="CarDestructionLoadingScreen" type="CanvasLayer"]
 process_mode = 3
 layer = 120
 script = ExtResource("1_ctrl")
 atlases = Array[Texture2D]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5")])
+banner_texture = ExtResource("banner")
 bar_texture = ExtResource("bar")
 number_texture = ExtResource("num")
 

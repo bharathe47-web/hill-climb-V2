@@ -26,6 +26,7 @@ func _run() -> void:
 	_check(not ResourceLoader.exists("res://scenes/loading/CarLoadingScreen.tscn"), "Old loading scene is gone")
 
 	_check(not ResourceLoader.has_cached("res://assets/ui/loading/car_destruction_atlas_0.png"), "Loading textures are released")
+	_check(not ResourceLoader.has_cached("res://assets/ui/loading/wildroute_banner.png"), "WildRoute banner texture is released")
 
 	# Only startup shows the loading screen: every menu button opens its scene at once.
 	main.current_scene_node.start_game_requested.emit()
@@ -57,6 +58,7 @@ func _follow(label: String, sweep: float, arrived: Callable) -> void:
 	_check(_is_screen(screen), "%s: loading screen shown at once" % label)
 	if not _is_screen(screen):
 		return
+	_check(screen.banner_texture != null, "%s: WildRoute banner texture assigned" % label)
 	screen.min_sweep_sec = sweep
 	var seen: Array[int] = [screen.displayed_percent()]
 	var state := {"early_100": false, "ahead": false}
