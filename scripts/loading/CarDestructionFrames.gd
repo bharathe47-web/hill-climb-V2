@@ -1,6 +1,6 @@
 extends RefCounted
 
-## GENERATED from animation/car_destruction_loading_wooden_bar.mp4 (every 2nd frame of 0-500).
+## GENERATED from car_destruction_loading_wildroute.mp4 (every 2nd frame of 0-500).
 ## PIECES: 7 ints per piece: atlas page, atlas x, atlas y, width, height, stage x, stage y.
 ## FIRST_PIECE[i]..FIRST_PIECE[i + 1] are the pieces of stored frame i. CAR_X is the car position.
 

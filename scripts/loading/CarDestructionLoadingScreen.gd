@@ -1,7 +1,7 @@
 class_name CarDestructionLoadingScreen
 extends CanvasLayer
 
-## Loading screen built from animation/car_destruction_loading_wooden_bar.mp4.
+## Loading screen built from car_destruction_loading_wildroute.mp4.
 ##
 ## In the video 0-8 s is exactly 0-100 %, so the timeline is driven by real threaded loading
 ## progress instead of a clock: car position, impacts, damage, bar fill and percentage all follow it.
@@ -35,8 +35,12 @@ const FILL_EDGE_SLANT := -0.225
 const NUMBER_POS := Vector2(850.0, 596.0)
 const NUMBER_SIZE := Vector2(124.0, 60.0)
 const NUMBER_COLUMNS := 8
+const BANNER_POS := Vector2(299.0, 16.0)
+const BANNER_SIZE := Vector2(682.0, 325.0)
+const BANNER_ENTRANCE_SEC := 0.45
 
 @export var atlases: Array[Texture2D] = []
+@export var banner_texture: Texture2D
 @export var bar_texture: Texture2D
 @export var number_texture: Texture2D
 ## Fastest the bar may run from 0 to 100 %, so the three impacts stay readable on fast devices.
@@ -57,6 +61,7 @@ var _completed := false
 var _hold := 0.0
 var _timeline := 0.0 ## Position in video frames.
 var _drive_clock := 0.0 ## Keeps wheels turning in video frames, even while _timeline waits.
+var _banner_time := 0.0
 var _last_percent := -1
 
 func _ready() -> void:
@@ -78,6 +83,7 @@ func complete() -> void:
 	_completed = true
 	progress = 1.0
 	_timeline = FULL_FRAME
+	_banner_time = BANNER_ENTRANCE_SEC
 	_emit_percent()
 	canvas.queue_redraw()
 
@@ -89,6 +95,7 @@ func _process(delta: float) -> void:
 		return
 	# A long frame (scene being built) must not make the animation jump.
 	var dt := minf(delta, 0.05)
+	_banner_time = minf(_banner_time + dt, BANNER_ENTRANCE_SEC)
 	if _completed:
 		_hold += dt
 		_timeline = minf(FULL_FRAME + _hold * VIDEO_FPS, float((Frames.CAR_X.size() - 1) * Frames.FRAME_STEP))
@@ -187,7 +194,19 @@ func _draw_stage() -> void:
 			Rect2(Vector2(Frames.PIECES[p + 5] + shift, Frames.PIECES[p + 6]), size),
 			Rect2(Vector2(Frames.PIECES[p + 1], Frames.PIECES[p + 2]), size))
 
+	_draw_banner()
 	_draw_bar()
+
+func _draw_banner() -> void:
+	if banner_texture == null:
+		return
+	var t := clampf(_banner_time / BANNER_ENTRANCE_SEC, 0.0, 1.0)
+	var ease := 1.0 - pow(1.0 - t, 3.0)
+	if ease <= 0.0:
+		return
+	var size := BANNER_SIZE * lerpf(0.94, 1.0, ease)
+	var pos := BANNER_POS + (BANNER_SIZE - size) * 0.5
+	canvas.draw_texture_rect(banner_texture, Rect2(pos, size), false, Color(1.0, 1.0, 1.0, ease))
 
 func _draw_bar() -> void:
 	canvas.draw_texture_rect_region(bar_texture, Rect2(BAR_POS, BAR_SIZE), Rect2(Vector2.ZERO, BAR_SIZE))
