@@ -18,6 +18,15 @@ const AUTO_LOW_RAM_BYTES := 4_300_000_000
 const AUTO_DROP_AVG_MS := 20.0
 const AUTO_DROP_DURATION_SEC := 10.0
 
+const LOW_HIDDEN_PARALLAX := {
+	"ParallaxEnvironment": ["DistantCloudsLayer", "DistantForestLayer"],
+	"HeavenEnvironment": ["DistantCloudsLayer", "DoveFlockLayer", "NearFloraLayer"],
+	"HellEnvironment": ["LavaThermalLayer"],
+	"DestroyedCityEnvironment": ["ForegroundPropsLayer"],
+}
+const GROUP_SCALED_PARTICLES := &"qm_scaled_particles"
+const GROUP_LOW_HIDDEN_PARALLAX := &"qm_low_hidden_parallax"
+
 var mode: int = QualityMode.AUTO
 var _effective_low: bool = false
 var _auto_locked_low: bool = false
@@ -31,7 +40,36 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mode = SaveManager.get_quality_mode()
 	_recompute_tier(true)
+	get_tree().node_added.connect(_on_node_added)
+	_sweep_tree(get_tree().root)
 	_last_tick_us = Time.get_ticks_usec()
+
+func _sweep_tree(node: Node) -> void:
+	_on_node_added(node)
+	for child in node.get_children():
+		_sweep_tree(child)
+
+func _on_node_added(node: Node) -> void:
+	if node is CPUParticles2D or node is GPUParticles2D:
+		if not node.is_in_group(GROUP_SCALED_PARTICLES):
+			node.add_to_group(GROUP_SCALED_PARTICLES)
+		apply_to_particles(node)
+	elif node is ParallaxLayer:
+		var p := node.get_parent()
+		if p != null and LOW_HIDDEN_PARALLAX.has(p.name) and node.name in LOW_HIDDEN_PARALLAX[p.name]:
+			if not node.is_in_group(GROUP_LOW_HIDDEN_PARALLAX):
+				node.add_to_group(GROUP_LOW_HIDDEN_PARALLAX)
+			node.visible = not _effective_low
+
+func _apply_tier_to_tree() -> void:
+	if not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group(GROUP_SCALED_PARTICLES):
+		if is_instance_valid(n):
+			apply_to_particles(n)
+	for l in get_tree().get_nodes_in_group(GROUP_LOW_HIDDEN_PARALLAX):
+		if is_instance_valid(l) and l is CanvasItem:
+			l.visible = not _effective_low
 
 func is_low() -> bool:
 	return _effective_low
@@ -64,7 +102,9 @@ func apply_to_particles(node: Node) -> void:
 		if not node.has_meta(&"qm_base_amount"):
 			node.set_meta(&"qm_base_amount", int(node.get("amount")))
 		var base_amt := int(node.get_meta(&"qm_base_amount"))
-		node.set("amount", scale_particle_amount(base_amt))
+		var want_amt := scale_particle_amount(base_amt)
+		if int(node.get("amount")) != want_amt:
+			node.set("amount", want_amt)
 
 func _reset_auto_window() -> void:
 	_slow_accum_sec = 0.0
@@ -86,6 +126,7 @@ func _recompute_tier(force_apply: bool = false) -> void:
 		if DisplayServer.get_name() != "headless":
 			Engine.max_fps = LOW_MAX_FPS if _effective_low else HIGH_MAX_FPS
 		# shortcut: content_scale_mode=VIEWPORT not flipped automatically until HUD sharpness is verified on a real phone.
+		_apply_tier_to_tree()
 		if changed:
 			tier_changed.emit(_effective_low)
 

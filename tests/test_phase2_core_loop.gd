@@ -18,6 +18,8 @@ func _init() -> void:
 	# Transition into Game scene if starting in menu
 	if main_scene.has_method("load_game") and not main_scene.get_node_or_null("SceneContainer/Game"):
 		main_scene.load_game()
+		while is_instance_valid(main_scene) and not main_scene._pending_load_path.is_empty():
+			await process_frame
 		for i in range(5):
 			await process_frame
 			await physics_frame

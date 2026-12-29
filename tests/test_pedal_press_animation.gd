@@ -103,12 +103,16 @@ func _run() -> void:
 
 	print("\n== Endless (HUD.tscn + HUDController, wooden skin) ==")
 	main.load_game()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _frames(20)
 	var game = main.current_scene_node
 	await _test_hud("endless", game.hud.get_node("%GasPedal"), game.hud.get_node("%BrakePedal"), game.get("vehicle"))
 
 	print("\n== Survival (game_hud.tscn + game_hud.gd, wooden skin) ==")
 	main.load_survival(0)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _frames(20)
 	var surv = main.current_scene_node
 	await _test_hud("survival", surv.hud.get_node("%GasPedal"), surv.hud.get_node("%BrakePedal"), surv.vehicle)

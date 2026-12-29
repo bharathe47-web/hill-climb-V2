@@ -591,9 +591,11 @@ func _set_hierarchy_active(root_node: Node, active: bool) -> void:
 	_recursive_walk_active(root_node, active)
 
 func _recursive_walk_active(node: Node, active: bool) -> void:
+	var qm := get_node_or_null("/root/QualityManager")
+	var is_low_tier: bool = qm != null and qm.has_method("is_low") and qm.is_low()
 	for child in node.get_children():
 		if child is CanvasItem:
-			child.visible = active
+			child.visible = active and not (is_low_tier and child.is_in_group(&"qm_low_hidden_parallax"))
 			child.modulate.a = 1.0 if active else 0.0
 		elif child is CanvasLayer:
 			child.visible = active
