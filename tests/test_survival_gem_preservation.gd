@@ -46,6 +46,8 @@ func _deal_obstacle_hit(surv: Node, obs_id: String = "test_obs") -> bool:
 func _verify_difficulty(main: Node, diff: int, label: String) -> void:
 	print("\n=== Difficulty: %s ===" % label)
 	main.load_survival(diff)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 
 	var surv = main.current_scene_node

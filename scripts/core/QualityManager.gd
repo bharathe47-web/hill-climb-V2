@@ -83,7 +83,8 @@ func _recompute_tier(force_apply: bool = false) -> void:
 	var changed := (want_low != _effective_low)
 	_effective_low = want_low
 	if changed or force_apply:
-		Engine.max_fps = LOW_MAX_FPS if _effective_low else HIGH_MAX_FPS
+		if DisplayServer.get_name() != "headless":
+			Engine.max_fps = LOW_MAX_FPS if _effective_low else HIGH_MAX_FPS
 		# shortcut: content_scale_mode=VIEWPORT not flipped automatically until HUD sharpness is verified on a real phone.
 		if changed:
 			tier_changed.emit(_effective_low)
