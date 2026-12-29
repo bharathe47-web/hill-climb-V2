@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfqryqpcyqgw5"
-path="res://.godot/imported/dist_ahmedabad.png-e23b0d6493ba4da20003c9a489db5a38.ctex"
+path.s3tc="res://.godot/imported/dist_ahmedabad.png-e23b0d6493ba4da20003c9a489db5a38.s3tc.ctex"
+path.etc2="res://.godot/imported/dist_ahmedabad.png-e23b0d6493ba4da20003c9a489db5a38.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/ahmedabad/dist_ahmedabad.png"
-dest_files=["res://.godot/imported/dist_ahmedabad.png-e23b0d6493ba4da20003c9a489db5a38.ctex"]
+dest_files=["res://.godot/imported/dist_ahmedabad.png-e23b0d6493ba4da20003c9a489db5a38.s3tc.ctex", "res://.godot/imported/dist_ahmedabad.png-e23b0d6493ba4da20003c9a489db5a38.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

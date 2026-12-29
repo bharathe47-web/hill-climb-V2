@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du81bv8uj3msp"
-path="res://.godot/imported/spark_diamond_glow.webp-9bfbe7085a3379eecebc377ec443d44b.ctex"
+path.s3tc="res://.godot/imported/spark_diamond_glow.webp-9bfbe7085a3379eecebc377ec443d44b.s3tc.ctex"
+path.etc2="res://.godot/imported/spark_diamond_glow.webp-9bfbe7085a3379eecebc377ec443d44b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/burning_asteroid/02_fire_sparks_particles/spark_diamond_glow.webp"
-dest_files=["res://.godot/imported/spark_diamond_glow.webp-9bfbe7085a3379eecebc377ec443d44b.ctex"]
+dest_files=["res://.godot/imported/spark_diamond_glow.webp-9bfbe7085a3379eecebc377ec443d44b.s3tc.ctex", "res://.godot/imported/spark_diamond_glow.webp-9bfbe7085a3379eecebc377ec443d44b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

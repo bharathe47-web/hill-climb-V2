@@ -1837,6 +1837,11 @@ func reset_vehicle(at_position: Vector2) -> void:
 		PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, front_transform)
 		PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 		PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	reset_physics_interpolation()
+	if is_instance_valid(rear_wheel):
+		rear_wheel.reset_physics_interpolation()
+	if is_instance_valid(front_wheel):
+		front_wheel.reset_physics_interpolation()
 	
 	_update_wheel_visuals()
 	_update_struts()

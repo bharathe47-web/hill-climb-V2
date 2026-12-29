@@ -240,6 +240,8 @@ static func _get_bottom_alpha_pad(path: String, tex: Texture2D, alpha_thresh: fl
 	if img == null or img.is_empty():
 		_bottom_alpha_cache[cache_key] = 0.0
 		return 0.0
+	if img.is_compressed():
+		img.decompress()
 	var w := img.get_width()
 	var h := img.get_height()
 	var pad := 0

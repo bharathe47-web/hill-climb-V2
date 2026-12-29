@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt1obvfhn4rh2"
-path="res://.godot/imported/pothole_crater_road_decal.png-113e1308223d833839121e9211c5abec.ctex"
+path.s3tc="res://.godot/imported/pothole_crater_road_decal.png-113e1308223d833839121e9211c5abec.s3tc.ctex"
+path.etc2="res://.godot/imported/pothole_crater_road_decal.png-113e1308223d833839121e9211c5abec.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/pothole/pothole_crater_road_decal.png"
-dest_files=["res://.godot/imported/pothole_crater_road_decal.png-113e1308223d833839121e9211c5abec.ctex"]
+dest_files=["res://.godot/imported/pothole_crater_road_decal.png-113e1308223d833839121e9211c5abec.s3tc.ctex", "res://.godot/imported/pothole_crater_road_decal.png-113e1308223d833839121e9211c5abec.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

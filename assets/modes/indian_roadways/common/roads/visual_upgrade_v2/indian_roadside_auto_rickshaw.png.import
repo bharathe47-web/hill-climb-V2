@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1k0bsyn4mye1"
-path="res://.godot/imported/indian_roadside_auto_rickshaw.png-d47e7a73098f0cd48d295bca9f2bf02d.ctex"
+path.s3tc="res://.godot/imported/indian_roadside_auto_rickshaw.png-d47e7a73098f0cd48d295bca9f2bf02d.s3tc.ctex"
+path.etc2="res://.godot/imported/indian_roadside_auto_rickshaw.png-d47e7a73098f0cd48d295bca9f2bf02d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_auto_rickshaw.png"
-dest_files=["res://.godot/imported/indian_roadside_auto_rickshaw.png-d47e7a73098f0cd48d295bca9f2bf02d.ctex"]
+dest_files=["res://.godot/imported/indian_roadside_auto_rickshaw.png-d47e7a73098f0cd48d295bca9f2bf02d.s3tc.ctex", "res://.godot/imported/indian_roadside_auto_rickshaw.png-d47e7a73098f0cd48d295bca9f2bf02d.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

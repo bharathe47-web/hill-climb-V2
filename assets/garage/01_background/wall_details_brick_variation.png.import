@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch84waxrkfpt6"
-path="res://.godot/imported/wall_details_brick_variation.png-efca9e06a1d6fa0315274d7ec142c34a.ctex"
+path.s3tc="res://.godot/imported/wall_details_brick_variation.png-efca9e06a1d6fa0315274d7ec142c34a.s3tc.ctex"
+path.etc2="res://.godot/imported/wall_details_brick_variation.png-efca9e06a1d6fa0315274d7ec142c34a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/garage/01_background/wall_details_brick_variation.png"
-dest_files=["res://.godot/imported/wall_details_brick_variation.png-efca9e06a1d6fa0315274d7ec142c34a.ctex"]
+dest_files=["res://.godot/imported/wall_details_brick_variation.png-efca9e06a1d6fa0315274d7ec142c34a.s3tc.ctex", "res://.godot/imported/wall_details_brick_variation.png-efca9e06a1d6fa0315274d7ec142c34a.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.85

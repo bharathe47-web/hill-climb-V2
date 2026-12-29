@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmv3hh8v076cl"
-path="res://.godot/imported/house_hyd_oldcity_haveli.png-d3a71618f306644cd2cfb6e664a3006c.ctex"
+path.s3tc="res://.godot/imported/house_hyd_oldcity_haveli.png-d3a71618f306644cd2cfb6e664a3006c.s3tc.ctex"
+path.etc2="res://.godot/imported/house_hyd_oldcity_haveli.png-d3a71618f306644cd2cfb6e664a3006c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/house_hyd_oldcity_haveli.png"
-dest_files=["res://.godot/imported/house_hyd_oldcity_haveli.png-d3a71618f306644cd2cfb6e664a3006c.ctex"]
+dest_files=["res://.godot/imported/house_hyd_oldcity_haveli.png-d3a71618f306644cd2cfb6e664a3006c.s3tc.ctex", "res://.godot/imported/house_hyd_oldcity_haveli.png-d3a71618f306644cd2cfb6e664a3006c.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cyd01pvx7rpcd"
-path="res://.godot/imported/mid_06_chennai.png-612d2e7f4287097c403cad404058a2eb.ctex"
+path.s3tc="res://.godot/imported/mid_06_chennai.png-612d2e7f4287097c403cad404058a2eb.s3tc.ctex"
+path.etc2="res://.godot/imported/mid_06_chennai.png-612d2e7f4287097c403cad404058a2eb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/parallax/mid_06_chennai.png"
-dest_files=["res://.godot/imported/mid_06_chennai.png-612d2e7f4287097c403cad404058a2eb.ctex"]
+dest_files=["res://.godot/imported/mid_06_chennai.png-612d2e7f4287097c403cad404058a2eb.s3tc.ctex", "res://.godot/imported/mid_06_chennai.png-612d2e7f4287097c403cad404058a2eb.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

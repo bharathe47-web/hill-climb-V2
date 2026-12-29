@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxeclef7i4pk8"
-path="res://.godot/imported/heaven_ramp_deck.png-72f2460d21f6c99791c4c6e12555ba67.ctex"
+path.s3tc="res://.godot/imported/heaven_ramp_deck.png-72f2460d21f6c99791c4c6e12555ba67.s3tc.ctex"
+path.etc2="res://.godot/imported/heaven_ramp_deck.png-72f2460d21f6c99791c4c6e12555ba67.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/ramps/heaven_ramp_deck.png"
-dest_files=["res://.godot/imported/heaven_ramp_deck.png-72f2460d21f6c99791c4c6e12555ba67.ctex"]
+dest_files=["res://.godot/imported/heaven_ramp_deck.png-72f2460d21f6c99791c4c6e12555ba67.s3tc.ctex", "res://.godot/imported/heaven_ramp_deck.png-72f2460d21f6c99791c4c6e12555ba67.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

@@ -33,6 +33,7 @@ void fragment() {
 
 var env_kind: EnvKind = EnvKind.PALOLEM_BEACH
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _water_node: Node2D = null
 var _mist_particles: CPUParticles2D = null
 var _cliff_sprite: Sprite2D = null
@@ -47,9 +48,16 @@ func _ready() -> void:
 		_rebuild()
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	_time += delta
-	if is_instance_valid(_water_node):
-		_water_node.queue_redraw()
+	_redraw_accum += delta
+	var qm := get_node_or_null("/root/QualityManager")
+	var interval := 0.1 if (qm != null and qm.has_method("is_low") and qm.is_low()) else 0.066
+	if _redraw_accum >= interval:
+		_redraw_accum = 0.0
+		if is_instance_valid(_water_node):
+			_water_node.queue_redraw()
 
 func _rebuild() -> void:
 	for ch in get_children():

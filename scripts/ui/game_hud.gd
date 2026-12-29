@@ -131,6 +131,8 @@ var _survival_shield_ready_pop: float = 0.0
 # --- Bindings & Internal State ---
 var game_manager_ref: Node = null
 var _vehicle_ref: Node = null
+var _rear_wheel_owner: Node = null
+var _rear_wheel_ref: Node = null
 var _survival_controller_ref: Node = null
 var _route_controller_ref: Node = null
 
@@ -254,9 +256,11 @@ func _process(delta: float) -> void:
 	# Animate RPM needle based on vehicle wheel angular velocity
 	if is_instance_valid(_rpm_needle) and is_instance_valid(_vehicle_ref):
 		var ang_vel: float = 0.0
-		var rw = _vehicle_ref.get_node_or_null("RearWheel")
-		if is_instance_valid(rw) and "angular_velocity" in rw:
-			ang_vel = absf(rw.angular_velocity)
+		if _rear_wheel_owner != _vehicle_ref or not is_instance_valid(_rear_wheel_ref):
+			_rear_wheel_owner = _vehicle_ref
+			_rear_wheel_ref = _vehicle_ref.get_node_or_null("RearWheel")
+		if is_instance_valid(_rear_wheel_ref) and "angular_velocity" in _rear_wheel_ref:
+			ang_vel = absf(_rear_wheel_ref.angular_velocity)
 		var rpm_ratio: float = clampf(ang_vel / 80.0, 0.0, 1.0)
 		var target_rot: float = deg_to_rad(lerpf(-120.0, 120.0, rpm_ratio))
 		_rpm_needle.rotation = lerp_angle(_rpm_needle.rotation, target_rot, delta * 12.0)

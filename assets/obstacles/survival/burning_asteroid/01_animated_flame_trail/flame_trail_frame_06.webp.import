@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccxlhuxiqrxmp"
-path="res://.godot/imported/flame_trail_frame_06.webp-f56d8900f068a543b50ac083529d7121.ctex"
+path.s3tc="res://.godot/imported/flame_trail_frame_06.webp-f56d8900f068a543b50ac083529d7121.s3tc.ctex"
+path.etc2="res://.godot/imported/flame_trail_frame_06.webp-f56d8900f068a543b50ac083529d7121.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/burning_asteroid/01_animated_flame_trail/flame_trail_frame_06.webp"
-dest_files=["res://.godot/imported/flame_trail_frame_06.webp-f56d8900f068a543b50ac083529d7121.ctex"]
+dest_files=["res://.godot/imported/flame_trail_frame_06.webp-f56d8900f068a543b50ac083529d7121.s3tc.ctex", "res://.godot/imported/flame_trail_frame_06.webp-f56d8900f068a543b50ac083529d7121.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

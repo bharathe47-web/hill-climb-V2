@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cyy7en6rkamat"
-path="res://.godot/imported/rib_bone_arch_01.png-2a0c1e90c4d55d602215d0accf682fa6.ctex"
+path.s3tc="res://.godot/imported/rib_bone_arch_01.png-2a0c1e90c4d55d602215d0accf682fa6.s3tc.ctex"
+path.etc2="res://.godot/imported/rib_bone_arch_01.png-2a0c1e90c4d55d602215d0accf682fa6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environment/survival/wasteland/terrain/slabs/rib_bone_arch_01.png"
-dest_files=["res://.godot/imported/rib_bone_arch_01.png-2a0c1e90c4d55d602215d0accf682fa6.ctex"]
+dest_files=["res://.godot/imported/rib_bone_arch_01.png-2a0c1e90c4d55d602215d0accf682fa6.s3tc.ctex", "res://.godot/imported/rib_bone_arch_01.png-2a0c1e90c4d55d602215d0accf682fa6.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

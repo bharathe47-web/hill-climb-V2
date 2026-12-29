@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bny5gi8jypkyh"
-path="res://.godot/imported/floor_glow_yellow_soft.png-576a272bfe29c4ae79d7a2dc8ce8c0c9.ctex"
+path.s3tc="res://.godot/imported/floor_glow_yellow_soft.png-576a272bfe29c4ae79d7a2dc8ce8c0c9.s3tc.ctex"
+path.etc2="res://.godot/imported/floor_glow_yellow_soft.png-576a272bfe29c4ae79d7a2dc8ce8c0c9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/garage/04_lighting_and_vfx/floor_glow_yellow_soft.png"
-dest_files=["res://.godot/imported/floor_glow_yellow_soft.png-576a272bfe29c4ae79d7a2dc8ce8c0c9.ctex"]
+dest_files=["res://.godot/imported/floor_glow_yellow_soft.png-576a272bfe29c4ae79d7a2dc8ce8c0c9.s3tc.ctex", "res://.godot/imported/floor_glow_yellow_soft.png-576a272bfe29c4ae79d7a2dc8ce8c0c9.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.85

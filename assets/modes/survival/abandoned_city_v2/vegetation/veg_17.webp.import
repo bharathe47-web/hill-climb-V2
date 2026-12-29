@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2g2eebvvqvm5"
-path="res://.godot/imported/veg_17.webp-10d00d98cb490e07b25623b0ce56081f.ctex"
+path.s3tc="res://.godot/imported/veg_17.webp-10d00d98cb490e07b25623b0ce56081f.s3tc.ctex"
+path.etc2="res://.godot/imported/veg_17.webp-10d00d98cb490e07b25623b0ce56081f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/survival/abandoned_city_v2/vegetation/veg_17.webp"
-dest_files=["res://.godot/imported/veg_17.webp-10d00d98cb490e07b25623b0ce56081f.ctex"]
+dest_files=["res://.godot/imported/veg_17.webp-10d00d98cb490e07b25623b0ce56081f.s3tc.ctex", "res://.godot/imported/veg_17.webp-10d00d98cb490e07b25623b0ce56081f.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

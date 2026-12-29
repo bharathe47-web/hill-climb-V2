@@ -51,6 +51,8 @@ func _run() -> void:
 	# =========================================================================
 	print("-> [1] Survival Easy: PC 'S' key Shield flow")
 	main.load_survival(0)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 
 	var surv = main.current_scene_node
@@ -148,6 +150,8 @@ func _run() -> void:
 	# =========================================================================
 	print("-> [2] Survival Medium: PC 'S' key Shield + 'N' Nitro independence")
 	main.load_survival(1)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 	surv = main.current_scene_node
 	surv.enable_obstacle_spawning = false
@@ -178,6 +182,8 @@ func _run() -> void:
 	# =========================================================================
 	print("-> [3] Survival Hard: PC 'S' key Shield")
 	main.load_survival(2)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 	surv = main.current_scene_node
 	surv.enable_obstacle_spawning = false
@@ -197,6 +203,8 @@ func _run() -> void:
 	print("-> [4] Non-Survival modes ignore S key")
 
 	main.load_game()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(8)
 	_send_key(KEY_S, true)
 	await _step_frames(2)
@@ -204,6 +212,8 @@ func _run() -> void:
 	check(main.current_scene_node.get("shield") == null, "Endless Mode: pressing S triggers no Survival Shield")
 
 	main.load_indian_roads()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(8)
 	_send_key(KEY_S, true)
 	await _step_frames(2)
@@ -213,6 +223,8 @@ func _run() -> void:
 		"Reach Your Destiny: pressing S stays isolated from Survival Shield")
 
 	main.load_garage()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(5)
 	_send_key(KEY_S, true)
 	await _step_frames(2)
@@ -227,6 +239,8 @@ func _run() -> void:
 	check(true, "Main Menu: pressing S causes no error or Shield side effect")
 
 	main.load_survival(0)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(8)
 	surv = main.current_scene_node
 	hud = surv.hud

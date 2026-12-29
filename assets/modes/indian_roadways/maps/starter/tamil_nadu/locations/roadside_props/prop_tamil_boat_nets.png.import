@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bo0wergpv2gxb"
-path="res://.godot/imported/prop_tamil_boat_nets.png-943c529a385e53ff050a69df79326668.ctex"
+path.s3tc="res://.godot/imported/prop_tamil_boat_nets.png-943c529a385e53ff050a69df79326668.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_tamil_boat_nets.png-943c529a385e53ff050a69df79326668.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/roadside_props/prop_tamil_boat_nets.png"
-dest_files=["res://.godot/imported/prop_tamil_boat_nets.png-943c529a385e53ff050a69df79326668.ctex"]
+dest_files=["res://.godot/imported/prop_tamil_boat_nets.png-943c529a385e53ff050a69df79326668.s3tc.ctex", "res://.godot/imported/prop_tamil_boat_nets.png-943c529a385e53ff050a69df79326668.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

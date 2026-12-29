@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqjc6p1id20rs"
-path="res://.godot/imported/slab_ledge_23.webp-d9f741f8f0533583d1c32158cbf2d5d1.ctex"
+path.s3tc="res://.godot/imported/slab_ledge_23.webp-d9f741f8f0533583d1c32158cbf2d5d1.s3tc.ctex"
+path.etc2="res://.godot/imported/slab_ledge_23.webp-d9f741f8f0533583d1c32158cbf2d5d1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environment/survival/wasteland/terrain/rocks/slab_ledge_23.webp"
-dest_files=["res://.godot/imported/slab_ledge_23.webp-d9f741f8f0533583d1c32158cbf2d5d1.ctex"]
+dest_files=["res://.godot/imported/slab_ledge_23.webp-d9f741f8f0533583d1c32158cbf2d5d1.s3tc.ctex", "res://.godot/imported/slab_ledge_23.webp-d9f741f8f0533583d1c32158cbf2d5d1.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

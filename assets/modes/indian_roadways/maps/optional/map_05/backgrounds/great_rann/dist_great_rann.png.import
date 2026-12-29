@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brqi64rv4owit"
-path="res://.godot/imported/dist_great_rann.png-5133810e0d518c93a8cf72de0c4b0109.ctex"
+path.s3tc="res://.godot/imported/dist_great_rann.png-5133810e0d518c93a8cf72de0c4b0109.s3tc.ctex"
+path.etc2="res://.godot/imported/dist_great_rann.png-5133810e0d518c93a8cf72de0c4b0109.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/dist_great_rann.png"
-dest_files=["res://.godot/imported/dist_great_rann.png-5133810e0d518c93a8cf72de0c4b0109.ctex"]
+dest_files=["res://.godot/imported/dist_great_rann.png-5133810e0d518c93a8cf72de0c4b0109.s3tc.ctex", "res://.godot/imported/dist_great_rann.png-5133810e0d518c93a8cf72de0c4b0109.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

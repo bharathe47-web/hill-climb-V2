@@ -24,6 +24,12 @@ func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
 
+func _wait_mode_loaded(extra_frames: int = 5) -> void:
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(_main) and not _main._pending_load_path.is_empty() and Time.get_ticks_msec() - t0 < 20000:
+		await process_frame
+	await _frames(extra_frames)
+
 func _scene() -> Node: return _main.current_scene_node
 func _n(node_name: String) -> Node: return root.find_child(node_name, true, false)
 
@@ -79,18 +85,18 @@ func _run() -> void:
 
 func _test_pc() -> void:
 	_main.load_garage()
-	await _frames(5)
+	await _wait_mode_loaded(5)
 	_check(_n("TouchArea") == null and _n("PrevButton").custom_minimum_size == Vector2(114.0, 42.0), "PC garage is unchanged")
 	var stage := _scene().get_node("VehicleDisplay") as Node2D
 	_check(stage.position == Vector2(640.0, 322.0) and stage.scale == Vector2.ONE, "PC garage vehicle keeps its place and size")
 	_main.load_game()
-	await _frames(8)
+	await _wait_mode_loaded(8)
 	_check(_scene().hud.offset_left == 0.0 and _n("TouchArea") == null, "PC Endless HUD is unchanged")
 	_scene().game_manager.finish_run("crashed")
 	await _frames(5)
 	_check(_scene().results_screen.find_child("MainMenuButton", true, false) == null, "PC Game Over is unchanged")
 	_main.load_indian_roads()
-	await _frames(5)
+	await _wait_mode_loaded(5)
 	_scene().start_route(_scene().active_route)
 	await _frames(8)
 	_check(_n("GasHint").text.begins_with("[D"), "PC keeps its keyboard labels")
@@ -117,7 +123,7 @@ func _test_menus() -> void:
 	_check_targets("settings", 70.0)
 	_main.close_settings()
 	_main.load_garage()
-	await _frames(5)
+	await _wait_mode_loaded(5)
 	_check_targets("garage", 80.0)
 	for size: Vector2i in [Vector2i(1600, 720), Vector2i(1280, 960), root.size]:
 		root.size = size
@@ -135,7 +141,7 @@ func _test_menus() -> void:
 	await _tap(Vector2(home.get_global_rect().get_center().x, home.get_global_rect().end.y + 6.0))
 	_check(_scene() is MainMenuController, "garage: the larger Home touch area works")
 	_main.load_indian_roads()
-	await _frames(10)
+	await _wait_mode_loaded(10)
 	var view: Control = _scene().state_selection_view
 	var screen := root.get_visible_rect()
 	_check_targets("routes", 80.0, view._pin_nodes.values().map(func(p: Node) -> String: return String(p.name)))
@@ -148,7 +154,7 @@ func _test_menus() -> void:
 
 func _test_modes() -> void:
 	_main.load_game()
-	await _frames(10)
+	await _wait_mode_loaded(10)
 	var width := root.get_visible_rect().size.x
 	var hud: Control = _scene().hud
 	_check(hud.gas_pedal.get_global_rect().end.x <= width - NOTCH and hud.brake_pedal.get_global_rect().position.x >= NOTCH, "Endless: pedals stay clear of the notch")
@@ -165,7 +171,7 @@ func _test_modes() -> void:
 	await _tap(menu.get_global_rect().get_center())
 	_check(_scene() is MainMenuController and not paused, "Endless Game Over: Main Menu button works")
 	_main.load_survival(0)
-	await _frames(12)
+	await _wait_mode_loaded(12)
 	_check_targets("Survival", 80.0)
 	var shud: Control = _scene().hud
 	_check(shud.gas_pedal.size.y > 240.0 and shud.nitro_button.size.x > 175.0 and shud._survival_shield_button.size.x > 155.0, "Survival: bigger driving buttons")
@@ -181,7 +187,7 @@ func _test_modes() -> void:
 	await _frames(5)
 	_check_targets("Survival Game Over", 80.0)
 	_main.load_indian_roads()
-	await _frames(5)
+	await _wait_mode_loaded(5)
 	_scene().start_route(_scene().active_route)
 	await _frames(12)
 	_check(_n("GasHint").text == "GAS" and _n("BrakeHint").text == "BRAKE" and _n("NitroHint").text == "BOOST", "Indian Roads: no keyboard keys in the labels")

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjyhnt8rktwvo"
-path="res://.godot/imported/driver_sprite.png-11b6cd0610a421b544037dba88218eba.ctex"
+path.s3tc="res://.godot/imported/driver_sprite.png-11b6cd0610a421b544037dba88218eba.s3tc.ctex"
+path.etc2="res://.godot/imported/driver_sprite.png-11b6cd0610a421b544037dba88218eba.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/drivers/driver_sprite.png"
-dest_files=["res://.godot/imported/driver_sprite.png-11b6cd0610a421b544037dba88218eba.ctex"]
+dest_files=["res://.godot/imported/driver_sprite.png-11b6cd0610a421b544037dba88218eba.s3tc.ctex", "res://.godot/imported/driver_sprite.png-11b6cd0610a421b544037dba88218eba.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.9

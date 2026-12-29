@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gwrn00hxnyig"
-path="res://.godot/imported/concrete_chunk_large_03.webp-842990895b27a6d1f5cd1b4fd6dc2154.ctex"
+path.s3tc="res://.godot/imported/concrete_chunk_large_03.webp-842990895b27a6d1f5cd1b4fd6dc2154.s3tc.ctex"
+path.etc2="res://.godot/imported/concrete_chunk_large_03.webp-842990895b27a6d1f5cd1b4fd6dc2154.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/survival/obstacles/falling_concrete_chunks/concrete_chunk_large_03.webp"
-dest_files=["res://.godot/imported/concrete_chunk_large_03.webp-842990895b27a6d1f5cd1b4fd6dc2154.ctex"]
+dest_files=["res://.godot/imported/concrete_chunk_large_03.webp-842990895b27a6d1f5cd1b4fd6dc2154.s3tc.ctex", "res://.godot/imported/concrete_chunk_large_03.webp-842990895b27a6d1f5cd1b4fd6dc2154.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

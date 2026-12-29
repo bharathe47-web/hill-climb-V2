@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://baac74pyp67hy"
-path="res://.godot/imported/tree_rj_date_palm.png-24aca0fbfc04d59da8aea979755499bc.ctex"
+path.s3tc="res://.godot/imported/tree_rj_date_palm.png-24aca0fbfc04d59da8aea979755499bc.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_rj_date_palm.png-24aca0fbfc04d59da8aea979755499bc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/tree_rj_date_palm.png"
-dest_files=["res://.godot/imported/tree_rj_date_palm.png-24aca0fbfc04d59da8aea979755499bc.ctex"]
+dest_files=["res://.godot/imported/tree_rj_date_palm.png-24aca0fbfc04d59da8aea979755499bc.s3tc.ctex", "res://.godot/imported/tree_rj_date_palm.png-24aca0fbfc04d59da8aea979755499bc.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

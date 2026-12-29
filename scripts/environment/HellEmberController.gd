@@ -279,7 +279,9 @@ func step(delta: float) -> void:
 	_update_wind(dt)
 
 	if bool(status["should_spawn"]):
-		_spawn_accum += spawn_rate * dt
+		var qm := get_node_or_null("/root/QualityManager")
+		var q_mult: float = qm.get_particle_multiplier() if (qm != null and qm.has_method("get_particle_multiplier")) else 1.0
+		_spawn_accum += spawn_rate * q_mult * dt
 		while _spawn_accum >= 1.0:
 			_spawn_accum -= 1.0
 			_spawn_from_pool()

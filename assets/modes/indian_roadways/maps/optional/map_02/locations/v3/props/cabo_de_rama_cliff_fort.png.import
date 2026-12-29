@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1g05y0ul38or"
-path="res://.godot/imported/cabo_de_rama_cliff_fort.png-49b664d9a0eeb2c129a9780699849421.ctex"
+path.s3tc="res://.godot/imported/cabo_de_rama_cliff_fort.png-49b664d9a0eeb2c129a9780699849421.s3tc.ctex"
+path.etc2="res://.godot/imported/cabo_de_rama_cliff_fort.png-49b664d9a0eeb2c129a9780699849421.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/cabo_de_rama_cliff_fort.png"
-dest_files=["res://.godot/imported/cabo_de_rama_cliff_fort.png-49b664d9a0eeb2c129a9780699849421.ctex"]
+dest_files=["res://.godot/imported/cabo_de_rama_cliff_fort.png-49b664d9a0eeb2c129a9780699849421.s3tc.ctex", "res://.godot/imported/cabo_de_rama_cliff_fort.png-49b664d9a0eeb2c129a9780699849421.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

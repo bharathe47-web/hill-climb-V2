@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://p8drufvaoxlv"
-path="res://.godot/imported/indian_driver_cabin_head.png-19a91486dd3226e2d0b55dd397599082.ctex"
+path.s3tc="res://.godot/imported/indian_driver_cabin_head.png-19a91486dd3226e2d0b55dd397599082.s3tc.ctex"
+path.etc2="res://.godot/imported/indian_driver_cabin_head.png-19a91486dd3226e2d0b55dd397599082.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/drivers/indian_driver_cabin_head.png"
-dest_files=["res://.godot/imported/indian_driver_cabin_head.png-19a91486dd3226e2d0b55dd397599082.ctex"]
+dest_files=["res://.godot/imported/indian_driver_cabin_head.png-19a91486dd3226e2d0b55dd397599082.s3tc.ctex", "res://.godot/imported/indian_driver_cabin_head.png-19a91486dd3226e2d0b55dd397599082.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.9

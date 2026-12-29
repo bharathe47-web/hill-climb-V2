@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8iuh6q2pggdm"
-path="res://.godot/imported/asteroid_rot_08.webp-17adb43e3986ad34503a23f5f782b0e8.ctex"
+path.s3tc="res://.godot/imported/asteroid_rot_08.webp-17adb43e3986ad34503a23f5f782b0e8.s3tc.ctex"
+path.etc2="res://.godot/imported/asteroid_rot_08.webp-17adb43e3986ad34503a23f5f782b0e8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_08.webp"
-dest_files=["res://.godot/imported/asteroid_rot_08.webp-17adb43e3986ad34503a23f5f782b0e8.ctex"]
+dest_files=["res://.godot/imported/asteroid_rot_08.webp-17adb43e3986ad34503a23f5f782b0e8.s3tc.ctex", "res://.godot/imported/asteroid_rot_08.webp-17adb43e3986ad34503a23f5f782b0e8.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

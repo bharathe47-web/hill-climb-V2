@@ -35,14 +35,13 @@ func _run() -> void:
 		MobileSupport.force_mobile_for_tests = part == "modes"
 		_main = (load("res://scenes/main/Main.tscn") as PackedScene).instantiate()
 		root.add_child(_main)
-		_main.current_scene_node.min_sweep_sec = 0.5
 		await _wait_for(func(n): return n is MainMenuController, "start")
 		if part == "modes":
 			await _test_modes()
 		else:
-			_check(_main.default_game_scene != null and _main.default_survival_scene != null and _main.default_indian_roads_scene != null, "PC keeps every mode loaded")
+			_check(_main.default_game_scene == null and _main.default_survival_scene == null and _main.default_indian_roads_scene == null, "PC lazy-loads modes instead of pinning them at startup")
 			_main.current_scene_node.start_game_requested.emit()
-			_check(_main.current_scene_node is GameScene, "PC opens a mode at once")
+			await _wait_for(func(n): return n is GameScene, "PC async Endless")
 	SaveManager.reset_save()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(0 if _failures == 0 else 1)
@@ -65,7 +64,8 @@ func _test_modes() -> void:
 			["garage", func(m): m.start_garage_requested.emit(), func(n): return not n is MainMenuController],
 			["Indian Roads", func(m): m.start_indian_roads_requested.emit(), func(n): return n is IndianRoadsControllerV2]]:
 		spec[1].call(_main.current_scene_node)
-		_check(spec[2].call(_main.current_scene_node) and _covers() == 0, "%s opens at once, no loading animation" % spec[0])
+		await _wait_for(spec[2], spec[0])
+		_check(spec[2].call(_main.current_scene_node) and _covers() == 0, "%s opens via light loader, no heavy atlas" % spec[0])
 		await _frames(5)
 		if spec[0] == "Indian Roads":
 			var roads: Node = _main.current_scene_node

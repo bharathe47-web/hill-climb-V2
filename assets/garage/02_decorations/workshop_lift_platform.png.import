@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bps26fesury8x"
-path="res://.godot/imported/workshop_lift_platform.png-04c97c2f35f301897a87cffb08037626.ctex"
+path.s3tc="res://.godot/imported/workshop_lift_platform.png-04c97c2f35f301897a87cffb08037626.s3tc.ctex"
+path.etc2="res://.godot/imported/workshop_lift_platform.png-04c97c2f35f301897a87cffb08037626.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/garage/02_decorations/workshop_lift_platform.png"
-dest_files=["res://.godot/imported/workshop_lift_platform.png-04c97c2f35f301897a87cffb08037626.ctex"]
+dest_files=["res://.godot/imported/workshop_lift_platform.png-04c97c2f35f301897a87cffb08037626.s3tc.ctex", "res://.godot/imported/workshop_lift_platform.png-04c97c2f35f301897a87cffb08037626.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.85

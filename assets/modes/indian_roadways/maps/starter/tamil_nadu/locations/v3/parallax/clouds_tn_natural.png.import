@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4u1hkquqb25g"
-path="res://.godot/imported/clouds_tn_natural.png-d3c1d81ca4910a0721921d75e1299362.ctex"
+path.s3tc="res://.godot/imported/clouds_tn_natural.png-d3c1d81ca4910a0721921d75e1299362.s3tc.ctex"
+path.etc2="res://.godot/imported/clouds_tn_natural.png-d3c1d81ca4910a0721921d75e1299362.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/parallax/clouds_tn_natural.png"
-dest_files=["res://.godot/imported/clouds_tn_natural.png-d3c1d81ca4910a0721921d75e1299362.ctex"]
+dest_files=["res://.godot/imported/clouds_tn_natural.png-d3c1d81ca4910a0721921d75e1299362.s3tc.ctex", "res://.godot/imported/clouds_tn_natural.png-d3c1d81ca4910a0721921d75e1299362.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

@@ -37,6 +37,8 @@ func _run() -> void:
 	for i in 5:
 		await process_frame
 	main.load_survival(0)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	for i in 10:
 		await physics_frame
 

@@ -19,6 +19,7 @@ const OPEN_GROUP := &"settings_menu_open"
 @onready var music_value_label: Label = get_node_or_null("%MusicValueLabel")
 @onready var sfx_value_label: Label = get_node_or_null("%SFXValueLabel")
 @onready var haptics_toggle: CheckButton = get_node_or_null("%HapticsCheckButton")
+@onready var quality_option: OptionButton = get_node_or_null("%QualityOptionButton")
 
 var _dragging_slider: bool = false
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 			slider.drag_started.connect(_on_slider_drag_started)
 			slider.drag_ended.connect(_on_slider_drag_ended)
 	_init_haptics_toggle()
+	_init_quality_option()
 	if is_instance_valid(close_button):
 		close_button.pressed.connect(_on_close_pressed)
 
@@ -48,6 +50,10 @@ func _apply_mobile_layout() -> void:
 		slider.custom_minimum_size.y = 72.0
 	if is_instance_valid(haptics_toggle):
 		haptics_toggle.custom_minimum_size = Vector2(130.0, MobileLayout.TOUCH_MIN)
+	if is_instance_valid(quality_option):
+		quality_option.add_theme_font_override("font", font)
+		quality_option.add_theme_font_size_override("font_size", 20)
+		quality_option.custom_minimum_size = Vector2(150.0, MobileLayout.TOUCH_MIN)
 	close_button.custom_minimum_size = Vector2(240.0, MobileLayout.TOUCH_MIN)
 	close_button.add_theme_font_size_override("font_size", 24)
 
@@ -119,6 +125,24 @@ func _on_haptics_toggled(toggled_on: bool) -> void:
 func _update_haptics_label(enabled: bool) -> void:
 	if is_instance_valid(haptics_toggle):
 		haptics_toggle.text = "ON" if enabled else "OFF"
+
+func _init_quality_option() -> void:
+	if not is_instance_valid(quality_option):
+		return
+	quality_option.clear()
+	quality_option.add_item("AUTO", 0)
+	quality_option.add_item("LOW", 1)
+	quality_option.add_item("HIGH", 2)
+	quality_option.selected = SaveManager.get_quality_mode()
+	if not quality_option.item_selected.is_connected(_on_quality_selected):
+		quality_option.item_selected.connect(_on_quality_selected)
+
+func _on_quality_selected(idx: int) -> void:
+	var qm := get_node_or_null("/root/QualityManager")
+	if qm != null and qm.has_method("set_mode"):
+		qm.set_mode(idx)
+	else:
+		SaveManager.set_quality_mode(idx)
 
 func _update_music_label(val: float) -> void:
 	if is_instance_valid(music_value_label):

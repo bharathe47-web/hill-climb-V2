@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bggalaetxsfhb"
-path="res://.godot/imported/cabo_de_rama_fort.png-e979a8bb8c188bcf55705919d5b31dfe.ctex"
+path.s3tc="res://.godot/imported/cabo_de_rama_fort.png-e979a8bb8c188bcf55705919d5b31dfe.s3tc.ctex"
+path.etc2="res://.godot/imported/cabo_de_rama_fort.png-e979a8bb8c188bcf55705919d5b31dfe.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/south_goa/cabo_de_rama_fort.png"
-dest_files=["res://.godot/imported/cabo_de_rama_fort.png-e979a8bb8c188bcf55705919d5b31dfe.ctex"]
+dest_files=["res://.godot/imported/cabo_de_rama_fort.png-e979a8bb8c188bcf55705919d5b31dfe.s3tc.ctex", "res://.godot/imported/cabo_de_rama_fort.png-e979a8bb8c188bcf55705919d5b31dfe.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

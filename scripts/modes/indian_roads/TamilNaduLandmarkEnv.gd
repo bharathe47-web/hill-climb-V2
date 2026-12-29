@@ -14,6 +14,7 @@ enum EnvKind {
 @export var env_kind: EnvKind = EnvKind.TIRPARAPPU
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _water_layer: Node2D = null
 var _backdrop_layer: Node2D = null
 var _fg_layer: Node2D = null
@@ -30,8 +31,13 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
-	if is_instance_valid(_water_layer):
-		_water_layer.queue_redraw()
+	_redraw_accum += delta
+	var qm := get_node_or_null("/root/QualityManager")
+	var interval := 0.1 if (qm != null and qm.has_method("is_low") and qm.is_low()) else 0.066
+	if _redraw_accum >= interval:
+		_redraw_accum = 0.0
+		if is_instance_valid(_water_layer):
+			_water_layer.queue_redraw()
 
 func _build_layers() -> void:
 	for c in get_children():

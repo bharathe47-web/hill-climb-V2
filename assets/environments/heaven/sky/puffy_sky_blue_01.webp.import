@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://belmiq5xway20"
-path="res://.godot/imported/puffy_sky_blue_01.webp-54f2162b697aca04258879a0534d4ba6.ctex"
+path.s3tc="res://.godot/imported/puffy_sky_blue_01.webp-54f2162b697aca04258879a0534d4ba6.s3tc.ctex"
+path.etc2="res://.godot/imported/puffy_sky_blue_01.webp-54f2162b697aca04258879a0534d4ba6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/heaven/sky/puffy_sky_blue_01.webp"
-dest_files=["res://.godot/imported/puffy_sky_blue_01.webp-54f2162b697aca04258879a0534d4ba6.ctex"]
+dest_files=["res://.godot/imported/puffy_sky_blue_01.webp-54f2162b697aca04258879a0534d4ba6.s3tc.ctex", "res://.godot/imported/puffy_sky_blue_01.webp-54f2162b697aca04258879a0534d4ba6.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

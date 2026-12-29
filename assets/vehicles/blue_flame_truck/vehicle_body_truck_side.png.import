@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwykhhmh36b78"
-path="res://.godot/imported/vehicle_body_truck_side.png-cc8dcd753e83ae7b548f290bf58082aa.ctex"
+path.s3tc="res://.godot/imported/vehicle_body_truck_side.png-cc8dcd753e83ae7b548f290bf58082aa.s3tc.ctex"
+path.etc2="res://.godot/imported/vehicle_body_truck_side.png-cc8dcd753e83ae7b548f290bf58082aa.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/blue_flame_truck/vehicle_body_truck_side.png"
-dest_files=["res://.godot/imported/vehicle_body_truck_side.png-cc8dcd753e83ae7b548f290bf58082aa.ctex"]
+dest_files=["res://.godot/imported/vehicle_body_truck_side.png-cc8dcd753e83ae7b548f290bf58082aa.s3tc.ctex", "res://.godot/imported/vehicle_body_truck_side.png-cc8dcd753e83ae7b548f290bf58082aa.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.9

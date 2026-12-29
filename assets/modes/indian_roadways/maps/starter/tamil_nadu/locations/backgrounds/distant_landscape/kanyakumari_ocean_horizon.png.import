@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb1qmue6bdxch"
-path="res://.godot/imported/kanyakumari_ocean_horizon.png-36973a9a5c25b0afddc2e0831cb02f96.ctex"
+path.s3tc="res://.godot/imported/kanyakumari_ocean_horizon.png-36973a9a5c25b0afddc2e0831cb02f96.s3tc.ctex"
+path.etc2="res://.godot/imported/kanyakumari_ocean_horizon.png-36973a9a5c25b0afddc2e0831cb02f96.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/kanyakumari_ocean_horizon.png"
-dest_files=["res://.godot/imported/kanyakumari_ocean_horizon.png-36973a9a5c25b0afddc2e0831cb02f96.ctex"]
+dest_files=["res://.godot/imported/kanyakumari_ocean_horizon.png-36973a9a5c25b0afddc2e0831cb02f96.s3tc.ctex", "res://.godot/imported/kanyakumari_ocean_horizon.png-36973a9a5c25b0afddc2e0831cb02f96.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

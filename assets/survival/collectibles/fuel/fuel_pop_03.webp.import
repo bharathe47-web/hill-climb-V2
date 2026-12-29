@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2wax3aj66w6x"
-path="res://.godot/imported/fuel_pop_03.webp-e2e750e200c37d85ba98af5d8cba155b.ctex"
+path.s3tc="res://.godot/imported/fuel_pop_03.webp-e2e750e200c37d85ba98af5d8cba155b.s3tc.ctex"
+path.etc2="res://.godot/imported/fuel_pop_03.webp-e2e750e200c37d85ba98af5d8cba155b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/survival/collectibles/fuel/fuel_pop_03.webp"
-dest_files=["res://.godot/imported/fuel_pop_03.webp-e2e750e200c37d85ba98af5d8cba155b.ctex"]
+dest_files=["res://.godot/imported/fuel_pop_03.webp-e2e750e200c37d85ba98af5d8cba155b.s3tc.ctex", "res://.godot/imported/fuel_pop_03.webp-e2e750e200c37d85ba98af5d8cba155b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

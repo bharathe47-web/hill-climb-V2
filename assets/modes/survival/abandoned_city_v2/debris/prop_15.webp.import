@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjix6sb0hdhdr"
-path="res://.godot/imported/prop_15.webp-8899c86f5e921c97f879e547c3a2cb43.ctex"
+path.s3tc="res://.godot/imported/prop_15.webp-8899c86f5e921c97f879e547c3a2cb43.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_15.webp-8899c86f5e921c97f879e547c3a2cb43.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/survival/abandoned_city_v2/debris/prop_15.webp"
-dest_files=["res://.godot/imported/prop_15.webp-8899c86f5e921c97f879e547c3a2cb43.ctex"]
+dest_files=["res://.godot/imported/prop_15.webp-8899c86f5e921c97f879e547c3a2cb43.s3tc.ctex", "res://.godot/imported/prop_15.webp-8899c86f5e921c97f879e547c3a2cb43.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

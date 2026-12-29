@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://h6njm5ukofwl"
-path="res://.godot/imported/indian_checkpoint_banner.png-e7b40dc5d99aecdfcb1cc587b43bba2d.ctex"
+path.s3tc="res://.godot/imported/indian_checkpoint_banner.png-e7b40dc5d99aecdfcb1cc587b43bba2d.s3tc.ctex"
+path.etc2="res://.godot/imported/indian_checkpoint_banner.png-e7b40dc5d99aecdfcb1cc587b43bba2d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/common/roads/indian_checkpoint_banner.png"
-dest_files=["res://.godot/imported/indian_checkpoint_banner.png-e7b40dc5d99aecdfcb1cc587b43bba2d.ctex"]
+dest_files=["res://.godot/imported/indian_checkpoint_banner.png-e7b40dc5d99aecdfcb1cc587b43bba2d.s3tc.ctex", "res://.godot/imported/indian_checkpoint_banner.png-e7b40dc5d99aecdfcb1cc587b43bba2d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

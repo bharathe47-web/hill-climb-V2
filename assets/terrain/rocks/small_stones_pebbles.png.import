@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1qdf3v0m3dbg"
-path="res://.godot/imported/small_stones_pebbles.png-176dc5e37cb7de451231fa9d1d121f03.ctex"
+path.s3tc="res://.godot/imported/small_stones_pebbles.png-176dc5e37cb7de451231fa9d1d121f03.s3tc.ctex"
+path.etc2="res://.godot/imported/small_stones_pebbles.png-176dc5e37cb7de451231fa9d1d121f03.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/rocks/small_stones_pebbles.png"
-dest_files=["res://.godot/imported/small_stones_pebbles.png-176dc5e37cb7de451231fa9d1d121f03.ctex"]
+dest_files=["res://.godot/imported/small_stones_pebbles.png-176dc5e37cb7de451231fa9d1d121f03.s3tc.ctex", "res://.godot/imported/small_stones_pebbles.png-176dc5e37cb7de451231fa9d1d121f03.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

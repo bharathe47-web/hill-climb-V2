@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://h3m4c5cinmt0"
-path="res://.godot/imported/sky_tn_02_warm_day.png-804b0a806ca45442fadebf8fc9ac3ad7.ctex"
+path.s3tc="res://.godot/imported/sky_tn_02_warm_day.png-804b0a806ca45442fadebf8fc9ac3ad7.s3tc.ctex"
+path.etc2="res://.godot/imported/sky_tn_02_warm_day.png-804b0a806ca45442fadebf8fc9ac3ad7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/parallax/sky_tn_02_warm_day.png"
-dest_files=["res://.godot/imported/sky_tn_02_warm_day.png-804b0a806ca45442fadebf8fc9ac3ad7.ctex"]
+dest_files=["res://.godot/imported/sky_tn_02_warm_day.png-804b0a806ca45442fadebf8fc9ac3ad7.s3tc.ctex", "res://.godot/imported/sky_tn_02_warm_day.png-804b0a806ca45442fadebf8fc9ac3ad7.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

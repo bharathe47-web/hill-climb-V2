@@ -22,13 +22,15 @@ func _run() -> void:
 	SaveManager.reset_save()
 	main = load("res://scenes/main/Main.tscn").instantiate()
 	root.add_child(main)
-	await _follow("Startup", 4.0, func(n): return n is MainMenuController)
+	await process_frame
+	await process_frame
+	_check(main.current_scene_node is MainMenuController, "Startup opens menu directly (no 90 MB atlas)")
 	_check(not ResourceLoader.exists("res://scenes/loading/CarLoadingScreen.tscn"), "Old loading scene is gone")
 
 	_check(not ResourceLoader.has_cached("res://assets/ui/loading/car_destruction_atlas_0.png"), "Loading textures are released")
 	_check(not ResourceLoader.has_cached("res://assets/ui/loading/wildroute_banner.png"), "WildRoute banner texture is released")
 
-	# Only startup shows the loading screen: every menu button opens its scene at once.
+	# Modes load asynchronously behind the lightweight LightLoadingLayer and release on menu return.
 	main.current_scene_node.start_game_requested.emit()
 	await _opened("Endless", func(n): return n is GameScene)
 	main.current_scene_node.start_indian_roads_requested.emit()
@@ -78,13 +80,16 @@ func _follow(label: String, sweep: float, arrived: Callable) -> void:
 	_check(not state.early_100, "%s: destination in the tree before 100" % label)
 	_check(not is_instance_valid(screen) and arrived.call(main.current_scene_node), "%s: correct destination, screen removed" % label)
 
-## Checks the scene opened in the same frame as the button press, then returns to the menu.
+## Waits for the async threaded load to finish, verifies no CarDestructionLoadingScreen appears, then returns to menu.
 func _opened(label: String, arrived: Callable) -> void:
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty() and Time.get_ticks_msec() - t0 < 20000:
+		await process_frame
 	var node: Node = main.current_scene_node
-	_check(is_instance_valid(node) and not _is_screen(node) and arrived.call(node), "%s: opens directly, no loading screen" % label)
+	_check(is_instance_valid(node) and not _is_screen(node) and arrived.call(node), "%s: opens via light loader, no heavy atlas" % label)
 	for i in 5:
 		await process_frame
-	_check(main.current_scene_node == node and not main.scene_container.get_children().any(_is_screen), "%s: no loading screen afterwards" % label)
+	_check(main.current_scene_node == node and not main.scene_container.get_children().any(_is_screen), "%s: no heavy loading screen afterwards" % label)
 	await _back_to_menu()
 
 func _back_to_menu() -> void:

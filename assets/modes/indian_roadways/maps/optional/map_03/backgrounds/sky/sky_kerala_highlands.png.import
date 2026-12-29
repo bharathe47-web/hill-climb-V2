@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqnh66aufetsx"
-path="res://.godot/imported/sky_kerala_highlands.png-7a2fd82d2e203fde0a0ae8c08ec6db68.ctex"
+path.s3tc="res://.godot/imported/sky_kerala_highlands.png-7a2fd82d2e203fde0a0ae8c08ec6db68.s3tc.ctex"
+path.etc2="res://.godot/imported/sky_kerala_highlands.png-7a2fd82d2e203fde0a0ae8c08ec6db68.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/sky_kerala_highlands.png"
-dest_files=["res://.godot/imported/sky_kerala_highlands.png-7a2fd82d2e203fde0a0ae8c08ec6db68.ctex"]
+dest_files=["res://.godot/imported/sky_kerala_highlands.png-7a2fd82d2e203fde0a0ae8c08ec6db68.s3tc.ctex", "res://.godot/imported/sky_kerala_highlands.png-7a2fd82d2e203fde0a0ae8c08ec6db68.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

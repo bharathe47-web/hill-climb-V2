@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buxg6ti1m5n6v"
-path="res://.godot/imported/metal_sheet_pose_03.webp-607b45273aa61fe2e76239f784207fb9.ctex"
+path.s3tc="res://.godot/imported/metal_sheet_pose_03.webp-607b45273aa61fe2e76239f784207fb9.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_sheet_pose_03.webp-607b45273aa61fe2e76239f784207fb9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/survival/obstacles/falling_metal_sheet/metal_sheet_pose_03.webp"
-dest_files=["res://.godot/imported/metal_sheet_pose_03.webp-607b45273aa61fe2e76239f784207fb9.ctex"]
+dest_files=["res://.godot/imported/metal_sheet_pose_03.webp-607b45273aa61fe2e76239f784207fb9.s3tc.ctex", "res://.godot/imported/metal_sheet_pose_03.webp-607b45273aa61fe2e76239f784207fb9.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

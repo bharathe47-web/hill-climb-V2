@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdqf80x3jimjn"
-path="res://.godot/imported/thirumalai_nayakkar_mahal.png-7021789c1ad74ef7ab8973f526711bd1.ctex"
+path.s3tc="res://.godot/imported/thirumalai_nayakkar_mahal.png-7021789c1ad74ef7ab8973f526711bd1.s3tc.ctex"
+path.etc2="res://.godot/imported/thirumalai_nayakkar_mahal.png-7021789c1ad74ef7ab8973f526711bd1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/thirumalai_nayakkar_mahal.png"
-dest_files=["res://.godot/imported/thirumalai_nayakkar_mahal.png-7021789c1ad74ef7ab8973f526711bd1.ctex"]
+dest_files=["res://.godot/imported/thirumalai_nayakkar_mahal.png-7021789c1ad74ef7ab8973f526711bd1.s3tc.ctex", "res://.godot/imported/thirumalai_nayakkar_mahal.png-7021789c1ad74ef7ab8973f526711bd1.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

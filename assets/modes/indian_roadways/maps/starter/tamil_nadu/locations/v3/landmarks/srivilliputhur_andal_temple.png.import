@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cb1uu10w5k2e"
-path="res://.godot/imported/srivilliputhur_andal_temple.png-1d2756c7e4cd5054b90f32e99d5a848f.ctex"
+path.s3tc="res://.godot/imported/srivilliputhur_andal_temple.png-1d2756c7e4cd5054b90f32e99d5a848f.s3tc.ctex"
+path.etc2="res://.godot/imported/srivilliputhur_andal_temple.png-1d2756c7e4cd5054b90f32e99d5a848f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/srivilliputhur_andal_temple.png"
-dest_files=["res://.godot/imported/srivilliputhur_andal_temple.png-1d2756c7e4cd5054b90f32e99d5a848f.ctex"]
+dest_files=["res://.godot/imported/srivilliputhur_andal_temple.png-1d2756c7e4cd5054b90f32e99d5a848f.s3tc.ctex", "res://.godot/imported/srivilliputhur_andal_temple.png-1d2756c7e4cd5054b90f32e99d5a848f.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhmk7oeke5gpk"
-path="res://.godot/imported/coconut.webp-6e0aca31b22f0a2040bba5f0b6296920.ctex"
+path.s3tc="res://.godot/imported/coconut.webp-6e0aca31b22f0a2040bba5f0b6296920.s3tc.ctex"
+path.etc2="res://.godot/imported/coconut.webp-6e0aca31b22f0a2040bba5f0b6296920.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/foods/coconut/coconut.webp"
-dest_files=["res://.godot/imported/coconut.webp-6e0aca31b22f0a2040bba5f0b6296920.ctex"]
+dest_files=["res://.godot/imported/coconut.webp-6e0aca31b22f0a2040bba5f0b6296920.s3tc.ctex", "res://.godot/imported/coconut.webp-6e0aca31b22f0a2040bba5f0b6296920.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

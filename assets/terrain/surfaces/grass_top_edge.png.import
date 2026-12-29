@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://do0253a6ednnx"
-path="res://.godot/imported/grass_top_edge.png-1d61ddca6776bf8b5f09c8982ff250fd.ctex"
+path.s3tc="res://.godot/imported/grass_top_edge.png-1d61ddca6776bf8b5f09c8982ff250fd.s3tc.ctex"
+path.etc2="res://.godot/imported/grass_top_edge.png-1d61ddca6776bf8b5f09c8982ff250fd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/surfaces/grass_top_edge.png"
-dest_files=["res://.godot/imported/grass_top_edge.png-1d61ddca6776bf8b5f09c8982ff250fd.ctex"]
+dest_files=["res://.godot/imported/grass_top_edge.png-1d61ddca6776bf8b5f09c8982ff250fd.s3tc.ctex", "res://.godot/imported/grass_top_edge.png-1d61ddca6776bf8b5f09c8982ff250fd.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

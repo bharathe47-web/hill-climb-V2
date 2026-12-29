@@ -25,6 +25,7 @@ const VIDEO_ASPECT := 16.0 / 9.0
 const OVERLAY_OPACITY := 0.95
 
 var _player: VideoStreamPlayer = null
+var _low_burst: CPUParticles2D = null
 var _is_playing: bool = false
 
 func _init() -> void:
@@ -58,6 +59,10 @@ func is_playing() -> bool:
 func play_once() -> void:
 	if _is_playing:
 		return
+	var qm := get_node_or_null("/root/QualityManager")
+	if qm != null and qm.has_method("is_low") and qm.is_low():
+		_play_low_particle_burst()
+		return
 	var stream := load(VIDEO_PATH) as VideoStream
 	if stream == null:
 		push_warning("SurvivalVictoryConfetti: could not load %s" % VIDEO_PATH)
@@ -69,12 +74,48 @@ func play_once() -> void:
 	_player.visible = true
 	_player.play()
 
+func _play_low_particle_burst() -> void:
+	_is_playing = true
+	visible = true
+	if is_instance_valid(_player):
+		_player.visible = false
+	if not is_instance_valid(_low_burst):
+		_low_burst = CPUParticles2D.new()
+		_low_burst.name = "LowConfettiBurst"
+		_low_burst.one_shot = true
+		_low_burst.explosiveness = 0.85
+		_low_burst.amount = 36
+		_low_burst.lifetime = 2.4
+		_low_burst.direction = Vector2(0.0, 1.0)
+		_low_burst.spread = 55.0
+		_low_burst.initial_velocity_min = 90.0
+		_low_burst.initial_velocity_max = 260.0
+		_low_burst.gravity = Vector2(0.0, 220.0)
+		_low_burst.scale_amount_min = 4.0
+		_low_burst.scale_amount_max = 8.0
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(1.0, 0.85, 0.2), Color(0.95, 0.35, 0.45), Color(0.3, 0.85, 1.0)])
+		_low_burst.color_ramp = grad
+		_low_burst.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_low_burst)
+	var area := size if size.x > 0.0 else get_viewport_rect().size
+	_low_burst.position = Vector2(area.x * 0.5, 0.0)
+	_low_burst.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_low_burst.emission_rect_extents = Vector2(area.x * 0.45, 10.0)
+	_low_burst.restart()
+	get_tree().create_timer(2.6, true).timeout.connect(func():
+		if _is_playing:
+			_on_video_finished()
+	)
+
 ## Stops any playback and returns to the initial hidden state (used on restart / exit).
 func reset() -> void:
 	_is_playing = false
 	if is_instance_valid(_player):
 		_player.stop()
 		_player.stream = null
+	if is_instance_valid(_low_burst):
+		_low_burst.emitting = false
 	visible = false
 
 func _on_video_finished() -> void:

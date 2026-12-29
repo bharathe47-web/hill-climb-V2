@@ -533,8 +533,10 @@ const TEX_HEAVEN_FLOWERS: Array = [
 const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.webp")
 const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.webp")
 const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.webp")
-var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.webp")
-var FRAMES_HELL_TORCH: SpriteFrames = load("res://assets/environments/hell/architecture/torches/torch_burn.tres")
+const TEX_HELL_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.webp")
+const FRAMES_HELL_TORCH: SpriteFrames = preload("res://assets/environments/hell/architecture/torches/torch_burn.tres")
+const TEX_HEAVEN_GOLDEN_ARCHWAY: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
+const TEX_HEAVEN_PALACE_COLUMN: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
 const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
 const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
 const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.webp")
@@ -1421,12 +1423,52 @@ func _attach_prop_25d_grounding(spr: Sprite2D, ground_pt: Vector2, is_foliage: b
 	if sh and not spr.get_groups().is_empty():
 		sh.add_to_group(spr.get_groups()[0])
 
+var _deco_sprite_pool: Array[Sprite2D] = []
+var _deco_sprite_cursor: int = 0
+
+func _begin_deco_sprite_reuse() -> void:
+	_deco_sprite_cursor = 0
+	for spr in _deco_sprite_pool:
+		if is_instance_valid(spr):
+			spr.visible = false
+			for grp in ["biome_normal_visual", "biome_heaven_visual", "biome_hell_visual"]:
+				if spr.is_in_group(grp):
+					spr.remove_from_group(grp)
+
+func _acquire_deco_sprite() -> Sprite2D:
+	while _deco_sprite_cursor < _deco_sprite_pool.size():
+		var candidate := _deco_sprite_pool[_deco_sprite_cursor]
+		_deco_sprite_cursor += 1
+		if is_instance_valid(candidate):
+			candidate.visible = true
+			candidate.flip_h = false
+			candidate.flip_v = false
+			candidate.modulate = Color.WHITE
+			candidate.rotation = 0.0
+			candidate.scale = Vector2.ONE
+			candidate.offset = Vector2.ZERO
+			candidate.z_index = 0
+			candidate.material = null
+			return candidate
+	var spr := Sprite2D.new()
+	spr.set_meta(&"pooled_deco", true)
+	decorations_root.add_child(spr)
+	_deco_sprite_pool.append(spr)
+	_deco_sprite_cursor = _deco_sprite_pool.size()
+	return spr
+
 func _build_decorations() -> void:
 	if not decorations_root:
 		return
+	var keep_pool: Array[Sprite2D] = []
 	for c in decorations_root.get_children():
-		decorations_root.remove_child(c)
-		c.queue_free()
+		if c is Sprite2D and c.has_meta(&"pooled_deco"):
+			keep_pool.append(c as Sprite2D)
+		else:
+			decorations_root.remove_child(c)
+			c.queue_free()
+	_deco_sprite_pool = keep_pool
+	_begin_deco_sprite_reuse()
 
 	if not add_decorations or generated_surface_points.size() < 4:
 		return
@@ -1435,9 +1477,9 @@ func _build_decorations() -> void:
 	if segment_type == SegmentType.RAMP_NORMAL_TO_HEAVEN:
 		var arch_idx := int(generated_surface_points.size() * 0.5)
 		var arch_pt := generated_surface_points[arch_idx]
-		var arch := Sprite2D.new()
+		var arch := _acquire_deco_sprite()
 		arch.name = "TransitionGoldenGateway"
-		arch.texture = load("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
+		arch.texture = TEX_HEAVEN_GOLDEN_ARCHWAY
 		arch.scale = Vector2(0.55, 0.55)
 		arch.offset = Vector2(0, -arch.texture.get_height() * 0.5)
 		arch.position = arch_pt + Vector2(0, 10)
@@ -1512,26 +1554,24 @@ func _build_decorations() -> void:
 	if segment_type == SegmentType.RAMP_HEAVEN_TO_NORMAL:
 		var col_idx := int(generated_surface_points.size() * 0.3)
 		var col_pt := generated_surface_points[col_idx]
-		var col := Sprite2D.new()
+		var col := _acquire_deco_sprite()
 		col.name = "ReturnPalaceColumn"
-		col.texture = load("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
+		col.texture = TEX_HEAVEN_PALACE_COLUMN
 		col.scale = Vector2(0.4, 0.4)
 		col.offset = Vector2(0, -col.texture.get_height() * 0.5)
 		col.position = col_pt + Vector2(0, 10)
 		col.z_index = -3
-		decorations_root.add_child(col)
 
 		# Visible Return Portal Gateway Arch (Phase 2.1 P0)
 		var exit_arch_idx := int(generated_surface_points.size() * 0.5)
 		var exit_pt := generated_surface_points[exit_arch_idx]
-		var exit_arch := Sprite2D.new()
+		var exit_arch := _acquire_deco_sprite()
 		exit_arch.name = "ReturnGoldenGateway"
-		exit_arch.texture = load("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
+		exit_arch.texture = TEX_HEAVEN_GOLDEN_ARCHWAY
 		exit_arch.scale = Vector2(0.55, 0.55)
 		exit_arch.offset = Vector2(0, -exit_arch.texture.get_height() * 0.5)
 		exit_arch.position = exit_pt + Vector2(0, 10)
 		exit_arch.z_index = -3
-		decorations_root.add_child(exit_arch)
 		return
 
 	if segment_type == SegmentType.RAMP_HELL_TO_NORMAL:
@@ -1584,7 +1624,7 @@ func _build_decorations() -> void:
 		if is_heaven:
 			# Heaven celestial gardens, planters & flowering beds
 			if slope_deg < 18.0 and rng.randf() < 0.72:
-				var spr := Sprite2D.new()
+				var spr := _acquire_deco_sprite()
 				spr.z_index = -1
 				spr.add_to_group(vis_group)
 				var pick := rng.randf()
@@ -1609,7 +1649,6 @@ func _build_decorations() -> void:
 					spr.offset = Vector2(0, -flower_tex.get_height() * 0.5 + 3)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.25, -0.2, 0.2)
-				decorations_root.add_child(spr)
 				_attach_prop_25d_grounding(spr, pt, is_heaven_flora, 0.26)
 		elif is_hell:
 			# Dark-fantasy volcanic dressing: 2.5D volcanic obsidian/bone clusters (zero pixel art)
@@ -1617,7 +1656,7 @@ func _build_decorations() -> void:
 			if hell_choice < 0.65:
 				var pick_idx: int = rng.randi() % TEX_HELL_ROCKS.size()
 				var rock_tex: Texture2D = TEX_HELL_ROCKS[pick_idx]
-				var spr := Sprite2D.new()
+				var spr := _acquire_deco_sprite()
 				spr.add_to_group(vis_group)
 				spr.texture = rock_tex
 				spr.flip_h = rng.randf() < 0.5
@@ -1628,7 +1667,6 @@ func _build_decorations() -> void:
 				spr.offset = Vector2(0, -rock_tex.get_height() * 0.5 + 3)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.25, -0.22, 0.22)
-				decorations_root.add_child(spr)
 				_attach_prop_25d_grounding(spr, pt, false, 0.40)
 		else:
 			# Normal Land Countryside: balanced blend of flora, props, and bushes
@@ -1636,7 +1674,7 @@ func _build_decorations() -> void:
 			if slope_deg < 24.0 and choice < 0.35:
 				# Countryside 2.5D signpost, mossy granite boulder, or stone cluster
 				var prop_tex: Texture2D = TEX_PROPS[rng.randi() % TEX_PROPS.size()]
-				var spr := Sprite2D.new()
+				var spr := _acquire_deco_sprite()
 				spr.add_to_group(vis_group)
 				spr.texture = prop_tex
 				spr.flip_h = rng.randf() < 0.5
@@ -1647,12 +1685,11 @@ func _build_decorations() -> void:
 				spr.position = pt
 				# Keep upright with gentle terrain tilt
 				spr.rotation = clampf(slope_angle * 0.22, -0.18, 0.18)
-				decorations_root.add_child(spr)
 				_attach_prop_25d_grounding(spr, pt, false, 0.36)
 			elif choice < 0.70:
 				# Rounded flowering bush or berry shrub
 				var bush_tex: Texture2D = TEX_BUSHES[rng.randi() % TEX_BUSHES.size()]
-				var spr := Sprite2D.new()
+				var spr := _acquire_deco_sprite()
 				spr.add_to_group(vis_group)
 				spr.texture = bush_tex
 				spr.flip_h = rng.randf() < 0.5
@@ -1662,12 +1699,11 @@ func _build_decorations() -> void:
 				spr.offset = Vector2(0, -bush_tex.get_height() * 0.5 + 2)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.30, -0.25, 0.25)
-				decorations_root.add_child(spr)
 				_attach_prop_25d_grounding(spr, pt, true, 0.32)
 			else:
 				# Wild ferns, dense grass clumps, or flowering rosebushes
 				var flora_tex: Texture2D = TEX_FLOWERS[rng.randi() % TEX_FLOWERS.size()]
-				var spr := Sprite2D.new()
+				var spr := _acquire_deco_sprite()
 				spr.add_to_group(vis_group)
 				spr.texture = flora_tex
 				spr.flip_h = rng.randf() < 0.5
@@ -1677,7 +1713,6 @@ func _build_decorations() -> void:
 				spr.offset = Vector2(0, -flora_tex.get_height() * 0.5 + 2)
 				spr.position = pt
 				spr.rotation = clampf(slope_angle * 0.30, -0.25, 0.25)
-				decorations_root.add_child(spr)
 				_attach_prop_25d_grounding(spr, pt, true, 0.28)
 
 func _build_destroyed_city_decorations(rng: RandomNumberGenerator) -> void:

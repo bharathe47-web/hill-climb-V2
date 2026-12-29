@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lj28u7c3ufr4"
-path="res://.godot/imported/sky_tn_01_sunrise.png-b0a9151ca7678f6b2bdb325560669500.ctex"
+path.s3tc="res://.godot/imported/sky_tn_01_sunrise.png-b0a9151ca7678f6b2bdb325560669500.s3tc.ctex"
+path.etc2="res://.godot/imported/sky_tn_01_sunrise.png-b0a9151ca7678f6b2bdb325560669500.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/parallax/sky_tn_01_sunrise.png"
-dest_files=["res://.godot/imported/sky_tn_01_sunrise.png-b0a9151ca7678f6b2bdb325560669500.ctex"]
+dest_files=["res://.godot/imported/sky_tn_01_sunrise.png-b0a9151ca7678f6b2bdb325560669500.s3tc.ctex", "res://.godot/imported/sky_tn_01_sunrise.png-b0a9151ca7678f6b2bdb325560669500.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

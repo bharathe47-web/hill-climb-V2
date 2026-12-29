@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxk7oevwfayt1"
-path="res://.godot/imported/car_shadow_soft_dark_oval.png-f61f5e883e5e2c92c732fa6553c47884.ctex"
+path.s3tc="res://.godot/imported/car_shadow_soft_dark_oval.png-f61f5e883e5e2c92c732fa6553c47884.s3tc.ctex"
+path.etc2="res://.godot/imported/car_shadow_soft_dark_oval.png-f61f5e883e5e2c92c732fa6553c47884.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/garage/04_lighting_and_vfx/car_shadow_soft_dark_oval.png"
-dest_files=["res://.godot/imported/car_shadow_soft_dark_oval.png-f61f5e883e5e2c92c732fa6553c47884.ctex"]
+dest_files=["res://.godot/imported/car_shadow_soft_dark_oval.png-f61f5e883e5e2c92c732fa6553c47884.s3tc.ctex", "res://.godot/imported/car_shadow_soft_dark_oval.png-f61f5e883e5e2c92c732fa6553c47884.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.85

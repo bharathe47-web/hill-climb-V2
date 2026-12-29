@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m5wyuah4ehmw"
-path="res://.godot/imported/floating_ember_orb.webp-c5b532c789effa57321e2e30bf9e99b0.ctex"
+path.s3tc="res://.godot/imported/floating_ember_orb.webp-c5b532c789effa57321e2e30bf9e99b0.s3tc.ctex"
+path.etc2="res://.godot/imported/floating_ember_orb.webp-c5b532c789effa57321e2e30bf9e99b0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/hell/vfx/particles/floating_ember_orb.webp"
-dest_files=["res://.godot/imported/floating_ember_orb.webp-c5b532c789effa57321e2e30bf9e99b0.ctex"]
+dest_files=["res://.godot/imported/floating_ember_orb.webp-c5b532c789effa57321e2e30bf9e99b0.s3tc.ctex", "res://.godot/imported/floating_ember_orb.webp-c5b532c789effa57321e2e30bf9e99b0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

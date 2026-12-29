@@ -357,6 +357,7 @@ func _init_transition_overlays() -> void:
 	_heaven_golden_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_heaven_golden_flash.color = Color(1.0, 0.95, 0.75, 0.0)
 	_heaven_golden_flash.material = _make_radial_mask_material(false, 1.1)
+	_heaven_golden_flash.visible = false
 	_overlay_layer.add_child(_heaven_golden_flash)
 	
 	_hell_darkness_vignette = ColorRect.new()
@@ -365,6 +366,7 @@ func _init_transition_overlays() -> void:
 	_hell_darkness_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hell_darkness_vignette.color = Color(0.12, 0.02, 0.02, 0.0)
 	_hell_darkness_vignette.material = _make_radial_mask_material(true, 0.85)
+	_hell_darkness_vignette.visible = false
 	_overlay_layer.add_child(_hell_darkness_vignette)
 	
 	_cloud_tunnel_overlay = ColorRect.new()
@@ -373,6 +375,7 @@ func _init_transition_overlays() -> void:
 	_cloud_tunnel_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cloud_tunnel_overlay.color = Color(0.95, 0.98, 1.0, 0.0)
 	_cloud_tunnel_overlay.material = _make_radial_mask_material(false, 1.3)
+	_cloud_tunnel_overlay.visible = false
 	_overlay_layer.add_child(_cloud_tunnel_overlay)
 	
 	_geyser_escape_flash = ColorRect.new()
@@ -381,6 +384,7 @@ func _init_transition_overlays() -> void:
 	_geyser_escape_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_geyser_escape_flash.color = Color(1.0, 0.45, 0.15, 0.0)
 	_geyser_escape_flash.material = _make_radial_mask_material(true, 0.7)
+	_geyser_escape_flash.visible = false
 	_overlay_layer.add_child(_geyser_escape_flash)
 
 	_hell_heat_shimmer_overlay = ColorRect.new()
@@ -442,6 +446,9 @@ func _make_radial_mask_material(edge_weighted: bool, falloff_softness: float) ->
 	return mat
 
 var _cached_vehicle_ref: Node = null
+var _bound_terrain_gen: TerrainGenerator = null
+var _last_scenery_vp_size: Vector2 = Vector2.ZERO
+var _last_scenery_zoom_mult: float = -1.0
 
 ## Lazily finds the active vehicle via its "vehicle" group membership (set in
 ## VehicleController._ready), mirroring the lookup pattern already used for follow_camera.
@@ -584,9 +591,11 @@ func _set_hierarchy_active(root_node: Node, active: bool) -> void:
 	_recursive_walk_active(root_node, active)
 
 func _recursive_walk_active(node: Node, active: bool) -> void:
+	var qm := get_node_or_null("/root/QualityManager")
+	var is_low_tier: bool = qm != null and qm.has_method("is_low") and qm.is_low()
 	for child in node.get_children():
 		if child is CanvasItem:
-			child.visible = active
+			child.visible = active and not (is_low_tier and child.is_in_group(&"qm_low_hidden_parallax"))
 			child.modulate.a = 1.0 if active else 0.0
 		elif child is CanvasLayer:
 			child.visible = active
@@ -996,16 +1005,24 @@ func _update_heaven_approach_clouds(delta: float) -> void:
 ## Phones: only the road and vehicle come closer. The scenery keeps its normal size and height on the
 ## screen (as in Survival); zoomed as well, the hills and trees would sink behind the road.
 func _keep_scenery_size_on_phones() -> void:
-	if not is_instance_valid(follow_camera):
+	if not is_instance_valid(follow_camera) or not is_inside_tree():
 		return
-	var wanted := Vector2.ONE / follow_camera.get_phone_zoom_mult()
+	var vp_size := get_viewport().get_visible_rect().size
+	var zoom_mult := follow_camera.get_phone_zoom_mult()
+	if vp_size.is_equal_approx(_last_scenery_vp_size) and is_equal_approx(zoom_mult, _last_scenery_zoom_mult):
+		return
+	_last_scenery_vp_size = vp_size
+	_last_scenery_zoom_mult = zoom_mult
+	var wanted := Vector2.ONE / zoom_mult
 	for env in [normal_environment, heaven_environment, hell_environment]:
 		if is_instance_valid(env) and env is ParallaxBackground and not env.scale.is_equal_approx(wanted):
 			env.scale = wanted
 
 func _process(delta: float) -> void:
 	_keep_scenery_size_on_phones()
-	_bind_terrain_generator_signals()
+	if terrain_generator != _bound_terrain_gen:
+		_bound_terrain_gen = terrain_generator
+		_bind_terrain_generator_signals()
 
 	if _hell_phase != HellTransitionPhase.NONE:
 		_process_hell_landslide_transition(delta)
@@ -1014,6 +1031,11 @@ func _process(delta: float) -> void:
 		_process_heaven_exit_transition(delta)
 
 	_update_lava_chase_edge_pulse(delta)
+	for ov in [_heaven_golden_flash, _hell_darkness_vignette, _cloud_tunnel_overlay, _geyser_escape_flash]:
+		if is_instance_valid(ov):
+			var want_vis: bool = ov.color.a > 0.002
+			if ov.visible != want_vis:
+				ov.visible = want_vis
 
 	if _heaven_phase == HeavenTransitionPhase.NONE:
 		_update_heaven_approach_clouds(delta)

@@ -54,6 +54,8 @@ func _run() -> void:
 	# =========================================================================
 	print("-> [1] Survival Easy: PC 'N' key full flow")
 	main.load_survival(0)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 
 	var surv = main.current_scene_node
@@ -140,6 +142,8 @@ func _run() -> void:
 	# =========================================================================
 	print("-> [2] Survival Medium: PC 'N' key activation")
 	main.load_survival(1)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 	surv = main.current_scene_node
 	surv.enable_obstacle_spawning = false
@@ -159,6 +163,8 @@ func _run() -> void:
 	# =========================================================================
 	print("-> [3] Survival Hard: PC 'N' key activation")
 	main.load_survival(2)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 	surv = main.current_scene_node
 	surv.enable_obstacle_spawning = false
@@ -180,6 +186,8 @@ func _run() -> void:
 
 	# 4a) Endless Mode
 	main.load_game()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 	var endless = main.current_scene_node
 	var endless_veh = endless.vehicle if "vehicle" in endless else null
@@ -193,6 +201,8 @@ func _run() -> void:
 
 	# 4b) Reach Your Destiny (Indian Roads)
 	main.load_indian_roads()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(10)
 	var roads = main.current_scene_node
 	var roads_veh = roads.get("vehicle")
@@ -209,6 +219,8 @@ func _run() -> void:
 
 	# 4c) Garage
 	main.load_garage()
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(6)
 	_send_key_n(true)
 	await _step_frames(3)
@@ -227,6 +239,8 @@ func _run() -> void:
 
 	# 4e) GameHUD non-Survival mode explicitly blocks shortcut
 	main.load_survival(0)
+	while is_instance_valid(main) and not main._pending_load_path.is_empty():
+		await process_frame
 	await _step_frames(8)
 	surv = main.current_scene_node
 	hud = surv.hud

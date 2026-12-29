@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q7y8c13i4awu"
-path="res://.godot/imported/india_map_atlas.png-aef43c0ab4b3d4dd13c50fd029c77aed.ctex"
+path.s3tc="res://.godot/imported/india_map_atlas.png-aef43c0ab4b3d4dd13c50fd029c77aed.s3tc.ctex"
+path.etc2="res://.godot/imported/india_map_atlas.png-aef43c0ab4b3d4dd13c50fd029c77aed.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/common/ui/india_map_atlas.png"
-dest_files=["res://.godot/imported/india_map_atlas.png-aef43c0ab4b3d4dd13c50fd029c77aed.ctex"]
+dest_files=["res://.godot/imported/india_map_atlas.png-aef43c0ab4b3d4dd13c50fd029c77aed.s3tc.ctex", "res://.godot/imported/india_map_atlas.png-aef43c0ab4b3d4dd13c50fd029c77aed.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

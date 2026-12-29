@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccf4i24jsxi43"
-path="res://.godot/imported/colva_beach.png-581f465e95fec3e3156ec88ef147251f.ctex"
+path.s3tc="res://.godot/imported/colva_beach.png-581f465e95fec3e3156ec88ef147251f.s3tc.ctex"
+path.etc2="res://.godot/imported/colva_beach.png-581f465e95fec3e3156ec88ef147251f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/south_goa/colva_beach.png"
-dest_files=["res://.godot/imported/colva_beach.png-581f465e95fec3e3156ec88ef147251f.ctex"]
+dest_files=["res://.godot/imported/colva_beach.png-581f465e95fec3e3156ec88ef147251f.s3tc.ctex", "res://.godot/imported/colva_beach.png-581f465e95fec3e3156ec88ef147251f.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8
