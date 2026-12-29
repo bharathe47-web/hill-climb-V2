@@ -1107,6 +1107,7 @@ func _attach_segment(seg: TerrainSegment, allow_pickups: bool = true) -> void:
 	seg.global_position = next_attach_point - seg.get_entry_point()
 	if seg.has_method("align_bottom_to_global_depth"):
 		seg.align_bottom_to_global_depth(3500.0)
+	seg.reset_physics_interpolation()
 	active_segments.append(seg)
 	segment_spawned.emit(seg)
 	current_slope = seg.get_exit_slope()

@@ -309,6 +309,7 @@ func snap_to_target() -> void:
 	if is_instance_valid(target):
 		global_position = target.global_position + follow_offset
 		_apply_phone_offset()
+		reset_physics_interpolation()
 
 ## Resets camera trauma, shake, and snaps immediately to target
 func reset_camera() -> void:
