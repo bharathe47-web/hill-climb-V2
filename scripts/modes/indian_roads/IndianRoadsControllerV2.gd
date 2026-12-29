@@ -124,8 +124,10 @@ func _fill_wide_screen_backgrounds() -> void:
 		if layer == null:
 			continue
 		var tile := layer.motion_mirroring  # the engine applies the layer's own scale to this
-		if tile.x > 0.0 and tile.x < view_width:
-			RenderingServer.canvas_set_item_repeat(layer.get_canvas_item(), tile, 3)
+		var tile_width := tile.x * layer.scale.x
+		if tile_width > 0.0 and tile_width < view_width:
+			var copies := maxi(3, 2 * ceili(view_width / tile_width))
+			RenderingServer.canvas_set_item_repeat(layer.get_canvas_item(), tile, copies)
 
 func _setup_audio() -> void:
 	if not is_instance_valid(music_player):
@@ -817,8 +819,19 @@ const BG_MID_RISE_FRAC := 0.155
 ## How fast the road "horizon" follows terrain height changes (per second); filters speed bumps
 const BG_HORIZON_FOLLOW := 9.5
 const BG_SKIRT_NAME := "BgSkirt"
+## Phones: the closer camera also enlarged the scenery, so most of each picture sat below the road.
+## There the art is drawn at these sizes (at the PC camera's zoom) and stands on the road instead,
+## which shows the whole picture. The midground is smaller so the skyline stays visible above it.
+const PHONE_BG_DIST_SCALE := 0.68
+const PHONE_BG_MID_SCALE := 0.50
+## Part of the art's height hidden behind the road, so dips in the road never show its lower edge.
+const PHONE_BG_SINK := 0.05
+const PHONE_BG_FOLLOW := 4.0
+## On a high hill the scenery drops at most this far (part of the screen height) below the average road.
+const PHONE_BG_MAX_DROP := 0.15
 
 var _bg_horizon_world_y: float = INF
+var _bg_lowest_world_y: float = INF
 static var _bg_art_info_cache: Dictionary = {}
 
 func _layout_background_to_road(delta: float) -> void:
@@ -843,6 +856,9 @@ func _layout_background_to_road(delta: float) -> void:
 		_bg_horizon_world_y = lerpf(_bg_horizon_world_y, target_y, clampf(BG_HORIZON_FOLLOW * delta, 0.0, 1.0))
 	var center_x: float = (inv * (vp_rect.size * 0.5)).x
 	var road_screen_y: float = (cam_xf * Vector2(center_x, _bg_horizon_world_y)).y
+	if MobileSupport.is_mobile():
+		var lowest_y := (cam_xf * Vector2(center_x, _lowest_visible_road_y(left_x, right_x, delta))).y
+		road_screen_y = clampf(lowest_y, road_screen_y, road_screen_y + screen_h * PHONE_BG_MAX_DROP)
 	road_screen_y = clampf(road_screen_y, screen_h * 0.30, screen_h * 0.96)
 
 	if is_instance_valid(_distant_ridge_layer):
@@ -851,17 +867,17 @@ func _layout_background_to_road(delta: float) -> void:
 		var sun_x := clampf(vp_rect.size.x * 0.77, 680.0, maxf(760.0, vp_rect.size.x - 140.0))
 		_sun_sprite.position.x = sun_x
 
-	_place_bg_sprite(parallax_plains_sprite, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+	_place_bg_sprite(parallax_plains_sprite, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
 	var plains_layer_node: Node = parallax_bg.get_node_or_null("PlainsLayer")
 	if is_instance_valid(plains_layer_node):
 		var pf := plains_layer_node.get_node_or_null("PlainsFadeSprite") as Sprite2D
 		if is_instance_valid(pf) and pf.visible:
-			_place_bg_sprite(pf, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+			_place_bg_sprite(pf, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
 	var pf_layer := parallax_bg.get_node_or_null("PlainsFadeLayer")
 	if is_instance_valid(pf_layer) and pf_layer.visible:
 		var pfs := pf_layer.get_node_or_null("PlainsFadeLayerSprite") as Sprite2D
 		if is_instance_valid(pfs) and pfs.visible:
-			_place_bg_sprite(pfs, road_screen_y - screen_h * BG_DIST_RISE_FRAC)
+			_place_bg_sprite(pfs, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
 
 	# Keep HorizonHazeLayer node present without rendering the milky mid-screen horizontal band
 	if is_instance_valid(_horizon_haze_rect) and is_instance_valid(_horizon_haze_layer):
@@ -870,20 +886,24 @@ func _layout_background_to_road(delta: float) -> void:
 
 	var mid_layer: Node = parallax_bg.get_node_or_null("MidgroundLayer")
 	if is_instance_valid(mid_layer):
-		_place_bg_sprite(mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D, road_screen_y - screen_h * BG_MID_RISE_FRAC)
+		_place_bg_sprite(mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
 		var mf := mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D
 		if is_instance_valid(mf) and mf.visible:
-			_place_bg_sprite(mf, road_screen_y - screen_h * BG_MID_RISE_FRAC)
+			_place_bg_sprite(mf, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
 	var mf_layer := parallax_bg.get_node_or_null("MidgroundFadeLayer")
 	if is_instance_valid(mf_layer) and mf_layer.visible:
 		var mfs := mf_layer.get_node_or_null("MidgroundFadeLayerSprite") as Sprite2D
 		if is_instance_valid(mfs) and mfs.visible:
-			_place_bg_sprite(mfs, road_screen_y - screen_h * BG_MID_RISE_FRAC)
+			_place_bg_sprite(mfs, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
 
-## Moves a parallax sprite vertically so its solid art starts at art_top_screen_y (screen px).
-func _place_bg_sprite(spr: Sprite2D, art_top_screen_y: float) -> void:
+## Moves a parallax sprite vertically so its solid art starts `rise` px above the road (screen px).
+func _place_bg_sprite(spr: Sprite2D, road_screen_y: float, rise: float, phone_scale: float) -> void:
 	if not is_instance_valid(spr) or spr.texture == null or not spr.visible:
 		return
+	if MobileSupport.is_mobile():
+		_place_whole_bg_sprite_on_phone(spr, road_screen_y, phone_scale)
+		return
+	var art_top_screen_y := road_screen_y - rise
 	var info := _bg_art_info(spr.texture)
 	var parent_ci := spr.get_parent() as CanvasItem
 	if parent_ci == null:
@@ -899,6 +919,36 @@ func _place_bg_sprite(spr: Sprite2D, art_top_screen_y: float) -> void:
 	var top_edge_offset := (-tex_h * 0.5) if spr.centered else 0.0
 	spr.position.y = local_art_top - (top_edge_offset + float(info["solid_top"])) * spr_scale_y
 	_ensure_bg_skirt(spr, info)
+
+## Phones: the scenery stands on the lowest road on the screen, so a dip never shows an empty strip
+## under it. Eased, so it glides instead of following every bump.
+func _lowest_visible_road_y(left_x: float, right_x: float, delta: float) -> float:
+	var lowest := -INF
+	for i in 13:
+		lowest = maxf(lowest, float(active_terrain.get_height_at(lerpf(left_x, right_x, float(i) / 12.0))))
+	if _bg_lowest_world_y == INF or absf(lowest - _bg_lowest_world_y) > 400.0:
+		_bg_lowest_world_y = lowest
+	else:
+		_bg_lowest_world_y = lerpf(_bg_lowest_world_y, lowest, clampf(PHONE_BG_FOLLOW * delta, 0.0, 1.0))
+	return _bg_lowest_world_y
+
+func _place_whole_bg_sprite_on_phone(spr: Sprite2D, road_screen_y: float, art_scale: float) -> void:
+	var layer := spr.get_parent() as ParallaxLayer
+	if layer == null:
+		return
+	var pxf := layer.get_global_transform_with_canvas()
+	var sy := pxf.get_scale().y
+	if absf(sy) < 0.0001:
+		return
+	# Undo only the phone part of the zoom: the art still follows the camera's own zoom changes.
+	var s: float = art_scale / follow_camera.get_phone_zoom_mult()
+	var size := spr.texture.get_size() * s
+	spr.scale = Vector2(s, s)
+	if absf(layer.motion_mirroring.x - size.x) > 2.0:
+		layer.motion_mirroring = Vector2(size.x, 0.0)
+	var top := (road_screen_y - pxf.origin.y) / sy - size.y * (1.0 - PHONE_BG_SINK)
+	spr.position = Vector2(0.0, top) + (size * 0.5 if spr.centered else Vector2.ZERO)
+	_ensure_bg_skirt(spr, _bg_art_info(spr.texture))
 
 ## Solid colour block under the image, so the art can be lifted without a gap above the land.
 func _ensure_bg_skirt(spr: Sprite2D, info: Dictionary) -> void:

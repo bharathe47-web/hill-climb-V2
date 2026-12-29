@@ -94,6 +94,18 @@ func _test_pc() -> void:
 	_scene().start_route(_scene().active_route)
 	await _frames(8)
 	_check(_n("GasHint").text.begins_with("[D"), "PC keeps its keyboard labels")
+	var plains: Sprite2D = _scene().parallax_plains_sprite
+	_check(plains.scale == Vector2.ONE and is_equal_approx((plains.get_parent() as ParallaxLayer).motion_mirroring.x, float(plains.texture.get_width())), "PC Indian Roads scenery keeps its size")
+
+## The whole background picture stands above the road, not just its top part.
+func _check_whole_scenery() -> void:
+	var mode := _scene()
+	var road: float = (mode.follow_camera.get_canvas_transform() * Vector2(0.0, mode._bg_horizon_world_y)).y
+	var mid := mode.parallax_bg.get_node("MidgroundLayer/MidgroundSprite") as Sprite2D
+	for art: Sprite2D in [mode.parallax_plains_sprite, mid]:
+		var rect: Rect2 = art.get_global_transform_with_canvas() * art.get_rect()
+		var above := (road - rect.position.y) / rect.size.y
+		_check(rect.position.y >= 0.0 and rect.end.y >= road and above > 0.65, "Indian Roads: %s is shown whole (%d%% above the road)" % [art.texture.resource_path.get_file(), roundi(above * 100.0)])
 
 func _test_menus() -> void:
 	_scene()._on_quit_pressed()
@@ -176,6 +188,7 @@ func _test_modes() -> void:
 	var gas := _n("GasButton") as TouchScreenButton
 	_check(gas.scale.x > 0.45, "Indian Roads: bigger driving buttons")
 	_check(gas.get_global_transform_with_canvas().origin.x + gas.texture_normal.get_size().x * gas.scale.x <= width - NOTCH, "Indian Roads: Gas stays clear of the notch")
+	_check_whole_scenery()
 	_scene()._on_map_requested()
 	await _frames(20)
 	_check((_n("ResumeButton") as Control).get_node("TouchArea").size.y >= 84.0, "route map: Resume is thumb sized")
