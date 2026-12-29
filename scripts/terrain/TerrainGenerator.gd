@@ -257,7 +257,7 @@ func _process(_delta: float) -> void:
 		return
 	
 	var target_x: float = target.global_position.x
-	_update_generation(target_x)
+	_update_generation(target_x, 1)
 	_update_culling(target_x)
 
 ## Generates flat safety stretch followed by introductory gentle hills
@@ -281,9 +281,13 @@ func _generate_initial_track() -> void:
 	var wave_seg := _create_segment(TerrainSegment.SegmentType.ROLLING_WAVES, 750.0, 0.0, 35.0, 95.0, -0.05, 0.0)
 	_attach_segment(wave_seg, enable_pickups)
 
-func _update_generation(target_x: float) -> void:
+func _update_generation(target_x: float, max_per_frame: int = -1) -> void:
+	var built_this_call := 0
 	# Keep generating until the end of the track is far enough ahead of the target
 	while next_attach_point.x < target_x + generate_ahead_distance:
+		if max_per_frame > 0 and built_this_call >= max_per_frame and next_attach_point.x >= target_x + 1200.0:
+			break
+		built_this_call += 1
 		if finish_world_x >= 0.0:
 			if _finish_area_built:
 				break # Fixed-length track: nothing is generated past the finish runout.
