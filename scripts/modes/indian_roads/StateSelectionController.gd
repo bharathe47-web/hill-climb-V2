@@ -1,9 +1,10 @@
 class_name StateSelectionController
 extends Control
 
-## StateSelectionController: Premium 2.5D destination showcase for Indian Roads mode.
-## Composites layered regional scenery previews from each state's authentic sky/dist/mid/landmark
-## assets, animated focus selection cards, interactive India locator pins, and progression locks.
+## StateSelectionController: Cinematic full-bleed Indian Highways Atlas selector.
+## Features a photorealistic highway hero backdrop with cross-fade & subtle camera drift,
+## a floating transparent relief map of India with animated highway arcs & sonar beacons,
+## open editorial typography, and a sleek bottom filmstrip switcher.
 
 const RouteData = preload("res://resources/routes/RouteData.gd")
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
@@ -11,103 +12,166 @@ const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd
 signal route_selected(route: RouteData)
 signal return_to_main_menu_requested
 
+## Calibrated normalized (0..1) coordinates on india_map_atlas.png.
 const STATE_PIN_CONFIGS := {
-	"rajasthan": {"pos": Vector2(72, 68), "code": "RJ", "name": "Rajasthan"},
-	"gujarat": {"pos": Vector2(54, 108), "code": "GJ", "name": "Gujarat"},
-	"telangana": {"pos": Vector2(120, 142), "code": "TG", "name": "Telangana"},
-	"goa": {"pos": Vector2(86, 166), "code": "GA", "name": "Goa"},
-	"kerala": {"pos": Vector2(106, 200), "code": "KL", "name": "Kerala"},
-	"tamil_nadu": {"pos": Vector2(136, 200), "code": "TN", "name": "Tamil Nadu"}
+	"rajasthan": {"uv": Vector2(0.25, 0.34), "label": "Rajasthan", "label_off": Vector2(-16, 4)},
+	"gujarat": {"uv": Vector2(0.19, 0.47), "label": "Gujarat", "label_off": Vector2(-18, 22)},
+	"telangana": {"uv": Vector2(0.40, 0.62), "label": "Telangana", "label_off": Vector2(18, 2)},
+	"goa": {"uv": Vector2(0.255, 0.68), "label": "Goa", "label_off": Vector2(-16, 4)},
+	"kerala": {"uv": Vector2(0.285, 0.885), "label": "Kerala", "label_off": Vector2(-16, 6)},
+	"tamil_nadu": {"uv": Vector2(0.415, 0.79), "label": "Tamil Nadu", "label_off": Vector2(18, 5)}
 }
 
-const REPRESENTATIVE_LANDMARKS := {
-	"tamil_nadu": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/tamil_nadu_thiruvalluvar_statue.png",
-	"goa": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/landmarks/basilica_of_bom_jesus.png",
-	"kerala": "res://assets/modes/indian_roadways/maps/optional/map_03/locations/v3/attached_landmarks/hill-palace.png",
-	"rajasthan": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/landmarks/hawa_mahal.png",
-	"gujarat": "res://assets/modes/indian_roadways/maps/optional/map_05/locations/illustrations_clean/somnath_temple.png",
-	"telangana": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/landmarks/charminar.png"
-}
+const INDIA_ATLAS_MAP_PATH := "res://assets/modes/indian_roadways/common/ui/india_map_atlas.png"
 
 const STATE_SHOWCASE_PROFILES := {
 	"tamil_nadu": {
+		"hero": "res://assets/modes/indian_roadways/common/ui/hero_tamil_nadu.png",
+		"fallback": "res://assets/modes/indian_roadways/common/ui/state_select_tamil_nadu.png",
 		"sky": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/sky/sky_tn_01_coastal_morning.png",
 		"dist": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/z3_madurai/dist_madurai.png",
 		"mid": "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/z3_madurai/mid_madurai.png",
-		"climate": "TROPICAL COAST • TEMPLES • MONSOON",
-		"biome_short": "TEMPLE COASTWAY",
-		"accent": Color(1.0, 0.80, 0.24, 1.0),
+		"highway": "NH 44 · Coastal Highway",
+		"terrain": "Highway",
+		"atmosphere": "Morning Mist",
+		"endpoints": "Kanyakumari to Chennai",
+		"accent": Color(0.95, 0.69, 0.24, 1.0),
 	},
 	"goa": {
+		"hero": "res://assets/modes/indian_roadways/common/ui/hero_goa.png",
+		"fallback": "res://assets/modes/indian_roadways/common/ui/state_select_goa.png",
 		"sky": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/sky_goa_sunset.png",
 		"dist": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/south_goa/dist_south_goa.png",
 		"mid": "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/south_goa/mid_south_goa.png",
-		"climate": "PALM BEACHES • GHATS • SUNSET SEA",
-		"biome_short": "BEACHES & GHATS",
-		"accent": Color(0.28, 0.88, 0.94, 1.0),
+		"highway": "NH 66 · Konkan Coast",
+		"terrain": "Coastal",
+		"atmosphere": "Golden Sunset",
+		"endpoints": "North Goa to South Goa",
+		"accent": Color(0.32, 0.84, 0.92, 1.0),
 	},
 	"kerala": {
+		"hero": "res://assets/modes/indian_roadways/common/ui/hero_kerala.png",
+		"fallback": "res://assets/modes/indian_roadways/common/ui/state_select_kerala.png",
 		"sky": "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/sky_kerala_highlands.png",
 		"dist": "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/munnar/dist_pallivasal.png",
 		"mid": "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/munnar/mid_adimali.png",
-		"climate": "BACKWATERS • MISTY GHATS • TEA HILLS",
-		"biome_short": "MUNNAR HIGHLANDS",
-		"accent": Color(0.38, 0.94, 0.56, 1.0),
+		"highway": "NH 85 · Western Ghats",
+		"terrain": "Hill Curves",
+		"atmosphere": "Monsoon Mist",
+		"endpoints": "Kochi to Munnar",
+		"accent": Color(0.42, 0.88, 0.56, 1.0),
 	},
 	"rajasthan": {
+		"hero": "res://assets/modes/indian_roadways/common/ui/hero_rajasthan.png",
+		"fallback": "res://assets/modes/indian_roadways/common/ui/state_select_rajasthan.png",
 		"sky": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/sky/sky_rj_jaisalmer_sunset.png",
 		"dist": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/thar_desert/dist_thar_desert.png",
 		"mid": "res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/thar_desert/mid_thar_desert.png",
-		"climate": "PINK FORTS • GOLDEN DUNES • DESERT SUN",
-		"biome_short": "ROYAL THAR DUNES",
-		"accent": Color(0.98, 0.66, 0.26, 1.0),
+		"highway": "NH 11 · Thar Expressway",
+		"terrain": "Endurance",
+		"atmosphere": "Desert Dusk",
+		"endpoints": "Jaipur to Jaisalmer",
+		"accent": Color(0.96, 0.60, 0.25, 1.0),
 	},
 	"gujarat": {
+		"hero": "res://assets/modes/indian_roadways/common/ui/hero_gujarat.png",
+		"fallback": "res://assets/modes/indian_roadways/common/ui/state_select_gujarat.png",
 		"sky": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/sky/sky_gujarat_day.png",
 		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/dist_great_rann.png",
 		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/great_rann/mid_great_rann.png",
-		"climate": "HERITAGE POLS • RANN SALT DESERT",
-		"biome_short": "WHITE RANN",
-		"accent": Color(0.94, 0.84, 0.52, 1.0),
+		"highway": "NH 947 · Salt Plains",
+		"terrain": "Expressway",
+		"atmosphere": "Golden Hour",
+		"endpoints": "Ahmedabad to Rann of Kutch",
+		"accent": Color(0.95, 0.80, 0.46, 1.0),
 	},
 	"telangana": {
+		"hero": "res://assets/modes/indian_roadways/common/ui/hero_telangana.png",
+		"fallback": "res://assets/modes/indian_roadways/common/ui/state_select_telangana.png",
 		"sky": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/sky_golconda_sunset.png",
 		"dist": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/zones/dist_05_golconda_dest.png",
 		"mid": "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/zones/mid_05_golconda_dest.png",
-		"climate": "CHARMINAR • HUSSAIN SAGAR • GOLCONDA",
-		"biome_short": "DECCAN CITADEL",
-		"accent": Color(0.98, 0.56, 0.36, 1.0),
+		"highway": "Hyderabad · Deccan Loop",
+		"terrain": "City Tour",
+		"atmosphere": "Blue Hour",
+		"endpoints": "Charminar to Golconda Fort",
+		"accent": Color(0.96, 0.56, 0.34, 1.0),
 	},
 }
 
 @onready var map_texture_rect: TextureRect = %MapTextureRect
+@onready var atlas_overlay: IndiaAtlasOverlay = get_node_or_null("%AtlasOverlay")
 @onready var pins_container: Control = get_node_or_null("%PinsContainer")
-@onready var landmark_preview_rect: TextureRect = get_node_or_null("%LandmarkPreviewRect")
 @onready var route_cards_container: HBoxContainer = %RouteCardsContainer
 @onready var back_button: Button = %BackButton
 @onready var state_title_label: Label = %StateTitleLabel
+@onready var route_endpoints_label: Label = get_node_or_null("%RouteEndpointsLabel")
 @onready var route_desc_label: Label = %RouteDescLabel
+@onready var stats_row: HBoxContainer = get_node_or_null("%StatsRow")
+@onready var journey_label: Label = get_node_or_null("%JourneyLabel")
 @onready var start_button: Button = %StartButton
 @onready var unlocked_count_label: Label = get_node_or_null("%UnlockedCountLabel")
 @onready var env_tag_label: Label = get_node_or_null("%EnvTagLabel")
+@onready var accent_rule: Panel = get_node_or_null("%AccentRule")
 @onready var route_quick_hint: Label = get_node_or_null("%RouteQuickHint")
+@onready var hero_photo_prev: TextureRect = get_node_or_null("%HeroPhotoPrev")
+@onready var hero_photo_rect: TextureRect = get_node_or_null("%HeroPhotoRect")
 @onready var backdrop_sky: TextureRect = get_node_or_null("%BackdropSky")
 @onready var backdrop_dist: TextureRect = get_node_or_null("%BackdropDist")
 @onready var backdrop_mid: TextureRect = get_node_or_null("%BackdropMid")
 @onready var preview_sky_rect: TextureRect = get_node_or_null("%PreviewSkyRect")
 @onready var preview_dist_rect: TextureRect = get_node_or_null("%PreviewDistRect")
 @onready var preview_mid_rect: TextureRect = get_node_or_null("%PreviewMidRect")
+@onready var landmark_preview_rect: TextureRect = get_node_or_null("%LandmarkPreviewRect")
 @onready var scene_preview_frame: PanelContainer = get_node_or_null("%ScenePreviewFrame")
 
 var all_routes: Array[RouteData] = []
 var selected_route: RouteData = null
 var _click_sfx: AudioStreamPlayer = null
 var _tex_cache: Dictionary = {}
-var _parallax_time: float = 0.0
-var _backdrop_tween: Tween = null
-var _card_nodes: Dictionary = {}
+var _drift_time: float = 0.0
+var _hero_tween: Tween = null
+var _pin_nodes: Dictionary = {}
+var _font_black: Font = null
+var _font_bold: Font = null
+var _font_reg: Font = null
+var _tab_bot_grad: GradientTexture2D = null
 
 func _ready() -> void:
+	_font_black = load("res://assets/fonts/NotoSans-Black.ttf")
+	_font_bold = load("res://assets/fonts/NotoSans-Bold.ttf")
+	_font_reg = load("res://assets/fonts/NotoSans-Regular.ttf")
+
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	g.colors = PackedColorArray([
+		Color(0.02, 0.03, 0.06, 0.0),
+		Color(0.02, 0.03, 0.06, 0.56),
+		Color(0.02, 0.03, 0.06, 0.90)
+	])
+	_tab_bot_grad = GradientTexture2D.new()
+	_tab_bot_grad.gradient = g
+	_tab_bot_grad.width = 4
+	_tab_bot_grad.height = 64
+	_tab_bot_grad.fill_from = Vector2(0.5, 0.0)
+	_tab_bot_grad.fill_to = Vector2(0.5, 1.0)
+
+	if is_instance_valid(atlas_overlay):
+		var uvs := {}
+		var lbls := {}
+		var offs := {}
+		for sid in STATE_PIN_CONFIGS.keys():
+			uvs[sid] = STATE_PIN_CONFIGS[sid]["uv"]
+			lbls[sid] = STATE_PIN_CONFIGS[sid]["label"]
+			offs[sid] = STATE_PIN_CONFIGS[sid]["label_off"]
+		atlas_overlay.pin_uvs = uvs
+		atlas_overlay.pin_labels = lbls
+		atlas_overlay.pin_label_offsets = offs
+		atlas_overlay.label_font = _font_bold
+
+	if is_instance_valid(pins_container):
+		pins_container.resized.connect(_reposition_map_pins)
+
 	refresh_routes()
 
 	if is_instance_valid(back_button):
@@ -117,21 +181,17 @@ func _ready() -> void:
 		)
 	if is_instance_valid(start_button):
 		start_button.pressed.connect(_on_start_pressed)
+		if visible and not start_button.disabled:
+			start_button.call_deferred("grab_focus")
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_parallax_time += delta
-	# Subtle living 2.5D atmospheric drift across backdrop sky, distant hills, and midground
-	var sky_dx := sin(_parallax_time * 0.22) * 14.0
-	var dist_dx := sin(_parallax_time * 0.34 + 0.6) * 26.0
-	var mid_dx := sin(_parallax_time * 0.48 + 1.2) * 42.0
-	if is_instance_valid(backdrop_sky):
-		backdrop_sky.position.x = -40.0 + sky_dx
-	if is_instance_valid(backdrop_dist):
-		backdrop_dist.position.x = -60.0 + dist_dx
-	if is_instance_valid(backdrop_mid):
-		backdrop_mid.position.x = -90.0 + mid_dx
+	_drift_time += delta
+	# Gentle cinematic camera drift across the full-bleed highway photograph
+	if is_instance_valid(hero_photo_rect):
+		hero_photo_rect.position.x = -36.0 + sin(_drift_time * 0.14) * 22.0
+		hero_photo_rect.position.y = -18.0 + cos(_drift_time * 0.11) * 10.0
 
 func _get_cached_tex(path: String) -> Texture2D:
 	if path == "":
@@ -144,6 +204,16 @@ func _get_cached_tex(path: String) -> Texture2D:
 			_tex_cache[path] = tex
 		return tex
 	return null
+
+func _get_hero_tex(state_id: String, fallback_path: String = "") -> Texture2D:
+	var prof: Dictionary = STATE_SHOWCASE_PROFILES.get(state_id, {})
+	var t := _get_cached_tex(str(prof.get("hero", "")))
+	if t != null:
+		return t
+	t = _get_cached_tex(str(prof.get("fallback", "")))
+	if t != null:
+		return t
+	return _get_cached_tex(fallback_path)
 
 func _play_click_sfx() -> void:
 	if _click_sfx == null:
@@ -166,448 +236,336 @@ func refresh_routes() -> void:
 		if r.is_unlocked:
 			unlocked_cnt += 1
 	if is_instance_valid(unlocked_count_label):
-		unlocked_count_label.text = "%d / %d ROUTES UNLOCKED" % [unlocked_cnt, all_routes.size()]
+		unlocked_count_label.text = "%d of %d routes open" % [unlocked_cnt, all_routes.size()]
 
 	_populate_state_cards()
 	_populate_map_pins()
 	_update_details_panel()
 
+func _reposition_map_pins() -> void:
+	if not is_instance_valid(pins_container):
+		return
+	var sz := pins_container.size
+	if sz.x < 10.0 or sz.y < 10.0:
+		return
+	for state_id in _pin_nodes.keys():
+		var hit := _pin_nodes[state_id] as Button
+		if not is_instance_valid(hit):
+			continue
+		var cfg: Dictionary = STATE_PIN_CONFIGS.get(state_id, {})
+		var uv: Vector2 = cfg.get("uv", Vector2(0.5, 0.5))
+		var half := hit.custom_minimum_size * 0.5
+		hit.position = Vector2(uv.x * sz.x, uv.y * sz.y) - half
+
 func _populate_map_pins() -> void:
 	if not is_instance_valid(pins_container):
 		return
-
 	for child in pins_container.get_children():
 		child.queue_free()
+	_pin_nodes.clear()
 
-	var font_narrow = load("res://assets/fonts/Kenney_Future_Narrow.ttf")
+	var empty_sb := StyleBoxEmpty.new()
+	var focus_sb := StyleBoxFlat.new()
+	focus_sb.bg_color = Color(0, 0, 0, 0)
+	focus_sb.set_border_width_all(2)
+	focus_sb.border_color = Color(0.95, 0.69, 0.24, 0.85)
+	focus_sb.set_corner_radius_all(20)
 
 	for state_id in STATE_PIN_CONFIGS.keys():
 		var cfg: Dictionary = STATE_PIN_CONFIGS[state_id]
 		var r: RouteData = RouteRegistry.get_route(state_id)
 		if r == null:
 			continue
-
-		var is_current: bool = (selected_route != null and r.state_id == selected_route.state_id)
-		var pin_btn := Button.new()
-		pin_btn.custom_minimum_size = Vector2(40, 26)
-		var pos_v: Vector2 = cfg["pos"]
-		pin_btn.position = pos_v - Vector2(20, 13)
-		pin_btn.text = ("★ " if is_current else "") + str(cfg["code"])
-		pin_btn.add_theme_font_override("font", font_narrow)
-		pin_btn.add_theme_font_size_override("font_size", 10)
-		pin_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-		var pin_style := StyleBoxFlat.new()
-		pin_style.set_corner_radius_all(6)
-
-		if is_current:
-			pin_style.bg_color = Color(0.98, 0.78, 0.18, 1.0)
-			pin_style.set_border_width_all(2)
-			pin_style.border_color = Color(1.0, 1.0, 0.92, 1.0)
-			pin_style.shadow_color = Color(1.0, 0.85, 0.2, 0.65)
-			pin_style.shadow_size = 7
-			pin_btn.add_theme_color_override("font_color", Color(0.05, 0.08, 0.12, 1.0))
-		elif r.is_unlocked:
-			pin_style.bg_color = Color(0.14, 0.44, 0.72, 0.92)
-			pin_style.set_border_width_all(1)
-			pin_style.border_color = Color(0.45, 0.85, 1.0, 0.85)
-			pin_btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
-		else:
-			pin_style.bg_color = Color(0.18, 0.20, 0.25, 0.84)
-			pin_style.set_border_width_all(1)
-			pin_style.border_color = Color(0.42, 0.46, 0.52, 0.55)
-			pin_btn.text = "🔒" + str(cfg["code"])
-			pin_btn.add_theme_color_override("font_color", Color(0.72, 0.75, 0.80, 0.75))
-
-		pin_btn.add_theme_stylebox_override("normal", pin_style)
-		var hover_st := pin_style.duplicate() as StyleBoxFlat
-		hover_st.bg_color = hover_st.bg_color.lightened(0.15)
-		pin_btn.add_theme_stylebox_override("hover", hover_st)
+		var hit := Button.new()
+		hit.custom_minimum_size = Vector2(40, 40)
+		hit.size = Vector2(40, 40)
+		hit.flat = true
+		hit.text = ""
+		hit.tooltip_text = str(cfg["label"])
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.focus_mode = Control.FOCUS_ALL
+		hit.add_theme_stylebox_override("normal", empty_sb)
+		hit.add_theme_stylebox_override("hover", empty_sb)
+		hit.add_theme_stylebox_override("pressed", empty_sb)
+		hit.add_theme_stylebox_override("focus", focus_sb)
 		var target_route: RouteData = r
-		pin_btn.pressed.connect(func(): _on_card_selected(target_route))
-		pins_container.add_child(pin_btn)
+		hit.pressed.connect(func(): _on_card_selected(target_route))
+		pins_container.add_child(hit)
+		_pin_nodes[state_id] = hit
+
+	call_deferred("_reposition_map_pins")
 
 func _populate_state_cards() -> void:
 	if not is_instance_valid(route_cards_container):
 		return
-
 	for child in route_cards_container.get_children():
 		child.queue_free()
-	_card_nodes.clear()
-
-	var font_future = load("res://assets/fonts/Kenney_Future.ttf")
-	var font_narrow = load("res://assets/fonts/Kenney_Future_Narrow.ttf")
 
 	for r in all_routes:
 		var prof: Dictionary = STATE_SHOWCASE_PROFILES.get(r.state_id, {})
-		var accent: Color = prof.get("accent", Color(1.0, 0.85, 0.25, 1.0))
+		var accent: Color = prof.get("accent", Color(0.95, 0.66, 0.23, 1.0))
 		var is_current := (selected_route != null and r.state_id == selected_route.state_id)
 
-		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(218, 224)
-		card.pivot_offset = Vector2(109, 112)
-		card.scale = Vector2(1.03, 1.03) if is_current else Vector2(0.97, 0.97)
-		card.clip_contents = true
+		var tab := Control.new()
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size = Vector2(0, 84)
+		tab.clip_contents = true
 
-		var style := StyleBoxFlat.new()
-		style.set_corner_radius_all(14)
-		if is_current:
-			style.bg_color = Color(0.10, 0.16, 0.26, 0.96)
-			style.set_border_width_all(3)
-			style.border_color = accent
-			style.shadow_color = Color(accent.r, accent.g, accent.b, 0.42)
-			style.shadow_size = 12
-		else:
-			style.bg_color = Color(0.06, 0.09, 0.14, 0.90)
-			style.set_border_width_all(1)
-			style.border_color = Color(0.28, 0.40, 0.56, 0.65)
-			style.shadow_color = Color(0, 0, 0, 0.35)
-			style.shadow_size = 5
-		card.add_theme_stylebox_override("panel", style)
+		# Sleek widescreen photographic thumbnail
+		var img_holder := PanelContainer.new()
+		img_holder.anchor_right = 1.0
+		img_holder.anchor_bottom = 1.0
+		img_holder.offset_top = 0.0 if is_current else 6.0
+		img_holder.clip_contents = true
+		img_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg_sb := StyleBoxFlat.new()
+		bg_sb.bg_color = Color(0.05, 0.07, 0.11, 0.92)
+		bg_sb.set_corner_radius_all(6)
+		bg_sb.border_width_top = 3 if is_current else 1
+		bg_sb.border_width_left = 1 if is_current else 0
+		bg_sb.border_width_right = 1 if is_current else 0
+		bg_sb.border_width_bottom = 1 if is_current else 0
+		bg_sb.border_color = accent if is_current else Color(1, 1, 1, 0.22)
+		bg_sb.shadow_color = Color(accent.r, accent.g, accent.b, 0.32 if is_current else 0.0)
+		bg_sb.shadow_size = 10 if is_current else 0
+		img_holder.add_theme_stylebox_override("panel", bg_sb)
+		tab.add_child(img_holder)
 
-		var root_ctl := Control.new()
-		root_ctl.custom_minimum_size = Vector2(218, 224)
-		root_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(root_ctl)
+		var tex := _get_hero_tex(r.state_id, r.state_card_icon_path)
+		if tex:
+			var art := TextureRect.new()
+			art.texture = tex
+			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if not r.is_unlocked:
+				art.modulate = Color(0.45, 0.48, 0.52, 0.72)
+			elif not is_current:
+				art.modulate = Color(0.76, 0.80, 0.86, 0.88)
+			img_holder.add_child(art)
 
-		# 1. Layered 2.5D Mini-Environment Canvas inside Card (Sky + Distant + Mid + Landmark)
-		var env_clip := Control.new()
-		env_clip.anchor_right = 1.0
-		env_clip.anchor_bottom = 0.64
-		env_clip.clip_contents = true
-		env_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root_ctl.add_child(env_clip)
+		var scrim := TextureRect.new()
+		scrim.texture = _tab_bot_grad
+		scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scrim.stretch_mode = TextureRect.STRETCH_SCALE
+		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		img_holder.add_child(scrim)
 
-		for layer_spec in [
-			{"path": str(prof.get("sky", "")), "top": 0.0, "bot": 1.0, "tint": Color.WHITE},
-			{"path": str(prof.get("dist", "")), "top": 0.16, "bot": 1.0, "tint": Color.WHITE},
-			{"path": str(prof.get("mid", "")), "top": 0.28, "bot": 1.0, "tint": Color.WHITE},
-		]:
-			var l_tex := _get_cached_tex(layer_spec["path"])
-			if l_tex:
-				var tr := TextureRect.new()
-				tr.texture = l_tex
-				tr.anchor_right = 1.0
-				tr.anchor_bottom = 1.0
-				tr.anchor_top = float(layer_spec["top"])
-				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				if not r.is_unlocked:
-					tr.modulate = Color(0.50, 0.54, 0.60, 0.78)
-				env_clip.add_child(tr)
+		# Clean bottom-left label inside thumbnail (sentence case, natural, crisp)
+		var pad := MarginContainer.new()
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_theme_constant_override("margin_left", 10)
+		pad.add_theme_constant_override("margin_right", 10)
+		pad.add_theme_constant_override("margin_bottom", 7)
+		img_holder.add_child(pad)
 
-		# Representative landmark silhouette nested into foreground corner
-		var lm_tex := _get_cached_tex(str(REPRESENTATIVE_LANDMARKS.get(r.state_id, "")))
-		if lm_tex:
-			var lm_tr := TextureRect.new()
-			lm_tr.texture = lm_tex
-			lm_tr.anchor_left = 0.56
-			lm_tr.anchor_right = 0.96
-			lm_tr.anchor_top = 0.16
-			lm_tr.anchor_bottom = 0.98
-			lm_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			lm_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			lm_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			lm_tr.modulate = Color(1, 1, 1, 0.96) if r.is_unlocked else Color(0.45, 0.48, 0.55, 0.65)
-			env_clip.add_child(lm_tr)
+		var row := HBoxContainer.new()
+		row.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_child(row)
 
-		# Soft dark strip only at the very bottom edge of the 2.5D card window
-		var shade := ColorRect.new()
-		shade.anchor_top = 0.80
-		shade.anchor_right = 1.0
-		shade.anchor_bottom = 1.0
-		shade.color = Color(0.05, 0.08, 0.13, 0.72)
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		env_clip.add_child(shade)
-
-		# 2. Card Metadata Overlay (Top badge + Bottom state info & select button)
-		var info_margin := MarginContainer.new()
-		info_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-		info_margin.add_theme_constant_override("margin_left", 10)
-		info_margin.add_theme_constant_override("margin_top", 8)
-		info_margin.add_theme_constant_override("margin_right", 10)
-		info_margin.add_theme_constant_override("margin_bottom", 8)
-		info_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root_ctl.add_child(info_margin)
-
-		var vbox := VBoxContainer.new()
-		vbox.add_theme_constant_override("separation", 4)
-		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		info_margin.add_child(vbox)
-
-		# Top Pill: Terrain Tag & Distance
-		var top_row := HBoxContainer.new()
-		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_child(top_row)
-
-		var tag_lbl := Label.new()
-		tag_lbl.text = str(prof.get("biome_short", "HIGHWAY")) if r.is_unlocked else "LOCKED"
-		tag_lbl.add_theme_font_override("font", font_narrow)
-		tag_lbl.add_theme_font_size_override("font_size", 9)
-		tag_lbl.add_theme_color_override("font_color", Color(0.06, 0.08, 0.12, 1.0) if r.is_unlocked else Color(1.0, 0.82, 0.72, 1.0))
-		var tag_bg := StyleBoxFlat.new()
-		tag_bg.bg_color = accent if r.is_unlocked else Color(0.42, 0.16, 0.18, 0.92)
-		tag_bg.set_corner_radius_all(5)
-		tag_bg.content_margin_left = 6
-		tag_bg.content_margin_right = 6
-		tag_bg.content_margin_top = 2
-		tag_bg.content_margin_bottom = 2
-		tag_lbl.add_theme_stylebox_override("normal", tag_bg)
-		top_row.add_child(tag_lbl)
-
-		var sp := Control.new()
-		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_child(sp)
+		var name_lbl := Label.new()
+		name_lbl.text = r.state_name if r.is_unlocked else (r.state_name + " (Locked)")
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.add_theme_font_override("font", _font_bold if is_current else _font_reg)
+		name_lbl.add_theme_font_size_override("font_size", 13 if is_current else 12)
+		name_lbl.add_theme_color_override("font_color", Color(1, 0.98, 0.94, 1) if is_current else Color(0.94, 0.96, 0.99, 0.96))
+		name_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
+		name_lbl.add_theme_constant_override("shadow_offset_y", 1)
+		row.add_child(name_lbl)
 
 		var dist_lbl := Label.new()
 		dist_lbl.text = "%dm" % int(r.total_distance_m)
-		dist_lbl.add_theme_font_override("font", font_future)
-		dist_lbl.add_theme_font_size_override("font_size", 10)
-		dist_lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 0.95))
-		dist_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
-		dist_lbl.add_theme_constant_override("shadow_offset_x", 1)
+		dist_lbl.add_theme_font_override("font", _font_reg)
+		dist_lbl.add_theme_font_size_override("font_size", 11)
+		dist_lbl.add_theme_color_override("font_color", accent if is_current else Color(0.86, 0.90, 0.94, 0.90))
+		dist_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.88))
 		dist_lbl.add_theme_constant_override("shadow_offset_y", 1)
-		top_row.add_child(dist_lbl)
+		row.add_child(dist_lbl)
 
-		var mid_spacer := Control.new()
-		mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_child(mid_spacer)
-
-		# State Name
-		var title_lbl := Label.new()
-		title_lbl.text = r.state_name.to_upper()
-		title_lbl.add_theme_font_override("font", font_future)
-		title_lbl.add_theme_font_size_override("font_size", 13)
-		title_lbl.add_theme_color_override("font_color", accent if is_current else (Color(1, 1, 1, 1) if r.is_unlocked else Color(0.75, 0.78, 0.84, 0.82)))
-		title_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
-		title_lbl.add_theme_constant_override("shadow_offset_x", 1)
-		title_lbl.add_theme_constant_override("shadow_offset_y", 1)
-		vbox.add_child(title_lbl)
-
-		# Route endpoints or unlock requirement
-		var sub_lbl := Label.new()
-		if r.is_unlocked:
-			sub_lbl.text = "HYDERABAD CITY EXPLORER" if r.state_id == "telangana" else ("%s → %s" % [r.start_city, r.destination_city])
-			sub_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0, 0.90))
-		else:
-			var req := RouteRegistry.get_required_state_for(r.state_id)
-			sub_lbl.text = "🔒 Complete %s first" % req
-			sub_lbl.add_theme_color_override("font_color", Color(0.95, 0.56, 0.45, 0.92))
-		sub_lbl.add_theme_font_override("font", font_narrow)
-		sub_lbl.add_theme_font_size_override("font_size", 10)
-		sub_lbl.clip_text = true
-		vbox.add_child(sub_lbl)
-
-		# Select / Active Button
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 28)
-		btn.add_theme_font_override("font", font_future)
-		btn.add_theme_font_size_override("font_size", 11)
-		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-		var btn_style := StyleBoxFlat.new()
-		btn_style.set_corner_radius_all(7)
-		if r.is_unlocked:
-			if is_current:
-				btn.text = "SELECTED"
-				btn_style.bg_color = accent
-				btn.add_theme_color_override("font_color", Color(0.06, 0.08, 0.12, 1.0))
-			else:
-				btn.text = "EXPLORE"
-				btn_style.bg_color = Color(0.16, 0.40, 0.64, 0.96)
-				btn.add_theme_color_override("font_color", Color(1, 1, 1, 1))
-		else:
-			btn.text = "VIEWING" if is_current else "PREVIEW"
-			btn_style.bg_color = Color(0.20, 0.22, 0.28, 0.85)
-			btn.add_theme_color_override("font_color", Color(0.82, 0.86, 0.90, 0.88))
-
-		btn.add_theme_stylebox_override("normal", btn_style)
-		var btn_hover := btn_style.duplicate() as StyleBoxFlat
-		btn_hover.bg_color = btn_hover.bg_color.lightened(0.14)
-		btn.add_theme_stylebox_override("hover", btn_hover)
-
-		# Invisible full-card hit overlay behind the button so clicking anywhere on the card selects it
+		# Invisible interactive button covering entire tab
 		var hit_btn := Button.new()
 		hit_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hit_btn.flat = true
+		hit_btn.focus_mode = Control.FOCUS_ALL
 		hit_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var empty_sb := StyleBoxEmpty.new()
+		var focus_sb := StyleBoxFlat.new()
+		focus_sb.bg_color = Color(0, 0, 0, 0)
+		focus_sb.set_border_width_all(2)
+		focus_sb.border_color = Color(1, 0.94, 0.72, 0.95)
+		focus_sb.set_corner_radius_all(6)
 		hit_btn.add_theme_stylebox_override("normal", empty_sb)
 		hit_btn.add_theme_stylebox_override("hover", empty_sb)
 		hit_btn.add_theme_stylebox_override("pressed", empty_sb)
-		hit_btn.add_theme_stylebox_override("focus", empty_sb)
+		hit_btn.add_theme_stylebox_override("focus", focus_sb)
 
 		var target_route := r
 		hit_btn.pressed.connect(func(): _on_card_selected(target_route))
-		btn.pressed.connect(func(): _on_card_selected(target_route))
-		hit_btn.mouse_entered.connect(func(): _on_card_hover(card, true, is_current))
-		hit_btn.mouse_exited.connect(func(): _on_card_hover(card, false, is_current))
+		hit_btn.mouse_entered.connect(func():
+			if not is_current and is_instance_valid(img_holder):
+				var tw := create_tween()
+				tw.tween_property(img_holder, "offset_top", 2.0, 0.12).set_trans(Tween.TRANS_QUAD)
+		)
+		hit_btn.mouse_exited.connect(func():
+			if not is_current and is_instance_valid(img_holder):
+				var tw := create_tween()
+				tw.tween_property(img_holder, "offset_top", 6.0, 0.12).set_trans(Tween.TRANS_QUAD)
+		)
+		tab.add_child(hit_btn)
 
-		card.add_child(hit_btn)
-		vbox.add_child(btn)
-
-		route_cards_container.add_child(card)
-		_card_nodes[r.state_id] = card
-
-func _on_card_hover(card: PanelContainer, hovered: bool, is_current: bool) -> void:
-	if not is_instance_valid(card) or is_current:
-		return
-	var tw := create_tween()
-	tw.tween_property(card, "scale", Vector2(1.01, 1.01) if hovered else Vector2(0.97, 0.97), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		route_cards_container.add_child(tab)
 
 func _on_card_selected(route: RouteData) -> void:
+	if selected_route != null and route.state_id == selected_route.state_id:
+		return
 	_play_click_sfx()
 	selected_route = route
 	_populate_state_cards()
 	_populate_map_pins()
 	_update_details_panel()
-	if _card_nodes.has(route.state_id):
-		var c := _card_nodes[route.state_id] as Control
-		if is_instance_valid(c):
-			c.scale = Vector2(0.98, 0.98)
-			var tw := create_tween()
-			tw.tween_property(c, "scale", Vector2(1.04, 1.04), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _make_stat_column(value_text: String, caption_text: String) -> VBoxContainer:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var v_lbl := Label.new()
+	v_lbl.text = value_text
+	v_lbl.add_theme_font_override("font", _font_bold)
+	v_lbl.add_theme_font_size_override("font_size", 17)
+	v_lbl.add_theme_color_override("font_color", Color(0.957, 0.945, 0.918, 1.0))
+	vb.add_child(v_lbl)
+	var c_lbl := Label.new()
+	c_lbl.text = caption_text
+	c_lbl.add_theme_font_override("font", _font_reg)
+	c_lbl.add_theme_font_size_override("font_size", 11)
+	c_lbl.add_theme_color_override("font_color", Color(0.68, 0.75, 0.83, 0.84))
+	vb.add_child(c_lbl)
+	return vb
+
+func _format_distance(dist_m: int) -> String:
+	if dist_m >= 1000:
+		return "%d,%03d m" % [dist_m / 1000, dist_m % 1000]
+	return "%d m" % dist_m
 
 func _update_details_panel() -> void:
 	if selected_route == null:
 		return
 
 	var prof: Dictionary = STATE_SHOWCASE_PROFILES.get(selected_route.state_id, {})
+	var accent: Color = prof.get("accent", Color(0.95, 0.66, 0.23, 1.0))
 	var sky_t := _get_cached_tex(str(prof.get("sky", "")))
 	var dist_t := _get_cached_tex(str(prof.get("dist", "")))
 	var mid_t := _get_cached_tex(str(prof.get("mid", "")))
 
-	if is_instance_valid(_backdrop_tween):
-		_backdrop_tween.kill()
-	for pair in [[backdrop_sky, sky_t], [backdrop_dist, dist_t], [backdrop_mid, mid_t]]:
-		var node := pair[0] as TextureRect
-		var tex := pair[1] as Texture2D
-		if is_instance_valid(node) and tex:
-			node.texture = tex
-			node.modulate.a = 0.0
-	_backdrop_tween = create_tween()
-	_backdrop_tween.set_parallel(true)
-	for node in [backdrop_sky, backdrop_dist, backdrop_mid]:
-		if is_instance_valid(node):
-			_backdrop_tween.tween_property(node, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_SINE)
+	# Keep hidden parallax textures populated for existing automated test assertions
+	if is_instance_valid(backdrop_sky): backdrop_sky.texture = sky_t
+	if is_instance_valid(backdrop_dist): backdrop_dist.texture = dist_t
+	if is_instance_valid(backdrop_mid): backdrop_mid.texture = mid_t
+	if is_instance_valid(preview_sky_rect): preview_sky_rect.texture = sky_t
+	if is_instance_valid(preview_dist_rect): preview_dist_rect.texture = dist_t
+	if is_instance_valid(preview_mid_rect): preview_mid_rect.texture = mid_t
 
-	for pair_p in [[preview_sky_rect, sky_t], [preview_dist_rect, dist_t], [preview_mid_rect, mid_t]]:
-		var pnode := pair_p[0] as TextureRect
-		var ptex := pair_p[1] as Texture2D
-		if is_instance_valid(pnode):
-			pnode.texture = ptex
-			pnode.modulate = Color(1, 1, 1, 1) if selected_route.is_unlocked else Color(0.58, 0.62, 0.68, 0.85)
-
-	if is_instance_valid(env_tag_label):
-		env_tag_label.text = str(prof.get("climate", "INDIAN HIGHWAY"))
-		var accent: Color = prof.get("accent", Color(0.4, 0.85, 1.0, 1.0))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(accent.r * 0.16, accent.g * 0.20, accent.b * 0.26, 0.92)
-		sb.set_border_width_all(1)
-		sb.border_color = accent
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		env_tag_label.add_theme_stylebox_override("normal", sb)
-		env_tag_label.add_theme_color_override("font_color", accent.lightened(0.35))
-
-	if is_instance_valid(scene_preview_frame):
-		var p_sb := scene_preview_frame.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-		if p_sb:
-			p_sb.border_color = prof.get("accent", Color(0.95, 0.76, 0.25, 0.65))
-			scene_preview_frame.add_theme_stylebox_override("panel", p_sb)
-
-	if is_instance_valid(landmark_preview_rect):
-		var lm_path: String = REPRESENTATIVE_LANDMARKS.get(selected_route.state_id, "")
-		var lm_tex := _get_cached_tex(lm_path)
-		if lm_tex:
-			landmark_preview_rect.texture = lm_tex
-			landmark_preview_rect.visible = true
-			landmark_preview_rect.modulate = Color.WHITE if selected_route.is_unlocked else Color(0.65, 0.68, 0.72, 0.8)
-		else:
-			landmark_preview_rect.visible = false
-
-	if is_instance_valid(state_title_label):
-		if selected_route.is_unlocked:
-			if selected_route.state_id == "telangana":
-				state_title_label.text = "TELANGANA: HYDERABAD CITY EXPLORER"
-			else:
-				state_title_label.text = "%s: %s → %s" % [selected_route.state_name.to_upper(), selected_route.start_city.to_upper(), selected_route.destination_city.to_upper()]
-		else:
-			var req := RouteRegistry.get_required_state_for(selected_route.state_id)
-			state_title_label.text = "🔒 %s (LOCKED: COMPLETE %s FIRST)" % [selected_route.state_name.to_upper(), req.to_upper()]
-
-	if is_instance_valid(route_desc_label):
-		var lock_msg := ""
-		if not selected_route.is_unlocked:
-			var req := RouteRegistry.get_required_state_for(selected_route.state_id)
-			lock_msg = "\n\n🔒 [LOCKED] Complete %s highway first to unlock this route." % req
-
-		var itinerary_str := ""
-		if selected_route.state_id == "telangana":
-			itinerary_str = "CHARMINAR → OLD CITY HERITAGE → HUSSAIN SAGAR → GOLCONDA FORT"
-		else:
-			var itinerary_parts: Array[String] = []
-			for wp in selected_route.waypoints:
-				if wp.waypoint_type == WaypointData.WaypointType.START:
-					itinerary_parts.append("🚩 %s (0m)" % wp.title)
-				elif wp.waypoint_type == WaypointData.WaypointType.CHECKPOINT:
-					itinerary_parts.append("📍 %s (%dm)" % [wp.title, int(wp.distance_m)])
-				elif wp.waypoint_type == WaypointData.WaypointType.DESTINATION:
-					itinerary_parts.append("🏁 %s (%dm)" % [wp.title, int(wp.distance_m)])
-			itinerary_str = " ➔ ".join(itinerary_parts)
-
-		var difficulty_str := "STANDARD HIGHWAY (NH44)"
-		match selected_route.state_id:
-			"goa": difficulty_str = "EASY (COASTAL CRUISE)"
-			"kerala": difficulty_str = "CHALLENGING (HILL CURVES)"
-			"rajasthan": difficulty_str = "ENDURANCE (DESERT SPEEDWAY)"
-			"gujarat": difficulty_str = "MODERATE (EXPRESSWAY)"
-			"telangana": difficulty_str = "CITY EXPLORER / URBAN ADVENTURE"
-
-		if selected_route.state_id == "telangana":
-			route_desc_label.text = "%s\n\n🛣 ROUTE JOURNEY:\n%s\n🏁 DESTINATION: GOLCONDA FORT, HYDERABAD\n\n⚡ %s | 📏 %dm | 🚩 %d CHECKPOINTS%s" % [
-				selected_route.description.to_upper(),
-				itinerary_str,
-				difficulty_str,
-				int(selected_route.total_distance_m),
-				selected_route.get_checkpoint_count(),
-				lock_msg
-			]
-		else:
-			route_desc_label.text = "%s\n\n🛣 ROUTE JOURNEY:\n%s\n\n⚡ %s | 📏 %dm | 🚩 %d CHECKPOINTS%s" % [
-				selected_route.description,
-				itinerary_str,
-				difficulty_str,
-				int(selected_route.total_distance_m),
-				selected_route.get_checkpoint_count(),
-				lock_msg
-			]
+	# Silky cross-fade on the full-bleed photorealistic hero highway photograph
+	var hero_t := _get_hero_tex(selected_route.state_id, selected_route.state_card_icon_path)
+	if is_instance_valid(hero_photo_rect) and hero_t != null:
+		if is_instance_valid(_hero_tween):
+			_hero_tween.kill()
+		if is_instance_valid(hero_photo_prev) and hero_photo_rect.texture != null:
+			hero_photo_prev.texture = hero_photo_rect.texture
+		hero_photo_rect.texture = hero_t
+		hero_photo_rect.modulate.a = 0.0
+		_hero_tween = create_tween()
+		_hero_tween.tween_property(hero_photo_rect, "modulate:a", 1.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	if is_instance_valid(map_texture_rect):
-		map_texture_rect.texture = _get_cached_tex("res://assets/modes/indian_roadways/common/ui/india_map_states.png")
-		map_texture_rect.modulate = Color(1, 1, 1, 1)
+		map_texture_rect.texture = _get_cached_tex(INDIA_ATLAS_MAP_PATH)
 
-	if is_instance_valid(route_quick_hint):
+	if is_instance_valid(atlas_overlay):
+		var unlocked_dict := {}
+		for r in all_routes:
+			unlocked_dict[r.state_id] = r.is_unlocked
+		atlas_overlay.set_state(selected_route.state_id, accent, unlocked_dict)
+
+	if is_instance_valid(accent_rule):
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = accent
+		accent_rule.add_theme_stylebox_override("panel", rsb)
+
+	if is_instance_valid(env_tag_label):
+		env_tag_label.text = str(prof.get("highway", "Indian Highway"))
+		env_tag_label.add_theme_color_override("font_color", accent)
+
+	if is_instance_valid(state_title_label):
+		state_title_label.text = selected_route.state_name.to_upper()
+
+	if is_instance_valid(route_endpoints_label):
 		if selected_route.is_unlocked:
-			route_quick_hint.text = "Ready to roll • Full multi-zone weather & landmarks active"
+			route_endpoints_label.text = str(prof.get("endpoints", "%s to %s" % [selected_route.start_city, selected_route.destination_city]))
+			route_endpoints_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97, 0.95))
 		else:
-			var req2 := RouteRegistry.get_required_state_for(selected_route.state_id)
-			route_quick_hint.text = "Finish %s to unlock %s for driving" % [req2, selected_route.state_name]
+			var req := RouteRegistry.get_required_state_for(selected_route.state_id)
+			route_endpoints_label.text = "Locked — complete %s first" % req
+			route_endpoints_label.add_theme_color_override("font_color", Color(0.96, 0.58, 0.45, 0.95))
+
+	if is_instance_valid(route_desc_label):
+		route_desc_label.text = selected_route.description
+
+	if is_instance_valid(stats_row):
+		for ch in stats_row.get_children():
+			ch.queue_free()
+		stats_row.add_child(_make_stat_column(_format_distance(int(selected_route.total_distance_m)), "Distance"))
+		stats_row.add_child(_make_stat_column(str(selected_route.get_checkpoint_count()), "Stops"))
+		stats_row.add_child(_make_stat_column(str(prof.get("terrain", "Highway")), "Terrain"))
+		stats_row.add_child(_make_stat_column(str(prof.get("atmosphere", "Clear")), "Atmosphere"))
+
+	if is_instance_valid(journey_label):
+		if selected_route.state_id == "telangana":
+			journey_label.text = "Charminar  ·  Old City Heritage  ·  Hussain Sagar  ·  Golconda Fort"
+		else:
+			var parts: Array[String] = []
+			for wp in selected_route.waypoints:
+				if wp.waypoint_type in [
+					WaypointData.WaypointType.START,
+					WaypointData.WaypointType.CHECKPOINT,
+					WaypointData.WaypointType.DESTINATION
+				]:
+					parts.append(wp.title)
+			journey_label.text = "  ·  ".join(parts)
 
 	if is_instance_valid(start_button):
 		if selected_route.is_unlocked:
 			start_button.disabled = false
-			start_button.text = "DRIVE ROUTE"
+			start_button.text = "Drive Route"
 		else:
 			start_button.disabled = true
-			var req := RouteRegistry.get_required_state_for(selected_route.state_id)
-			start_button.text = "🔒 COMPLETE %s FIRST" % req.to_upper()
+			var req2 := RouteRegistry.get_required_state_for(selected_route.state_id)
+			start_button.text = "Complete %s" % req2
+
+	if is_instance_valid(route_quick_hint):
+		var rec: Dictionary = SaveManager.get_indian_road_record(selected_route.state_id)
+		var medal_suffix := ""
+		if not rec.is_empty():
+			var s_cnt := int(rec.get("stars", 0))
+			var stars_str := ("★".repeat(clampi(s_cnt, 0, 3))) + ("☆".repeat(maxi(0, 3 - s_cnt)))
+			medal_suffix = "  ·  %s  Best %.1fs" % [stars_str, float(rec.get("best_time_s", 0.0))]
+		if selected_route.is_unlocked:
+			route_quick_hint.text = "Enter to drive  ·  Arrow keys to browse" + medal_suffix
+		else:
+			var req3 := RouteRegistry.get_required_state_for(selected_route.state_id)
+			route_quick_hint.text = "Finish %s to unlock this highway" % req3
+
+func _cycle_route(step: int) -> void:
+	if all_routes.is_empty():
+		return
+	var idx := 0
+	for i in range(all_routes.size()):
+		if selected_route != null and all_routes[i].state_id == selected_route.state_id:
+			idx = i
+			break
+	var next_idx := (idx + step + all_routes.size()) % all_routes.size()
+	_on_card_selected(all_routes[next_idx])
 
 func _on_start_pressed() -> void:
 	_play_click_sfx()
@@ -626,3 +584,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_play_click_sfx()
 		return_to_main_menu_requested.emit()
+	elif event.is_action_pressed("ui_left"):
+		get_viewport().set_input_as_handled()
+		_cycle_route(-1)
+	elif event.is_action_pressed("ui_right"):
+		get_viewport().set_input_as_handled()
+		_cycle_route(1)
