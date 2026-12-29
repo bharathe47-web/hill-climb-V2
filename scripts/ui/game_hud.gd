@@ -15,6 +15,8 @@ enum HUDMode {
 ## Hearts are only shown in Survival, so they use the wooden Survival HUD heart art.
 const HEART_FULL_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_full.webp")
 const HEART_EMPTY_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_empty.webp")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 
 # --- Survival gem / shield HUD (Survival only) ---
 const GEM_COUNTER_BG_TEX: Texture2D = preload("res://assets/ui/survival/gem_counter_panel_blank.webp")
@@ -456,12 +458,53 @@ func _apply_survival_skin() -> void:
 		_skin_gem_counter()
 		_skin_shield_button()
 		_skin_speedometer()
+		if MobileSupport.is_mobile():
+			_apply_mobile_layout()
 	# _apply_mode_layout() re-positions the original panels on every pass: restore the wooden layout.
 	for host in _skin_nodes.keys():
 		if is_instance_valid(host):
 			_skin_layout_host(host)
 	_update_survival_shield_visuals()
 	_update_survival_gem_visuals()
+
+## Phones: bigger pause and offer buttons, and room for a notch.
+func _apply_mobile_layout() -> void:
+	_enlarge_driving_buttons()
+	MobileLayout.extend_touch(pause_button, Vector2(96.0, 96.0))
+	for btn: Button in [_survival_offer_buy_button, _survival_offer_buy_all_button, _survival_offer_wallet_button]:
+		if is_instance_valid(btn):
+			btn.custom_minimum_size = Vector2(212.0, MobileLayout.TOUCH_MIN)
+	if is_instance_valid(_survival_nitro_offer_board):
+		var board_size := Vector2(750.0, 300.0)
+		_skin_place(_survival_nitro_offer_board, 0.5, 0.5, -board_size * 0.5, board_size)
+		_survival_nitro_offer_board.pivot_offset = board_size * 0.5
+	get_viewport().size_changed.connect(_apply_mobile_insets)
+	_apply_mobile_insets()
+
+## Phones: the same corners as on PC, but bigger. The gaps to the screen edges are unchanged.
+func _enlarge_driving_buttons() -> void:
+	var pedal := Vector2(126.0, 176.0) * MobileLayout.DRIVE_SCALE
+	var nitro := Vector2(128.0, 128.0) * MobileLayout.DRIVE_SCALE
+	if is_instance_valid(brake_pedal):
+		_skin_place(brake_pedal, 0.0, 1.0, Vector2(28.0, -20.0 - pedal.y), pedal)
+	if is_instance_valid(gas_pedal):
+		_skin_place(gas_pedal, 1.0, 1.0, Vector2(-28.0 - pedal.x, -20.0 - pedal.y), pedal)
+	if is_instance_valid(nitro_button):
+		_skin_place(nitro_button, 0.0, 1.0, Vector2(232.0, -210.0), nitro)
+		if is_instance_valid(_survival_nitro_badge_label):
+			_survival_nitro_badge_label.position *= MobileLayout.DRIVE_SCALE
+			_survival_nitro_badge_label.scale = Vector2.ONE * MobileLayout.DRIVE_SCALE
+	if is_instance_valid(_survival_shield_button):
+		var shield := Vector2(114.0, 120.0) * MobileLayout.DRIVE_SCALE
+		_skin_place(_survival_shield_button, 0.0, 1.0, Vector2(34.0, -36.0 - pedal.y - shield.y), shield)
+		_survival_shield_button.pivot_offset = shield * 0.5
+		MobileLayout.scale_children(_survival_shield_button, MobileLayout.DRIVE_SCALE)
+
+func _apply_mobile_insets() -> void:
+	var inset := MobileLayout.side_inset(self)
+	MobileLayout.inset_sides(self, inset)
+	# The offer popup dims the whole screen, including the notch area.
+	MobileLayout.inset_sides(_survival_nitro_offer_modal, -inset)
 
 func _skin_buttons() -> void:
 	# Match Endless mode's wooden pedals (texture, size, anchors, offsets, and press animation).
@@ -849,8 +892,9 @@ func _skin_speedometer() -> void:
 	var gauge := get_node_or_null("SpeedometerGauge") as Control
 	if gauge == null:
 		return
-	# Bottom-right, just left of the gas pedal (gas occupies right -172..-32).
-	var dial := _skin_panel("SurvivalSpeedometer", "survival_hud_speedometer", gauge, 1.0, 1.0, Vector2(-186.0 - sz.x, -18.0 - sz.y), sz)
+	# Bottom-right, just left of the gas pedal (gas occupies right -172..-32; wider on phones).
+	var shift := MobileLayout.SPEEDOMETER_SHIFT if MobileSupport.is_mobile() else 0.0
+	var dial := _skin_panel("SurvivalSpeedometer", "survival_hud_speedometer", gauge, 1.0, 1.0, Vector2(-186.0 - shift - sz.x, -18.0 - sz.y), sz)
 
 	# Live needle: tapered red needle with dark outline and a white highlight, pivoting on the hub.
 	var pivot := Node2D.new()
@@ -1247,7 +1291,8 @@ func _update_survival_shield_button_fx(delta: float) -> void:
 		_survival_shield_button.modulate = Color.WHITE
 	else:
 		_survival_shield_button.scale = Vector2.ONE
-		_survival_shield_button.modulate = Color.WHITE
+		# The art always says READY, so phones dim it until the shield can really be used.
+		_survival_shield_button.modulate = Color(0.5, 0.5, 0.5, 0.85) if MobileSupport.is_mobile() else Color.WHITE
 
 # =========================================================================
 # MOBILE TOUCH CONTROLS
@@ -1255,15 +1300,31 @@ func _update_survival_shield_button_fx(delta: float) -> void:
 
 func _on_gas_down() -> void:
 	Input.action_press("accelerate")
+	MobileSupport.set_pedal_tilt(&"tilt_right", true)
 
 func _on_gas_up() -> void:
 	Input.action_release("accelerate")
+	MobileSupport.set_pedal_tilt(&"tilt_right", false)
 
 func _on_brake_down() -> void:
 	Input.action_press("brake_reverse")
+	MobileSupport.set_pedal_tilt(&"tilt_left", true)
 
 func _on_brake_up() -> void:
 	Input.action_release("brake_reverse")
+	MobileSupport.set_pedal_tilt(&"tilt_left", false)
+
+## Survival releases every driving action while the nitro offer is open. A finger that never left
+## its pedal is still held, so press that pedal's action again when driving resumes.
+func reapply_held_pedals() -> void:
+	if _is_pedal_held(gas_pedal):
+		_on_gas_down()
+	if _is_pedal_held(brake_pedal):
+		_on_brake_down()
+
+func _is_pedal_held(pedal: BaseButton) -> bool:
+	var helper := MultiTouchPedal.attach(pedal)
+	return helper != null and helper.is_held()
 
 func _is_pc_platform() -> bool:
 	return not OS.has_feature("mobile") and not OS.has_feature("android") and not OS.has_feature("ios")
@@ -1343,6 +1404,20 @@ func _on_nitro_button_up() -> void:
 	Input.action_release("nitro")
 	if is_instance_valid(_vehicle_ref) and _vehicle_ref.has_method("set_nitro_active"):
 		_vehicle_ref.set_nitro_active(false)
+
+func _notification(what: int) -> void:
+	if MobileSupport.is_going_to_background(what):
+		_release_nitro_button()
+
+## The pedals release themselves when the app loses focus (MultiTouchPedal); Nitro is a plain
+## button, so it is released here. Toggling `disabled` clears its held state for the next press.
+func _release_nitro_button() -> void:
+	if not is_instance_valid(nitro_button):
+		return
+	_on_nitro_button_up()
+	var was_disabled := nitro_button.disabled
+	nitro_button.disabled = true
+	nitro_button.disabled = was_disabled
 
 func _on_pause_button_pressed() -> void:
 	if is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("toggle_pause"):
@@ -1728,7 +1803,7 @@ func _on_vehicle_crashed() -> void:
 		var best_dist: int = int(game_manager_ref.best_distance) if is_instance_valid(game_manager_ref) and "best_distance" in game_manager_ref else 0
 		message_label.text = "Distance: %d m\nBest: %d m" % [current_dist, best_dist]
 	if retry_hint_label:
-		retry_hint_label.text = "Press [R] to Retry"
+		retry_hint_label.text = "" if MobileSupport.is_mobile() else "Press [R] to Retry"
 
 func _on_run_finished(final_distance: float, coins: int = 0, reason: String = "") -> void:
 	if is_instance_valid(_toast_panel):
@@ -1753,7 +1828,7 @@ func _on_run_finished(final_distance: float, coins: int = 0, reason: String = ""
 		var best_dist: int = int(game_manager_ref.best_distance) if is_instance_valid(game_manager_ref) and "best_distance" in game_manager_ref else int(final_distance)
 		message_label.text = "Distance: %d m\nCoins: %d\nBest: %d m" % [int(final_distance), coins, best_dist]
 	if retry_hint_label:
-		retry_hint_label.text = "Press [R] to Retry"
+		retry_hint_label.text = "" if MobileSupport.is_mobile() else "Press [R] to Retry"
 	_update_best_distance()
 
 # Survival Controller Signal Callbacks

@@ -6,6 +6,8 @@ extends Control
 ## selection persistence via SaveManager, and top navigation according to vintage_car_garage_specification.md.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 
 signal return_to_main_menu_requested
@@ -153,6 +155,9 @@ var _shadow_tween: Tween = null
 const _STAGE_FIT_SIZE := Vector2(520.0, 250.0)
 ## Ground line of the stage, in VehicleDisplay space (just above the floor shadow).
 const _STAGE_GROUND_Y := 128.0
+## Where the wheels touch the lift on the 1280x720 layout; phones scale the stage around it.
+const _STAGE_ANCHOR := Vector2(640.0, 450.0)
+const _PHONE_STAGE_SCALE := 1.2
 var _stage: HomeVehicleShowcase = null
 
 var _vehicles: Array[Dictionary] = []
@@ -164,10 +169,61 @@ func _ready() -> void:
 	_init_vehicle_catalog()
 	_update_coin_display()
 	_connect_signals()
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
 	_display_current_vehicle(true)
 	
 	if is_instance_valid(ambience_player) and not ambience_player.playing:
 		ambience_player.play()
+
+## Phones: thumb-sized buttons, readable text and room for a notch.
+func _apply_mobile_layout() -> void:
+	var card := $BottomShowroomUI/ConsoleCard as Control
+	var margin := card.get_node("CardMargin") as MarginContainer
+	for side in ["margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 8)
+	(margin.get_node("CenterVBox") as VBoxContainer).add_theme_constant_override("separation", 4)
+	MobileLayout.raise_text(card)
+	for spec: Array in [[prev_button, 190.0], [select_button, 340.0], [next_button, 190.0]]:
+		var btn := spec[0] as Button
+		btn.custom_minimum_size = Vector2(float(spec[1]), 74.0)
+		btn.add_theme_font_size_override("font_size", 18)
+		MobileLayout.extend_touch(btn)
+	for btn: TextureButton in [trophy_button, crown_button, share_button, home_button]:
+		btn.custom_minimum_size = Vector2(62.0, 62.0)
+		MobileLayout.extend_touch(btn)
+	MobileLayout.raise_text(info_dialog, 17)
+	info_close_button.custom_minimum_size = Vector2(190.0, MobileLayout.TOUCH_MIN)
+	info_close_button.add_theme_font_size_override("font_size", 20)
+	get_viewport().size_changed.connect(_apply_mobile_insets)
+	_apply_mobile_insets()
+	get_viewport().size_changed.connect(_center_stage_on_phone)
+	_center_stage_on_phone()
+
+## The vehicle, lift and lights are placed for a 1280x720 screen. Phones show a wider (or taller)
+## area, so move them together to the middle of the screen and bring them a little closer.
+func _center_stage_on_phone() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var target := Vector2(view.x * 0.5, _STAGE_ANCHOR.y + (view.y - 720.0) * 0.5)
+	for path: String in ["GarageEnvironment", "LightingEffects", "VehicleDisplay"]:
+		var node := get_node(path) as Node2D
+		if not node.has_meta("pc_position"):
+			node.set_meta("pc_position", node.position)
+		var pc_position: Vector2 = node.get_meta("pc_position")
+		node.position = target + (pc_position - _STAGE_ANCHOR) * _PHONE_STAGE_SCALE
+		node.scale = Vector2.ONE * _PHONE_STAGE_SCALE
+
+func _apply_mobile_insets() -> void:
+	var inset := maxf(36.0, MobileLayout.side_inset(self))
+	var left := $TopUI/LeftPanel as Control
+	var right := $TopUI/RightPanel as Control
+	left.offset_left = inset
+	left.offset_right = inset + 184.0
+	right.offset_left = -inset - 184.0
+	right.offset_right = -inset
+	for panel: Control in [left, right]:
+		panel.offset_top = 12.0
+		panel.offset_bottom = 90.0
 
 func _init_vehicle_catalog() -> void:
 	_vehicles = VehicleRegistry.get_all_vehicles()
@@ -358,6 +414,18 @@ func _play_sfx(path: String) -> void:
 	if is_instance_valid(sfx_player) and ResourceLoader.exists(path):
 		sfx_player.stream = load(path)
 		sfx_player.play()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible and is_inside_tree():
+		# Deferred so the main menu it opens can't receive the same Back press.
+		_on_back_requested.call_deferred()
+
+## Android Back: closes an open info dialog, otherwise returns to the main menu.
+func _on_back_requested() -> void:
+	if is_instance_valid(info_dialog) and info_dialog.visible:
+		_close_info_dialog()
+	else:
+		_on_home_pressed()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

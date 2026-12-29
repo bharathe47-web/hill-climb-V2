@@ -7,6 +7,7 @@ extends Node2D
 const GameManagerScript = preload("res://scripts/core/GameManager.gd")
 const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 ## Reverse torque multiplier in Endless Mode so reverse is controlled without affecting braking or forward drive.
 const ENDLESS_REVERSE_TORQUE_SCALE: float = 0.45
@@ -267,6 +268,8 @@ func _setup_ui() -> void:
 			
 	if is_instance_valid(results_screen) and results_screen.has_method("bind_game_manager"):
 		results_screen.bind_game_manager(game_manager)
+		if not results_screen.menu_requested.is_connected(exit_to_main_menu):
+			results_screen.menu_requested.connect(exit_to_main_menu)
 		
 	if is_instance_valid(pause_menu):
 		if pause_menu.has_method("bind_game_manager"):
@@ -582,6 +585,30 @@ func _reset_pickups_in_node(parent: Node) -> void:
 				child.reset_pickup()
 			if child.get_child_count() > 0:
 				_reset_pickups_in_node(child)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Deferred so a screen opened by this press can't receive the same Back press.
+		_on_back_requested.call_deferred()
+	elif MobileSupport.is_going_to_background(what):
+		_pause_run_if_playing()
+
+## Android Back: driving = pause, paused = resume, Game Over = main menu.
+func _on_back_requested() -> void:
+	if not is_instance_valid(game_manager):
+		return
+	match game_manager.current_state:
+		GameManagerScript.RunState.PLAYING:
+			_pause_run_if_playing()
+		GameManagerScript.RunState.PAUSED:
+			if is_instance_valid(pause_menu):
+				pause_menu._on_resume_pressed()
+		GameManagerScript.RunState.FINISHED:
+			exit_to_main_menu()
+
+func _pause_run_if_playing() -> void:
+	if is_instance_valid(game_manager) and game_manager.current_state == GameManagerScript.RunState.PLAYING:
+		game_manager.pause_run(true)
 
 func restart_game() -> void:
 	if is_instance_valid(game_manager):

@@ -7,6 +7,8 @@ extends Control
 ## open editorial typography, and a sleek bottom filmstrip switcher.
 
 const RouteData = preload("res://resources/routes/RouteData.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
 
 signal route_selected(route: RouteData)
@@ -172,6 +174,8 @@ func _ready() -> void:
 	if is_instance_valid(pins_container):
 		pins_container.resized.connect(_reposition_map_pins)
 
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
 	refresh_routes()
 
 	if is_instance_valid(back_button):
@@ -223,6 +227,30 @@ func _play_click_sfx() -> void:
 		add_child(_click_sfx)
 	if is_instance_valid(_click_sfx) and _click_sfx.stream != null and _click_sfx.is_inside_tree():
 		_click_sfx.play()
+
+## Phones: readable text, thumb-sized Back/Drive buttons and room for a notch.
+func _apply_mobile_layout() -> void:
+	MobileLayout.raise_text(self)
+	back_button.custom_minimum_size = Vector2(120.0, 62.0)
+	back_button.add_theme_font_size_override("font_size", 18)
+	MobileLayout.extend_touch(back_button)
+	start_button.custom_minimum_size = Vector2(280.0, 74.0)
+	start_button.add_theme_font_size_override("font_size", 22)
+	MobileLayout.extend_touch(start_button)
+	($InfoStage as VBoxContainer).add_theme_constant_override("separation", 10)
+	get_viewport().size_changed.connect(_apply_mobile_insets)
+	_apply_mobile_insets()
+
+func _apply_mobile_insets() -> void:
+	var inset := maxf(36.0, MobileLayout.side_inset(self))
+	MobileLayout.inset_sides($TopBar as Control, inset)
+	MobileLayout.inset_sides(route_cards_container, inset)
+	var map := $AtlasMapStage as Control
+	map.offset_left = inset + 8.0
+	map.offset_right = inset + 528.0
+	var info := $InfoStage as Control
+	info.offset_left = -inset - 604.0
+	info.offset_right = -inset - 8.0
 
 func refresh_routes() -> void:
 	all_routes = RouteRegistry.get_all_routes()
@@ -290,6 +318,9 @@ func _populate_map_pins() -> void:
 		hit.add_theme_stylebox_override("focus", focus_sb)
 		var target_route: RouteData = r
 		hit.pressed.connect(func(): _on_card_selected(target_route))
+		if MobileSupport.is_mobile():
+			hit.custom_minimum_size = Vector2(56, 56)
+			hit.size = Vector2(56, 56)
 		pins_container.add_child(hit)
 		_pin_nodes[state_id] = hit
 
@@ -417,6 +448,8 @@ func _populate_state_cards() -> void:
 		tab.add_child(hit_btn)
 
 		route_cards_container.add_child(tab)
+		if MobileSupport.is_mobile():
+			MobileLayout.raise_text(tab)
 
 func _on_card_selected(route: RouteData) -> void:
 	if selected_route != null and route.state_id == selected_route.state_id:
@@ -519,6 +552,8 @@ func _update_details_panel() -> void:
 		stats_row.add_child(_make_stat_column(str(selected_route.get_checkpoint_count()), "Stops"))
 		stats_row.add_child(_make_stat_column(str(prof.get("terrain", "Highway")), "Terrain"))
 		stats_row.add_child(_make_stat_column(str(prof.get("atmosphere", "Clear")), "Atmosphere"))
+		if MobileSupport.is_mobile():
+			MobileLayout.raise_text(stats_row)
 
 	if is_instance_valid(journey_label):
 		if selected_route.state_id == "telangana":
@@ -551,7 +586,8 @@ func _update_details_panel() -> void:
 			var stars_str := ("★".repeat(clampi(s_cnt, 0, 3))) + ("☆".repeat(maxi(0, 3 - s_cnt)))
 			medal_suffix = "  ·  %s  Best %.1fs" % [stars_str, float(rec.get("best_time_s", 0.0))]
 		if selected_route.is_unlocked:
-			route_quick_hint.text = "Enter to drive  ·  Arrow keys to browse" + medal_suffix
+			var hint := "Tap a state to browse" if MobileSupport.is_mobile() else "Enter to drive  ·  Arrow keys to browse"
+			route_quick_hint.text = hint + medal_suffix
 		else:
 			var req3 := RouteRegistry.get_required_state_for(selected_route.state_id)
 			route_quick_hint.text = "Finish %s to unlock this highway" % req3
@@ -575,7 +611,8 @@ func _on_start_pressed() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible and is_inside_tree():
 		_play_click_sfx()
-		return_to_main_menu_requested.emit()
+		# Deferred so the main menu it opens can't receive the same Back press.
+		return_to_main_menu_requested.emit.call_deferred()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

@@ -9,6 +9,7 @@ const RouteData = preload("res://resources/routes/RouteData.gd")
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const StateSelectionScene = preload("res://scenes/modes/indian_roads/StateSelection.tscn")
@@ -473,6 +474,32 @@ func _trigger_restart_from_start(title: String, subtitle: String, is_fatal_death
 			return
 		start_route(active_route)
 	)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Deferred so a screen opened by this press can't receive the same Back press.
+		_on_back_requested.call_deferred()
+	elif MobileSupport.is_going_to_background(what) and current_state == ModeState.PLAYING \
+			and is_inside_tree() and not get_tree().paused:
+		_on_pause_requested()
+
+## Android Back: driving = pause, paused = resume, map / landmark info = close,
+## results = route selection. Route selection itself handles Back in StateSelectionController.
+func _on_back_requested() -> void:
+	if is_instance_valid(hud) and hud.is_landmark_info_open():
+		hud.close_landmark_info_modal()
+		return
+	match current_state:
+		ModeState.PLAYING:
+			_on_pause_requested()
+		ModeState.PAUSED:
+			if is_instance_valid(route_map_overlay) and route_map_overlay.visible:
+				route_map_overlay._on_close_pressed()
+			elif is_instance_valid(pause_menu) and pause_menu.visible:
+				pause_menu._on_resume_pressed()
+		ModeState.COMPLETED:
+			if is_instance_valid(victory_screen) and victory_screen.visible:
+				open_state_selection()
 
 func _on_pause_requested() -> void:
 	if current_state != ModeState.PLAYING:

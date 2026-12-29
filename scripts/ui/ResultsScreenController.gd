@@ -19,6 +19,10 @@ extends Control
 var game_manager_ref: Node
 var _entrance_tween: Tween = null
 
+## Phones only: the Main Menu button next to Retry.
+signal menu_requested
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -120,6 +124,12 @@ func _play_entrance_animation() -> void:
 	_entrance_tween.tween_property(card_panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_entrance_tween.tween_property(card_panel, "modulate:a", 1.0, 0.2)
 
+func _on_menu_pressed() -> void:
+	if is_instance_valid(click_audio):
+		click_audio.play()
+	visible = false
+	menu_requested.emit()
+
 func _on_retry_pressed() -> void:
 	if is_instance_valid(click_audio):
 		click_audio.play()
@@ -182,3 +192,20 @@ func apply_wooden_skin() -> void:
 		WoodenGameOverSkin.place(retry_button, art, WoodenGameOverSkin.BUTTON_SLOT, s)
 		WoodenGameOverSkin.style_button(retry_button, s, int(round(64.0 * s)))
 		retry_button.text = "RETRY AGAIN"
+		if MobileSupport.is_mobile():
+			_add_mobile_menu_button(art, s)
+
+## Splits the plank slot in two: Retry on the left, Main Menu on the right.
+func _add_mobile_menu_button(art: Control, s: float) -> void:
+	var slot := WoodenGameOverSkin.BUTTON_SLOT
+	var half := Vector2((slot.size.x - 24.0) * 0.5, slot.size.y)
+	WoodenGameOverSkin.place(retry_button, art, Rect2(slot.position, half), s)
+	WoodenGameOverSkin.style_button(retry_button, s, 19)
+	retry_button.text = "RETRY"
+	var menu_button := Button.new()
+	menu_button.name = "MainMenuButton"
+	menu_button.text = "MAIN MENU"
+	art.add_child(menu_button)
+	WoodenGameOverSkin.place(menu_button, art, Rect2(slot.position + Vector2(half.x + 24.0, 0.0), half), s)
+	WoodenGameOverSkin.style_button(menu_button, s, 19)
+	menu_button.pressed.connect(_on_menu_pressed)

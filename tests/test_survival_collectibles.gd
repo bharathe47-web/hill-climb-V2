@@ -91,7 +91,12 @@ func _run() -> void:
 	veh.global_position = target.global_position
 	for i in 6:
 		await physics_frame
-	check(sp.coins_collected == after_first, "Already-collected coins cannot be collected twice")
+	# The car may legitimately touch neighbouring coins while it is moved; each still counts once.
+	var touched_total := 0
+	for p in snapshot:
+		if is_instance_valid(p) and p.is_collected:
+			touched_total += 1
+	check(sp.coins_collected == before + touched_total, "Already-collected coins cannot be collected twice")
 	var hud = surv.hud
 	var coins_label: Label = hud.get_node("%CoinsLabel")
 	check(coins_label.text == str(sp.coins_collected), "HUD coin label shows %s" % coins_label.text)
@@ -105,12 +110,13 @@ func _run() -> void:
 	sp._make_pickup(load("res://scenes/modes/survival/collectibles/survival_fuel_can.tscn"), veh.global_position, sp.fuel_amount)
 	for i in 6:
 		await physics_frame
-	check(is_equal_approx(veh.current_fuel, 55.0), "Fuel can restores %.0f (20 -> %.0f)" % [sp.fuel_amount, veh.current_fuel])
+	# A little fuel burns during the 6 frames.
+	check(veh.current_fuel > 54.0 and veh.current_fuel <= 55.0, "Fuel can restores %.0f (20 -> %.0f)" % [sp.fuel_amount, veh.current_fuel])
 	veh.current_fuel = veh.max_fuel - 5.0
 	sp._make_pickup(load("res://scenes/modes/survival/collectibles/survival_fuel_can.tscn"), veh.global_position, sp.fuel_amount)
 	for i in 6:
 		await physics_frame
-	check(is_equal_approx(veh.current_fuel, veh.max_fuel), "Fuel never exceeds max (%.1f / %.1f)" % [veh.current_fuel, veh.max_fuel])
+	check(veh.current_fuel > veh.max_fuel - 1.0 and veh.current_fuel <= veh.max_fuel, "Fuel never exceeds max (%.1f / %.1f)" % [veh.current_fuel, veh.max_fuel])
 
 	print("-> Fuel scheduling")
 	veh.global_position = Vector2(veh.global_position.x + 8000.0, veh.global_position.y - 100.0)

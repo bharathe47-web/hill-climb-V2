@@ -7,6 +7,8 @@ extends Control
 ## Scene switching stays in Main.gd via the signals below.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 
 signal start_game_requested
 signal start_survival_requested(difficulty: int)
@@ -46,6 +48,8 @@ var _hills_forest: Control = null
 
 func _ready() -> void:
 	_connect_signals()
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
 	resized.connect(_layout)
 	_layout()
 	refresh_vehicle()
@@ -97,12 +101,24 @@ func _layout() -> void:
 	stage.position = Vector2(0.0, size.y - DESIGN_SIZE.y * s)
 	var q := QUIT_SIZE * s
 	quit_button.size = Vector2(q, q)
-	quit_button.position = Vector2(size.x - QUIT_MARGIN_RIGHT * s - q, maxf(QUIT_MARGIN_TOP * s, 8.0))
+	var inset := MobileLayout.side_inset(self) if MobileSupport.is_mobile() else 0.0
+	quit_button.position = Vector2(size.x - maxf(QUIT_MARGIN_RIGHT * s, inset) - q, maxf(QUIT_MARGIN_TOP * s, 8.0))
 	quit_button.pivot_offset = quit_button.size * 0.5
 	if is_instance_valid(settings_button):
 		settings_button.size = Vector2(q, q)
 		settings_button.position = Vector2(quit_button.position.x - q - 16.0 * s, quit_button.position.y)
 		settings_button.pivot_offset = settings_button.size * 0.5
+
+## Phones: thumb-sized Yes/No buttons and a clearer font for the question.
+func _apply_mobile_layout() -> void:
+	for btn: TextureButton in [settings_button, quit_button]:
+		MobileLayout.extend_touch(btn, Vector2(77.0, MobileLayout.TOUCH_MIN))
+	for btn: Button in [quit_yes_button, quit_no_button]:
+		btn.custom_minimum_size = Vector2(180.0, MobileLayout.TOUCH_MIN)
+		btn.add_theme_font_size_override("font_size", 24)
+	var message := quit_dialog.get_node("Center/Panel/Margin/VBox/Message") as Label
+	message.add_theme_font_override("font", quit_yes_button.get_theme_font("font"))
+	message.add_theme_font_size_override("font_size", 18)
 
 func _on_endless_pressed() -> void:
 	start_game_requested.emit()
@@ -152,6 +168,8 @@ func _on_quit_confirmed() -> void:
 func _notification(what: int) -> void:
 	# Android back button: ask before leaving the game instead of closing immediately.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
+		if get_tree().get_first_node_in_group(SettingsMenuController.OPEN_GROUP) != null:
+			return  # Settings is open on top and closes itself.
 		if quit_dialog.visible:
 			_close_quit_dialog()
 		elif difficulty_layer.visible:

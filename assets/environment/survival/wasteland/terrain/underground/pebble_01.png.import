@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/pebble_01.png-c7c9e4d16922238b158f3f6b2dc96f8
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

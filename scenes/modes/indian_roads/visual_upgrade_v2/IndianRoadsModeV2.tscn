@@ -39,6 +39,7 @@ process_callback = 0
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
 script = ExtResource("2_camera")
+phone_framing = true
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 

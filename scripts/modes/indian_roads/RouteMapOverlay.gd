@@ -2,6 +2,8 @@ class_name RouteMapOverlay
 extends Control
 
 const RoadsideLandmarkRegistry = preload("res://scripts/modes/indian_roads/RoadsideLandmarkRegistry.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
 
 ## RouteMapOverlay: In-game interactive tourism route map modal dialog for Indian Roads mode.
@@ -91,7 +93,21 @@ func _ready() -> void:
 	if is_instance_valid(resume_button):
 		resume_button.pressed.connect(_on_close_pressed)
 
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
 	_setup_route_canvas()
+
+## Phones: a larger map window with readable text and thumb-sized buttons.
+func _apply_mobile_layout() -> void:
+	($CenterContainer/ModalPanel as Control).custom_minimum_size = Vector2(1160.0, 690.0)
+	($CenterContainer/ModalPanel/Margin/MainVBox/ContentHBox/MapContainer as Control).custom_minimum_size.x = 440.0
+	MobileLayout.raise_text(self, 16)
+	close_button.custom_minimum_size = Vector2(MobileLayout.TOUCH_MIN, 68.0)
+	close_button.add_theme_font_size_override("font_size", 26)
+	MobileLayout.extend_touch(close_button)
+	resume_button.custom_minimum_size = Vector2(320.0, 72.0)
+	resume_button.add_theme_font_size_override("font_size", 20)
+	MobileLayout.extend_touch(resume_button)
 
 func _setup_route_canvas() -> void:
 	if is_instance_valid(state_map_rect) and _route_canvas == null:
@@ -258,7 +274,9 @@ func _draw_route_overlay() -> void:
 				txt_offset = Vector2(8, 4)
 				if pt.x > map_rect.position.x + map_rect.size.x * 0.65:
 					txt_offset = Vector2(-75, 4)
-			_route_canvas.draw_string(font_narrow, pt + txt_offset, label_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.85))
+			if MobileSupport.is_mobile():
+				_route_canvas.draw_string_outline(font_narrow, pt + txt_offset, label_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 6, Color(0.05, 0.08, 0.14, 0.95))
+			_route_canvas.draw_string(font_narrow, pt + txt_offset, label_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 12 if MobileSupport.is_mobile() else 9, Color(1, 1, 1, 0.85))
 
 	# 6. Draw Player Marker (Pulsing glowing target pin)
 	_route_canvas.draw_circle(player_screen_pos, 11.0, Color(1.0, 0.85, 0.2, 0.4))
@@ -266,7 +284,7 @@ func _draw_route_overlay() -> void:
 	_route_canvas.draw_circle(player_screen_pos, 3.5, Color(0.08, 0.12, 0.18, 1.0))
 
 	if font_narrow:
-		_route_canvas.draw_string(font_narrow, player_screen_pos + Vector2(12, -4), "YOU (%dm)" % int(_current_dist_m), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.95, 0.35, 1.0))
+		_route_canvas.draw_string(font_narrow, player_screen_pos + Vector2(12, -4), "YOU (%dm)" % int(_current_dist_m), HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if MobileSupport.is_mobile() else 10, Color(1.0, 0.95, 0.35, 1.0))
 
 func _populate_waypoints(route: RouteData, cur_dist_m: float) -> void:
 	if not is_instance_valid(waypoints_vbox):
@@ -393,6 +411,8 @@ func _populate_waypoints(route: RouteData, cur_dist_m: float) -> void:
 		row.add_child(info_vbox)
 
 		waypoints_vbox.add_child(row)
+		if MobileSupport.is_mobile():
+			MobileLayout.raise_text(row)
 
 func _on_close_pressed() -> void:
 	var tw := create_tween()
