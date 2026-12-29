@@ -357,6 +357,7 @@ func _init_transition_overlays() -> void:
 	_heaven_golden_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_heaven_golden_flash.color = Color(1.0, 0.95, 0.75, 0.0)
 	_heaven_golden_flash.material = _make_radial_mask_material(false, 1.1)
+	_heaven_golden_flash.visible = false
 	_overlay_layer.add_child(_heaven_golden_flash)
 	
 	_hell_darkness_vignette = ColorRect.new()
@@ -365,6 +366,7 @@ func _init_transition_overlays() -> void:
 	_hell_darkness_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hell_darkness_vignette.color = Color(0.12, 0.02, 0.02, 0.0)
 	_hell_darkness_vignette.material = _make_radial_mask_material(true, 0.85)
+	_hell_darkness_vignette.visible = false
 	_overlay_layer.add_child(_hell_darkness_vignette)
 	
 	_cloud_tunnel_overlay = ColorRect.new()
@@ -373,6 +375,7 @@ func _init_transition_overlays() -> void:
 	_cloud_tunnel_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cloud_tunnel_overlay.color = Color(0.95, 0.98, 1.0, 0.0)
 	_cloud_tunnel_overlay.material = _make_radial_mask_material(false, 1.3)
+	_cloud_tunnel_overlay.visible = false
 	_overlay_layer.add_child(_cloud_tunnel_overlay)
 	
 	_geyser_escape_flash = ColorRect.new()
@@ -381,6 +384,7 @@ func _init_transition_overlays() -> void:
 	_geyser_escape_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_geyser_escape_flash.color = Color(1.0, 0.45, 0.15, 0.0)
 	_geyser_escape_flash.material = _make_radial_mask_material(true, 0.7)
+	_geyser_escape_flash.visible = false
 	_overlay_layer.add_child(_geyser_escape_flash)
 
 	_hell_heat_shimmer_overlay = ColorRect.new()
@@ -1014,6 +1018,11 @@ func _process(delta: float) -> void:
 		_process_heaven_exit_transition(delta)
 
 	_update_lava_chase_edge_pulse(delta)
+	for ov in [_heaven_golden_flash, _hell_darkness_vignette, _cloud_tunnel_overlay, _geyser_escape_flash]:
+		if is_instance_valid(ov):
+			var want_vis: bool = ov.color.a > 0.002
+			if ov.visible != want_vis:
+				ov.visible = want_vis
 
 	if _heaven_phase == HeavenTransitionPhase.NONE:
 		_update_heaven_approach_clouds(delta)
