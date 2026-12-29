@@ -85,3 +85,4 @@ textures/vram_compression/import_etc2_astc=true
 [autoload]
 
 PerfOverlay="*res://scripts/core/PerfOverlay.gd"
+QualityManager="*res://scripts/core/QualityManager.gd"

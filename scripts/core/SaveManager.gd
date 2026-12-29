@@ -16,6 +16,7 @@ const DEFAULT_SAVE_DATA: Dictionary = {
 	"sound_volume": 1.0,
 	"music_volume": 1.0,
 	"haptics_enabled": true,
+	"quality_mode": 0,
 	"selected_vehicle_id": "blue_flame_truck",
 	"survival_difficulty": 0,
 	"unlocked_vehicles": ["blue_flame_truck"],
@@ -198,6 +199,15 @@ static func get_haptics_enabled() -> bool:
 static func set_haptics_enabled(value: bool) -> bool:
 	var data := load_save()
 	data["haptics_enabled"] = bool(value)
+	return save_game(data)
+
+static func get_quality_mode() -> int:
+	var data := load_save()
+	return clampi(int(data.get("quality_mode", 0)), 0, 2)
+
+static func set_quality_mode(mode: int) -> bool:
+	var data := load_save()
+	data["quality_mode"] = clampi(mode, 0, 2)
 	return save_game(data)
 
 static func get_survival_difficulty() -> int:
