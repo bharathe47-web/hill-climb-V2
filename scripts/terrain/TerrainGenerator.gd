@@ -1072,7 +1072,13 @@ func _create_segment(
 	seg.amplitude = amp
 	seg.start_slope = start_s
 	seg.end_slope = end_s
-	seg.samples_count = clampi(int(length_val / 28.0), 16, 72)
+	match type:
+		TerrainSegment.SegmentType.FLAT:
+			seg.samples_count = clampi(int(length_val / 200.0), 8, 12)
+		TerrainSegment.SegmentType.GENTLE_HILLS, TerrainSegment.SegmentType.ROLLING_WAVES:
+			seg.samples_count = clampi(int(length_val / 48.0), 14, 48)
+		_:
+			seg.samples_count = clampi(int(length_val / 28.0), 16, 72)
 	seg.rebuild_segment()
 	return seg
 
