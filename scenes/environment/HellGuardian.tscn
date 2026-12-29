@@ -1,11 +1,11 @@
 [gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/environment/HeavenGuardian.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png" id="2_masonry"]
+[ext_resource type="Texture2D" path="res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.webp" id="2_masonry"]
 [ext_resource type="SpriteFrames" path="res://assets/environments/hell/architecture/torches/torch_burn.tres" id="3_torch"]
 [ext_resource type="SpriteFrames" path="res://assets/environments/hell/architecture/braziers/brazier_fire.tres" id="4_brazier"]
-[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.png" id="5_glow"]
-[ext_resource type="Texture2D" path="res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.png" id="6_spark"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.webp" id="5_glow"]
+[ext_resource type="Texture2D" path="res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.webp" id="6_spark"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_hell_guardian"]
 friction = 0.85

@@ -511,8 +511,8 @@ const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/co
 const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
 const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png")
 const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_subsoil_v2.png")
-const TEX_HELL_DECK: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.png")
-const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.png")
+const TEX_HELL_DECK: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.webp")
+const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.webp")
 
 # Survival (Destroyed City theme) terrain visuals come from AbandonedCityTerrainVisuals
 # (res://assets/modes/survival/abandoned_city/). Legacy wasteland/ and destroyed_city/ textures
@@ -520,39 +520,39 @@ const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/arch
 
 # Preloaded countryside scenery textures
 const TEX_BUSHES: Array = [
-	preload("res://assets/environment/countryside/bushes/bush_berry.png")
+	preload("res://assets/environment/countryside/bushes/bush_berry.webp")
 ]
 const TEX_FLOWERS: Array = [
-	preload("res://assets/environment/countryside/plants/fern_wild.png"),
-	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
+	preload("res://assets/environment/countryside/plants/fern_wild.webp"),
+	preload("res://assets/environment/countryside/plants/grass_clump_dense.webp")
 ]
 const TEX_HEAVEN_FLOWERS: Array = [
-	preload("res://assets/environment/countryside/plants/fern_wild.png"),
-	preload("res://assets/environment/countryside/plants/grass_clump_dense.png")
+	preload("res://assets/environment/countryside/plants/fern_wild.webp"),
+	preload("res://assets/environment/countryside/plants/grass_clump_dense.webp")
 ]
-const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.png")
-const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.png")
-const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.png")
-var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.png")
+const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.webp")
+const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.webp")
+const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.webp")
+var TEX_HELL_BRIDGE_ARCH: Texture2D = load("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.webp")
 var FRAMES_HELL_TORCH: SpriteFrames = load("res://assets/environments/hell/architecture/torches/torch_burn.tres")
 const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
 const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
-const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.png")
-const TEX_HEAVEN_RAMP_SIGN: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_sign.png")
-const TEX_HEAVEN_RAMP_POST: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_post.png")
-const TEX_CRACKED_ASPHALT: Texture2D = preload("res://assets/terrain/landslide/cracked_asphalt_road.png")
-const TEX_LANDSLIDE_SURFACE: Texture2D = preload("res://assets/terrain/landslide/landslide_collapse_surface.png")
+const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.webp")
+const TEX_HEAVEN_RAMP_SIGN: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_sign.webp")
+const TEX_HEAVEN_RAMP_POST: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_post.webp")
+const TEX_CRACKED_ASPHALT: Texture2D = preload("res://assets/terrain/landslide/cracked_asphalt_road.webp")
+const TEX_LANDSLIDE_SURFACE: Texture2D = preload("res://assets/terrain/landslide/landslide_collapse_surface.webp")
 const TEX_LANDSLIDE_ROCKS: Array = [
 	preload("res://assets/terrain/landslide/falling_rock_01.png"),
 	preload("res://assets/terrain/landslide/falling_rock_02.png")
 ]
 const TEX_HELL_ROCKS: Array = [
-	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
+	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
 ]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
-const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.png")
+const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.webp")
 const TEX_PROPS: Array = [
-	preload("res://assets/environment/countryside/props/stone_cluster_small.png")
+	preload("res://assets/environment/countryside/props/stone_cluster_small.webp")
 ]
 
 func _apply_geometry() -> void:
@@ -1437,7 +1437,7 @@ func _build_decorations() -> void:
 		var arch_pt := generated_surface_points[arch_idx]
 		var arch := Sprite2D.new()
 		arch.name = "TransitionGoldenGateway"
-		arch.texture = load("res://assets/environments/heaven/architecture/heaven_golden_archway.png")
+		arch.texture = load("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
 		arch.scale = Vector2(0.55, 0.55)
 		arch.offset = Vector2(0, -arch.texture.get_height() * 0.5)
 		arch.position = arch_pt + Vector2(0, 10)
@@ -1514,7 +1514,7 @@ func _build_decorations() -> void:
 		var col_pt := generated_surface_points[col_idx]
 		var col := Sprite2D.new()
 		col.name = "ReturnPalaceColumn"
-		col.texture = load("res://assets/environments/heaven/architecture/heaven_palace_column.png")
+		col.texture = load("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
 		col.scale = Vector2(0.4, 0.4)
 		col.offset = Vector2(0, -col.texture.get_height() * 0.5)
 		col.position = col_pt + Vector2(0, 10)
@@ -1526,7 +1526,7 @@ func _build_decorations() -> void:
 		var exit_pt := generated_surface_points[exit_arch_idx]
 		var exit_arch := Sprite2D.new()
 		exit_arch.name = "ReturnGoldenGateway"
-		exit_arch.texture = load("res://assets/environments/heaven/architecture/heaven_golden_archway.png")
+		exit_arch.texture = load("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
 		exit_arch.scale = Vector2(0.55, 0.55)
 		exit_arch.offset = Vector2(0, -exit_arch.texture.get_height() * 0.5)
 		exit_arch.position = exit_pt + Vector2(0, 10)

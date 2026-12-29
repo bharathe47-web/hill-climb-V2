@@ -7,10 +7,10 @@ extends Area2D
 
 signal vehicle_entered_lava(hazard: LavaRiverHazard, vehicle: Node)
 
-const TEX_FOREGROUND_LAVA: Texture2D = preload("res://assets/environments/hell/vfx/lava/foreground_lava_river.png")
+const TEX_FOREGROUND_LAVA: Texture2D = preload("res://assets/environments/hell/vfx/lava/foreground_lava_river.webp")
 const TEX_LAVA_STRIP: Texture2D = preload("res://assets/environments/hell/vfx/lava/lava_strip8.png")
-const TEX_EMBER_ORB: Texture2D = preload("res://assets/environments/hell/vfx/particles/floating_ember_orb.png")
-const TEX_SPARK: Texture2D = preload("res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.png")
+const TEX_EMBER_ORB: Texture2D = preload("res://assets/environments/hell/vfx/particles/floating_ember_orb.webp")
+const TEX_SPARK: Texture2D = preload("res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.webp")
 const SHADER_MOLTEN_LAVA: Shader = preload("res://scripts/shaders/molten_lava_flow.gdshader")
 
 @export var cycle_index: int = 0

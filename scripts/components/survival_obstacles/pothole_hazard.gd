@@ -7,7 +7,7 @@ extends Area2D
 
 signal vehicle_entered_pothole(vehicle_ref: Node, impact_pos: Vector2)
 
-const TEX_SMOKE_DUST: Texture2D = preload("res://assets/obstacles/survival/pothole/road_impact_dust_smoke_effect.png")
+const TEX_SMOKE_DUST: Texture2D = preload("res://assets/obstacles/survival/pothole/road_impact_dust_smoke_effect.webp")
 
 @export var speed_penalty_factor: float = 0.55 # 45% speed reduction
 @export var vertical_bounce_impulse: float = -180.0

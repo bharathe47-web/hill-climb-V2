@@ -10,7 +10,7 @@ extends Node2D
 signal approach_entered(lip_world_pos: Vector2, cycle_idx: int)
 signal break_triggered(lip_world_pos: Vector2, cycle_idx: int, drop_height: float)
 
-const TEX_MARBLE_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.png")
+const TEX_MARBLE_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.webp")
 const TEX_SPARK: Texture2D = preload("res://assets/environments/heaven/vfx/particles/spark_01.png")
 
 const FRAGMENT_COUNT: int = 5

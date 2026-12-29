@@ -8,7 +8,7 @@ extends Node2D
 signal obstacle_hit(obstacle_id: String, hit_position: Vector2)
 signal burning_impact_occurred(impact_position: Vector2, terrain_angle: float)
 
-const TEX_IMPACT_EXPLOSION: Texture2D = preload("res://assets/obstacles/survival/burning_asteroid/burning_asteroid_impact_effect.png")
+const TEX_IMPACT_EXPLOSION: Texture2D = preload("res://assets/obstacles/survival/burning_asteroid/burning_asteroid_impact_effect.webp")
 const SFX_IMPACT: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/flaming_asteroid_impact.wav")
 const PotholeScene: PackedScene = preload("res://scenes/modes/survival/hazards/pothole_hazard.tscn")
 const LandingBurstScene: PackedScene = preload("res://scenes/modes/survival/hazards/landing_burst.tscn")

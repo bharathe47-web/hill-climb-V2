@@ -160,6 +160,6 @@ static func _get_frames(k: int) -> SpriteFrames:
 	else:
 		sf.add_frame(&"idle", FUEL_CAN_TEXTURE)
 		for i in range(1, 7):
-			sf.add_frame(&"pop", load("%s%s%02d.png" % [dir, pop_prefix, i]))
+			sf.add_frame(&"pop", load("%s%s%02d.webp" % [dir, pop_prefix, i]))
 	_frames_cache[k] = sf
 	return sf
