@@ -32,7 +32,7 @@ signal heaven_exit_break_entered(lip_world_pos: Vector2, cycle_idx: int, drop_he
 ## How far ahead of the target terrain should be generated (in pixels)
 @export var generate_ahead_distance: float = 3000.0
 ## How far behind the target terrain should be removed (in pixels)
-@export var despawn_behind_distance: float = 40000.0
+@export var despawn_behind_distance: float = 6000.0
 @export var portal_despawn_behind_distance: float = 60000.0
 ## Default length of each generated terrain segment
 @export var default_segment_length: float = 1000.0
@@ -137,6 +137,8 @@ var rng := RandomNumberGenerator.new()
 
 # Track all active pickups spawned across segments for clean recycling
 var _spawned_pickups: Array[Node2D] = []
+var _rear_wall_body: StaticBody2D = null
+var _rear_wall_x: float = -INF
 
 # --- Optional fixed track end (Survival destination). Off by default: other modes stay endless. ---
 ## World x of the finish line; negative = endless track.
@@ -164,7 +166,55 @@ func _ready() -> void:
 	_connect_game_manager_signals()
 	
 	# Pre-seed initial track with safe starting segment
+	_ensure_rear_wall()
 	_generate_initial_track()
+
+func _ensure_rear_wall() -> void:
+	if is_instance_valid(_rear_wall_body):
+		return
+	_rear_wall_body = StaticBody2D.new()
+	_rear_wall_body.name = "RearBoundaryWall"
+	_rear_wall_body.collision_layer = 1
+	_rear_wall_body.collision_mask = 2
+	var shape_node := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(32.0, 8000.0)
+	shape_node.shape = rect
+	_rear_wall_body.add_child(shape_node)
+	add_child(_rear_wall_body)
+	_rear_wall_body.global_position = Vector2(initial_spawn_point.x - 16.0, 400.0)
+	_rear_wall_x = -INF
+
+func _advance_rear_wall_to_active_edge() -> void:
+	if active_segments.is_empty():
+		return
+	_ensure_rear_wall()
+	var left_edge := active_segments[0].global_position.x
+	var target_x := left_edge - 16.0
+	if target_x > _rear_wall_x:
+		_rear_wall_x = target_x
+		var surf_y := active_segments[0].global_position.y + active_segments[0].get_surface_y_at(0.0)
+		_rear_wall_body.global_position = Vector2(_rear_wall_x, surf_y)
+
+func _set_segment_active(seg: TerrainSegment, active: bool) -> void:
+	seg.visible = active
+	seg.set_process(active)
+	seg.set_physics_process(active)
+	if "collision_polygon" in seg and is_instance_valid(seg.collision_polygon):
+		seg.collision_polygon.set_deferred("disabled", not active)
+	_set_segment_fx_active(seg, active)
+
+func _set_segment_fx_active(node: Node, active: bool) -> void:
+	for child in node.get_children():
+		if child is CPUParticles2D or child is GPUParticles2D:
+			child.emitting = active
+		elif child is AnimatedSprite2D:
+			if active:
+				child.play()
+			else:
+				child.pause()
+		if child.get_child_count() > 0:
+			_set_segment_fx_active(child, active)
 
 func _connect_game_manager_signals() -> void:
 	if not is_inside_tree() or not get_tree():
@@ -759,9 +809,10 @@ func _update_culling(target_x: float) -> void:
 			# Recycle pickups attached to this segment
 			_cull_pickups_for_segment(first_seg)
 			
-			# Pool segment instead of freeing to avoid GC spikes
-			first_seg.visible = false
+			# Pool segment instead of freeing to avoid GC spikes; disable collision, processing, and FX
+			_set_segment_active(first_seg, false)
 			segment_pool.append(first_seg)
+			_advance_rear_wall_to_active_edge()
 		else:
 			break
 
@@ -982,7 +1033,7 @@ func _create_segment(
 	# Recycle from pool if available
 	if not segment_pool.is_empty():
 		seg = segment_pool.pop_back()
-		seg.visible = true
+		_set_segment_active(seg, true)
 	elif terrain_segment_scene:
 		seg = terrain_segment_scene.instantiate() as TerrainSegment
 	else:
@@ -1304,6 +1355,9 @@ func clear_terrain() -> void:
 	total_fuel_spawned = 0
 	active_terrain_profile = normal_terrain_profile
 	next_attach_point = initial_spawn_point
+	_rear_wall_x = -INF
+	if is_instance_valid(_rear_wall_body):
+		_rear_wall_body.global_position = Vector2(initial_spawn_point.x - 16.0, initial_spawn_point.y)
 
 ## Returns the live branching state. The exported flag is an explicit manual
 ## override; controller mode is read dynamically so changing schedules at
