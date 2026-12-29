@@ -25,7 +25,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/navigation/timber_frame_left.png" id="35_frame_l"]
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/navigation/timber_frame_right.png" id="36_frame_r"]
 [ext_resource type="Script" path="res://scripts/ui/home/HomeSignChains.gd" id="39_sign_chains"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/interface_menu_music.mp3" id="40_menu_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/converted/interface_menu_music.mp3" id="40_menu_music"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_crossbar_l"]
 atlas = ExtResource("35_frame_l")

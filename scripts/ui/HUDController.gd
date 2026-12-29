@@ -8,6 +8,8 @@ extends Control
 # Loaded once at parse time rather than via load() inside _spawn_coin_popup(), which would
 # otherwise re-touch the resource cache on every single coin pickup.
 const _COIN_POPUP_FONT: FontFile = preload("res://assets/fonts/Boxy-Bold.ttf")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 
 @onready var distance_label: Label = %DistanceLabel
 @onready var best_distance_label: Label = %BestDistanceLabel
@@ -242,15 +244,19 @@ func _spring_toward_angle(current: float, target: float, delta: float, is_rpm: b
 
 func _on_gas_down() -> void:
 	Input.action_press("accelerate")
+	MobileSupport.set_pedal_tilt(&"tilt_right", true)
 
 func _on_gas_up() -> void:
 	Input.action_release("accelerate")
+	MobileSupport.set_pedal_tilt(&"tilt_right", false)
 
 func _on_brake_down() -> void:
 	Input.action_press("brake_reverse")
+	MobileSupport.set_pedal_tilt(&"tilt_left", true)
 
 func _on_brake_up() -> void:
 	Input.action_release("brake_reverse")
+	MobileSupport.set_pedal_tilt(&"tilt_left", false)
 
 func _on_nitro_button_down() -> void:
 	Input.action_press("nitro")
@@ -261,6 +267,20 @@ func _on_nitro_button_up() -> void:
 	Input.action_release("nitro")
 	if is_instance_valid(_vehicle_ref) and _vehicle_ref.has_method("set_nitro_active"):
 		_vehicle_ref.set_nitro_active(false)
+
+func _notification(what: int) -> void:
+	if MobileSupport.is_going_to_background(what):
+		_release_nitro_button()
+
+## The pedals release themselves when the app loses focus (MultiTouchPedal); Nitro is a plain
+## button, so it is released here. Toggling `disabled` clears its held state for the next press.
+func _release_nitro_button() -> void:
+	if not is_instance_valid(nitro_button):
+		return
+	_on_nitro_button_up()
+	var was_disabled := nitro_button.disabled
+	nitro_button.disabled = true
+	nitro_button.disabled = was_disabled
 
 func _on_pause_button_pressed() -> void:
 	var ev := InputEventAction.new()
@@ -514,7 +534,7 @@ func _on_vehicle_crashed() -> void:
 		var best_dist: int = int(game_manager_ref.best_distance) if is_instance_valid(game_manager_ref) and "best_distance" in game_manager_ref else 0
 		message_label.text = "Distance: %d m\nBest: %d m" % [current_dist, best_dist]
 	if retry_hint_label:
-		retry_hint_label.text = "Press [R] to Retry"
+		retry_hint_label.text = "" if MobileSupport.is_mobile() else "Press [R] to Retry"
 
 func _on_run_finished(final_distance: float, coins: int = 0, reason: String = "") -> void:
 	if is_instance_valid(_toast_panel):
@@ -539,7 +559,7 @@ func _on_run_finished(final_distance: float, coins: int = 0, reason: String = ""
 		var best_dist: int = int(game_manager_ref.best_distance) if is_instance_valid(game_manager_ref) and "best_distance" in game_manager_ref else int(final_distance)
 		message_label.text = "Distance: %d m\nCoins: %d\nBest: %d m" % [int(final_distance), coins, best_dist]
 	if retry_hint_label:
-		retry_hint_label.text = "Press [R] to Retry"
+		retry_hint_label.text = "" if MobileSupport.is_mobile() else "Press [R] to Retry"
 	_update_best_distance()
 
 # --- TOAST NOTIFICATIONS (STUNTS & MILESTONES) ---
@@ -804,7 +824,7 @@ func _on_launch_window_entered(_gate_dist_m: float, _enc_idx: int) -> void:
 
 	if has_nitro:
 		var title := "⚡ BOOST TO REACH HEAVEN! ⚡"
-		var subtitle := "Press BOOST / SHIFT now!"
+		var subtitle := "Tap NITRO now!" if MobileSupport.is_mobile() else "Press BOOST / SHIFT now!"
 		_is_launch_window_active = true
 		_show_ramp_prompt(title, subtitle, Color(0.25, 0.9, 1.0, 0.95), Color(0.4, 0.95, 1.0))
 	else:
@@ -861,7 +881,7 @@ func _on_launch_zone_entered_900m(_target_dist_m: float, _cycle_idx: int) -> voi
 
 	if has_nitro:
 		var title := "⚡ NITRO TO REACH HEAVEN! ⚡"
-		var subtitle := "PRESS NITRO / SHIFT NOW!"
+		var subtitle := "TAP NITRO NOW!" if MobileSupport.is_mobile() else "PRESS NITRO / SHIFT NOW!"
 		_is_launch_window_active = true
 		_show_ramp_prompt(title, subtitle, Color(1.0, 0.9, 0.25, 1.0), Color(1.0, 0.95, 0.3))
 	else:
@@ -1010,6 +1030,29 @@ func apply_wooden_skin() -> void:
 	_wood_stats_panel()
 	_wood_coin_panel()
 	_wood_speedometer()
+	if MobileSupport.is_mobile():
+		_enlarge_driving_buttons()
+		MobileLayout.extend_touch(pause_button, Vector2(96.0, 96.0))
+		get_viewport().size_changed.connect(_apply_mobile_insets)
+		_apply_mobile_insets()
+
+## Phones: the same corners as on PC, but bigger. The gaps to the screen edges are unchanged.
+func _enlarge_driving_buttons() -> void:
+	var pedal := Vector2(126.0, 176.0) * MobileLayout.DRIVE_SCALE
+	var nitro := Vector2(128.0, 128.0) * MobileLayout.DRIVE_SCALE
+	if is_instance_valid(brake_pedal):
+		_wood_place(brake_pedal, 0.0, 1.0, Vector2(28.0, -20.0 - pedal.y), pedal)
+	if is_instance_valid(gas_pedal):
+		_wood_place(gas_pedal, 1.0, 1.0, Vector2(-28.0 - pedal.x, -20.0 - pedal.y), pedal)
+	if is_instance_valid(nitro_button):
+		_wood_place(nitro_button, 0.0, 1.0, Vector2(222.0, -208.0), nitro)
+	var gauge := get_node_or_null("SpeedometerGauge") as Control
+	if gauge:
+		gauge.offset_left -= MobileLayout.SPEEDOMETER_SHIFT
+		gauge.offset_right -= MobileLayout.SPEEDOMETER_SHIFT
+
+func _apply_mobile_insets() -> void:
+	MobileLayout.inset_sides(self, MobileLayout.side_inset(self))
 
 func _wood_button(btn: TextureButton, tex_name: String) -> void:
 	btn.texture_normal = _wood_tex(tex_name)

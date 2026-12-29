@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2kbl10ra832a"
-path.bptc="res://.godot/imported/car_destruction_atlas_1.png-d462ee18fbc5e368fe3231d77d157ea3.bptc.ctex"
-path.astc="res://.godot/imported/car_destruction_atlas_1.png-d462ee18fbc5e368fe3231d77d157ea3.astc.ctex"
+path="res://.godot/imported/car_destruction_atlas_1.png-d462ee18fbc5e368fe3231d77d157ea3.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/ui/loading/car_destruction_atlas_1.png"
-dest_files=["res://.godot/imported/car_destruction_atlas_1.png-d462ee18fbc5e368fe3231d77d157ea3.bptc.ctex", "res://.godot/imported/car_destruction_atlas_1.png-d462ee18fbc5e368fe3231d77d157ea3.astc.ctex"]
+dest_files=["res://.godot/imported/car_destruction_atlas_1.png-d462ee18fbc5e368fe3231d77d157ea3.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=true
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

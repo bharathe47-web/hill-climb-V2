@@ -7,7 +7,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="5_font_narrow"]
 [ext_resource type="PackedScene" uid="uid://game_hud_scene_001" path="res://scenes/ui/hud/game_hud.tscn" id="6_shared_hud"]
 [ext_resource type="Script" path="res://scripts/terrain/TerrainGenerator.gd" id="7_terrain_gen"]
-[ext_resource type="AudioStream" uid="uid://ddj6lv6rw3v0s" path="res://assets/audio/survival/music/survival_main_theme_loop.ogg" id="8_bgm"]
+[ext_resource type="AudioStream" uid="uid://brk57o2lw3hln" path="res://assets/audio/survival/music/converted/survival_main_theme_loop.mp3" id="8_bgm"]
 [ext_resource type="PackedScene" uid="uid://pause_menu_001" path="res://scenes/ui/PauseMenu.tscn" id="9_pause_menu"]
 [ext_resource type="Texture2D" path="res://assets/ui/survival_hud/survival_popup_extra_chance.png" id="11_popup_extra"]
 [ext_resource type="Texture2D" path="res://assets/ui/survival_hud/survival_popup_game_over.png" id="12_popup_game_over"]
@@ -60,6 +60,7 @@ enable_biome_cycle = false
 [node name="FollowCamera" type="Camera2D" parent="."]
 position = Vector2(0, 300)
 script = ExtResource("3_cam")
+phone_framing = true
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 

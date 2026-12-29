@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/somnath_temple.png-538a2a5e05b29881435d598ca4
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

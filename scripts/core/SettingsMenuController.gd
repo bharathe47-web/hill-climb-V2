@@ -5,8 +5,13 @@ extends Control
 ## updating AudioServer buses and persisting values in SaveManager.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 
 signal close_requested
+
+## Lets the main menu underneath know Settings is open, so Back only closes Settings.
+const OPEN_GROUP := &"settings_menu_open"
 
 @onready var music_slider: HSlider = %MusicSlider
 @onready var sfx_slider: HSlider = %SFXSlider
@@ -15,11 +20,36 @@ signal close_requested
 @onready var sfx_value_label: Label = get_node_or_null("%SFXValueLabel")
 @onready var haptics_toggle: CheckButton = get_node_or_null("%HapticsCheckButton")
 
+var _dragging_slider: bool = false
+
 func _ready() -> void:
+	add_to_group(OPEN_GROUP)
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
 	_init_sliders()
+	for slider: HSlider in [music_slider, sfx_slider]:
+		if is_instance_valid(slider):
+			slider.drag_started.connect(_on_slider_drag_started)
+			slider.drag_ended.connect(_on_slider_drag_ended)
 	_init_haptics_toggle()
 	if is_instance_valid(close_button):
 		close_button.pressed.connect(_on_close_pressed)
+
+## Phones: controls tall enough for a finger, and a clearer font for the values.
+func _apply_mobile_layout() -> void:
+	($Center/Panel as Control).custom_minimum_size.x = 640.0
+	($Center/Panel/Margin/VBox as VBoxContainer).add_theme_constant_override("separation", 10)
+	var font := close_button.get_theme_font("font")
+	for c: Control in [music_value_label, sfx_value_label, haptics_toggle]:
+		if is_instance_valid(c):
+			c.add_theme_font_override("font", font)
+			c.add_theme_font_size_override("font_size", 20)
+	for slider: HSlider in [music_slider, sfx_slider]:
+		slider.custom_minimum_size.y = 72.0
+	if is_instance_valid(haptics_toggle):
+		haptics_toggle.custom_minimum_size = Vector2(130.0, MobileLayout.TOUCH_MIN)
+	close_button.custom_minimum_size = Vector2(240.0, MobileLayout.TOUCH_MIN)
+	close_button.add_theme_font_size_override("font_size", 24)
 
 func _init_sliders() -> void:
 	var music_vol := SaveManager.get_music_volume()
@@ -43,14 +73,35 @@ func _init_sliders() -> void:
 			sfx_slider.value_changed.connect(_on_sfx_value_changed)
 		_update_sfx_label(sfx_vol)
 
+## While a slider is dragged the sound changes live, but the save file is written once, on release.
+func _on_slider_drag_started() -> void:
+	_dragging_slider = true
+
+func _on_slider_drag_ended(_changed: bool) -> void:
+	_save_dragged_volume()
+
+func _save_dragged_volume() -> void:
+	if not _dragging_slider:
+		return
+	_dragging_slider = false
+	if not is_equal_approx(SaveManager.get_music_volume(), music_slider.value):
+		SaveManager.set_music_volume(music_slider.value)
+	if not is_equal_approx(SaveManager.get_sound_volume(), sfx_slider.value):
+		SaveManager.set_sound_volume(sfx_slider.value)
+
+func _exit_tree() -> void:
+	_save_dragged_volume()
+
 func _on_music_value_changed(val: float) -> void:
 	apply_music_volume(val)
-	SaveManager.set_music_volume(val)
+	if not _dragging_slider:
+		SaveManager.set_music_volume(val)
 	_update_music_label(val)
 
 func _on_sfx_value_changed(val: float) -> void:
 	apply_sound_volume(val)
-	SaveManager.set_sound_volume(val)
+	if not _dragging_slider:
+		SaveManager.set_sound_volume(val)
 	_update_sfx_label(val)
 
 func _init_haptics_toggle() -> void:
@@ -76,6 +127,12 @@ func _update_music_label(val: float) -> void:
 func _update_sfx_label(val: float) -> void:
 	if is_instance_valid(sfx_value_label):
 		sfx_value_label.text = str(roundi(val * 100.0)) + "%"
+
+func _notification(what: int) -> void:
+	if MobileSupport.is_going_to_background(what) and is_node_ready():
+		_save_dragged_volume()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
+		_on_close_pressed.call_deferred()
 
 func _on_close_pressed() -> void:
 	close_requested.emit()

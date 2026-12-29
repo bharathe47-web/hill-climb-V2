@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

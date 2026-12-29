@@ -4,6 +4,8 @@ extends CanvasLayer
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
 const RoadsideLandmarkRegistry = preload("res://scripts/modes/indian_roads/RoadsideLandmarkRegistry.gd")
 const ObstacleWarningHUDScript = preload("res://scripts/modes/indian_roads/ObstacleWarningHUD.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 
 ## IndianRoadsHUD: Specialized HUD for Indian Roads mode.
 ## Displays route progress, upcoming checkpoints, landmark discovery toasts,
@@ -529,6 +531,8 @@ func _ready() -> void:
 	# Visual press/release animation; the TouchScreenButtons keep driving their input actions.
 	PedalPressAnimator.attach(gas_button, &"accelerate", -1.0)
 	PedalPressAnimator.attach(brake_button, &"brake_reverse", 1.0)
+	_connect_pedal_tilt(gas_button, &"tilt_right")
+	_connect_pedal_tilt(brake_button, &"tilt_left")
 	var touch_controls := get_node_or_null("TouchControls") as Control
 	if touch_controls:
 		touch_controls.resized.connect(_layout_touch_controls)
@@ -545,6 +549,28 @@ func _ready() -> void:
 		add_child(obstacle_hud)
 	obstacle_hud.set_enabled_for_route(false)
 	_build_landmark_eye_ui()
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
+
+## A TouchScreenButton can only press one action, so the pedal's tilt follows its signals (phones only).
+func _connect_pedal_tilt(pedal: TouchScreenButton, tilt_action: StringName) -> void:
+	if not is_instance_valid(pedal) or not MobileSupport.is_mobile():
+		return
+	pedal.pressed.connect(MobileSupport.set_pedal_tilt.bind(tilt_action, true))
+	pedal.released.connect(MobileSupport.set_pedal_tilt.bind(tilt_action, false))
+	# `released` is not emitted when the button leaves the tree while held.
+	pedal.tree_exiting.connect(MobileSupport.set_pedal_tilt.bind(tilt_action, false))
+
+func _notification(what: int) -> void:
+	if MobileSupport.is_going_to_background(what):
+		_release_touch_buttons()
+
+## Hiding a held TouchScreenButton makes the engine release it and its action.
+func _release_touch_buttons() -> void:
+	for button: TouchScreenButton in [gas_button, brake_button, nitro_button]:
+		if is_instance_valid(button) and button.is_pressed():
+			button.hide()
+			button.show()
 
 func set_obstacle_hud_enabled(_enabled: bool) -> void:
 	# Old obstacle alert UI removed globally across all maps
@@ -613,8 +639,48 @@ func _adapt_topbar_for_viewport(top_bar: PanelContainer) -> void:
 		next_wp_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if is_instance_valid(section_badge_label):
 		section_badge_label.add_theme_font_size_override("font_size", 10 if compact else (13 if wide else 12))
+	if MobileSupport.is_mobile():
+		_adapt_topbar_for_mobile(margin_node, m_side)
 	if is_instance_valid(_nav_progress_strip):
 		_nav_progress_strip.queue_redraw()
+
+## Phones: readable dashboard text, thumb-sized Map/Pause buttons and room for a notch.
+func _adapt_topbar_for_mobile(margin_node: MarginContainer, m_side: int) -> void:
+	var inset := maxi(m_side, int(MobileLayout.side_inset(self)))
+	if is_instance_valid(margin_node):
+		margin_node.add_theme_constant_override("margin_left", inset)
+		margin_node.add_theme_constant_override("margin_right", inset)
+	for spec: Array in [[route_title_label, 19], [distance_label, 17], [next_wp_label, 17],
+			[section_badge_label, 16], [coins_label, 20], [fuel_label, 15], [nitro_label, 15]]:
+		if is_instance_valid(spec[0]):
+			(spec[0] as Label).add_theme_font_size_override("font_size", int(spec[1]))
+	for lbl: Label in [fuel_label, nitro_label]:
+		if is_instance_valid(lbl):
+			lbl.custom_minimum_size.x = 100.0
+	for btn: Button in [map_button, pause_button]:
+		if is_instance_valid(btn):
+			btn.custom_minimum_size = Vector2(MobileLayout.TOUCH_MIN, 70.0)
+	var touch_controls := get_node_or_null("TouchControls") as Control
+	MobileLayout.inset_sides(touch_controls, MobileLayout.side_inset(self))
+	if is_instance_valid(_eye_button):
+		_eye_button.offset_left = -74.0 - inset
+		_eye_button.offset_right = -18.0 - inset
+
+## Phones: plain labels instead of keyboard keys, larger popups and a bigger info button.
+func _apply_mobile_layout() -> void:
+	for spec: Array in [["NitroHint", "BOOST"], ["BrakeHint", "BRAKE"], ["GasHint", "GAS"]]:
+		var hint := get_node_or_null("TouchControls/" + str(spec[0])) as Label
+		if hint:
+			hint.text = str(spec[1])
+	MobileLayout.raise_text($TouchControls)
+	MobileLayout.raise_text(toast_panel, 15)
+	toast_panel.custom_minimum_size = Vector2(480.0, 56.0)
+	MobileLayout.raise_text(_info_modal, 17)
+	MobileLayout.extend_touch(_eye_button)
+	var close_btn := _info_modal.find_child("CloseLandmarkInfoButton", true, false) as Button
+	if close_btn:
+		close_btn.custom_minimum_size = Vector2(190.0, MobileLayout.TOUCH_MIN)
+	_adapt_topbar_for_viewport($TopBar)
 
 func update_progress(current_m: float, total_m: float, coins: int) -> void:
 	var new_ratio := clampf(current_m / maxf(1.0, total_m), 0.0, 1.0)
@@ -1008,6 +1074,9 @@ func open_landmark_info_modal() -> void:
 	get_tree().paused = true
 	_info_modal.visible = true
 
+func is_landmark_info_open() -> bool:
+	return is_instance_valid(_info_modal) and _info_modal.visible
+
 func close_landmark_info_modal() -> void:
 	if not is_instance_valid(_info_modal) or not _info_modal.visible:
 		return
@@ -1037,3 +1106,22 @@ func _layout_touch_controls() -> void:
 	var gas_hint := touch_controls.get_node_or_null("GasHint") as Control
 	if gas_hint:
 		gas_hint.position = Vector2(sz.x - 151.0, bottom_y - 170.0)
+	if MobileSupport.is_mobile():
+		_enlarge_driving_buttons(sz)
+
+## Phones: the same corners as on PC, but bigger. The gaps to the screen edges are unchanged.
+func _enlarge_driving_buttons(area: Vector2) -> void:
+	const PC_SCALE := {"BrakeButton": 0.325, "GasButton": 0.325, "NitroButton": 0.27}
+	var left := {"BrakeButton": 30.0, "NitroButton": 30.0 + 121.0 * MobileLayout.DRIVE_SCALE + 20.0}
+	for button: TouchScreenButton in [brake_button, nitro_button, gas_button]:
+		if not is_instance_valid(button) or button.texture_normal == null:
+			continue
+		var id := String(button.name)
+		button.scale = Vector2.ONE * float(PC_SCALE[id]) * MobileLayout.DRIVE_SCALE
+		var shown := button.texture_normal.get_size() * button.scale
+		var x: float = left[id] if left.has(id) else area.x - 30.0 - shown.x
+		button.position = Vector2(x, area.y - 27.0 - shown.y)
+		var hint := get_node_or_null("TouchControls/" + id.replace("Button", "Hint")) as Label
+		if hint:
+			hint.size.x = shown.x
+			hint.position = Vector2(x, button.position.y - 24.0)

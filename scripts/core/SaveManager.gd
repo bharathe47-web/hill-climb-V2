@@ -5,6 +5,8 @@ extends RefCounted
 ## Manages high scores, collected coins, upgrade tiers, and settings in user://savegame.json.
 
 const DEFAULT_SAVE_PATH: String = "user://savegame.json"
+const TEMP_SUFFIX: String = ".tmp"
+const BACKUP_SUFFIX: String = ".bak"
 
 const DEFAULT_SAVE_DATA: Dictionary = {
 	"version": 1,
@@ -48,21 +50,18 @@ static func get_save_path() -> String:
 
 static func load_save() -> Dictionary:
 	var path := get_save_path()
-	if not FileAccess.file_exists(path):
+	var backup_path := path + BACKUP_SUFFIX
+	if not FileAccess.file_exists(path) and not FileAccess.file_exists(backup_path):
 		return DEFAULT_SAVE_DATA.duplicate(true)
-	
-	var file := FileAccess.open(path, FileAccess.READ)
-	if not file:
-		push_warning("SaveManager: Failed to open save file for read at %s" % path)
-		return DEFAULT_SAVE_DATA.duplicate(true)
-	
-	var text := file.get_as_text()
-	file.close()
-	
-	var json_data = JSON.parse_string(text)
+
+	var json_data = _read_save_file(path)
 	if not (json_data is Dictionary):
-		push_warning("SaveManager: Save data corrupted or invalid at %s, using defaults." % path)
-		return DEFAULT_SAVE_DATA.duplicate(true)
+		json_data = _read_save_file(backup_path)
+		if json_data is Dictionary:
+			push_warning("SaveManager: Save at %s was damaged or missing, restored the backup." % path)
+		else:
+			push_warning("SaveManager: Save data corrupted or invalid at %s, using defaults." % path)
+			return DEFAULT_SAVE_DATA.duplicate(true)
 	
 	# Merge loaded data with defaults to ensure all required keys exist
 	var merged := DEFAULT_SAVE_DATA.duplicate(true)
@@ -92,16 +91,38 @@ static func load_save() -> Dictionary:
 		
 	return merged
 
+## Returns the saved Dictionary, or null if the file is missing or damaged.
+static func _read_save_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not (json.data is Dictionary):
+		return null
+	return json.data
+
+## Never writes over the only good copy: the new save goes to a temporary file, the current one is
+## kept as a backup, and only then does the new file take its place.
 static func save_game(data: Dictionary) -> bool:
 	var path := get_save_path()
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var temp_path := path + TEMP_SUFFIX
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
 	if not file:
-		push_error("SaveManager: Failed to open save file for write at %s" % path)
+		push_error("SaveManager: Failed to open save file for write at %s" % temp_path)
 		return false
 	
 	var json_string := JSON.stringify(data, "\t")
-	file.store_string(json_string)
+	var written := file.store_string(json_string)
+	file.flush()
+	written = written and file.get_error() == OK
 	file.close()
+	if not written:
+		push_error("SaveManager: Could not write %s, keeping the previous save." % temp_path)
+		return false
+	if _read_save_file(path) is Dictionary: # A damaged save must not replace a good backup.
+		DirAccess.copy_absolute(path, path + BACKUP_SUFFIX)
+	if DirAccess.rename_absolute(temp_path, path) != OK:
+		push_error("SaveManager: Failed to replace save file at %s" % path)
+		return false
 	_cached_haptics_path = path
 	_cached_haptics_enabled = bool(data.get("haptics_enabled", true))
 	_cached_haptics_set = true
@@ -211,10 +232,9 @@ static func reset_save() -> bool:
 	_cached_haptics_set = false
 	_cached_haptics_path = ""
 	var path := get_save_path()
-	if FileAccess.file_exists(path):
-		var dir := DirAccess.open("user://")
-		if dir:
-			dir.remove(path.get_file())
+	for old: String in [path, path + BACKUP_SUFFIX, path + TEMP_SUFFIX]:
+		if FileAccess.file_exists(old):
+			DirAccess.remove_absolute(old)
 	return save_game(DEFAULT_SAVE_DATA.duplicate(true))
 
 # --- PROGRESSION & UNLOCK EXTENSIONS ---

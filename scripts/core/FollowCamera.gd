@@ -1,6 +1,8 @@
 class_name FollowCamera
 extends Camera2D
 
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+
 ## FollowCamera: Smoothly tracks the vehicle with velocity-based lookahead and vertical damping.
 
 @export var target: Node2D
@@ -29,6 +31,21 @@ extends Camera2D
 @export_group("Lava Chase Framing")
 @export var lava_chase_horizontal_offset: float = -150.0
 
+@export_group("Phone Framing")
+## Phones only: zoom in so a long, small screen shows about as much road as PC instead of more.
+## A layer on top of the normal camera: `global_position` and get_gameplay_zoom() stay what they
+## are on PC, so nothing that reads the camera (obstacle spawning, despawning) changes.
+@export var phone_framing: bool = false
+## Extra closeness on top of matching the PC view width, because a phone is a small screen.
+@export var phone_closeness: float = 1.1
+@export var phone_max_zoom_mult: float = 1.45
+
+const PHONE_DRIFT_START := 0.32 ## Where the vehicle stands at rest, as a part of the screen width.
+const PHONE_DRIFT_KEEP := 0.5
+
+var _frame_zoom: float = 1.0
+var _frame_zoom_target: float = 1.0
+
 var trauma: float = 0.0
 var _trauma_time: float = 0.0
 var target_vertical_offset: float = -50.0
@@ -43,10 +60,46 @@ func _ready() -> void:
 	ignore_rotation = false
 	position_smoothing_enabled = false # Custom lerp in physics process gives more responsive vehicle feel
 	_base_follow_offset_x = follow_offset.x
-	zoom = Vector2(base_zoom, base_zoom)
+	if phone_framing and MobileSupport.is_mobile():
+		get_viewport().size_changed.connect(_update_phone_framing)
+		_update_phone_framing()
+		_frame_zoom = _frame_zoom_target
+	_set_gameplay_zoom(base_zoom)
 	if is_instance_valid(target):
 		snap_to_target()
 	call_deferred("_auto_discover_progression")
+
+func _pc_view_size() -> Vector2:
+	return Vector2(ProjectSettings.get_setting("display/window/size/viewport_width", 1280),
+			ProjectSettings.get_setting("display/window/size/viewport_height", 720))
+
+## Depends only on the screen shape, so it stays constant while driving.
+func _update_phone_framing() -> void:
+	var wider := get_viewport_rect().size.x / _pc_view_size().x
+	_frame_zoom_target = clampf(wider * phone_closeness, 1.0, phone_max_zoom_mult)
+
+## The zoom without the phone framing: the same value as on PC.
+func get_gameplay_zoom() -> float:
+	return zoom.x / _frame_zoom
+
+## How much closer the phone framing is than the PC camera (1.0 on PC).
+func get_phone_zoom_mult() -> float:
+	return _frame_zoom
+
+func _set_gameplay_zoom(value: float) -> void:
+	zoom = Vector2(value, value) * _frame_zoom
+
+## Keeps the vehicle at the same relative place on the screen as on PC, also in jumps. At speed the
+## PC camera lets it drift far left; that is softened here because the phone's buttons are there.
+func _apply_phone_offset() -> void:
+	if _frame_zoom_target == 1.0 and _frame_zoom == 1.0 or not is_instance_valid(target):
+		return
+	var lead := global_position - target.global_position
+	var view := get_viewport_rect().size
+	var place := Vector2(0.5, 0.5) - lead * get_gameplay_zoom() / _pc_view_size()
+	if place.x < PHONE_DRIFT_START:
+		place.x = PHONE_DRIFT_START - (PHONE_DRIFT_START - place.x) * PHONE_DRIFT_KEEP
+	offset = (Vector2(0.5, 0.5) - place) * view / zoom.x - lead
 
 func _auto_discover_progression() -> void:
 	var tree_root := get_tree().root
@@ -188,7 +241,7 @@ func end_hell_collapse_framing() -> void:
 	_hell_fall_elapsed = 0.0
 	end_hell_melt_focus()
 	rotation = 0.0
-	zoom = Vector2(base_zoom, base_zoom)
+	_set_gameplay_zoom(base_zoom)
 
 ## Updates realm framing explicitly on atomic biome swaps (called during Hell black hold).
 func update_biome_framing(biome_type: int) -> void:
@@ -201,7 +254,7 @@ func update_biome_framing(biome_type: int) -> void:
 			set_realm_state(WorldCycleSchedule.WorldState.NORMAL_LAND)
 	follow_offset.x = _base_follow_offset_x
 	follow_offset.y = target_vertical_offset
-	zoom = Vector2(base_zoom, base_zoom)
+	_set_gameplay_zoom(base_zoom)
 	rotation = 0.0
 
 ## Euphoric surge the instant the player successfully nitro-launches into Heaven or physically
@@ -255,6 +308,7 @@ func snap_to_target() -> void:
 	_smoothed_vel = Vector2.ZERO
 	if is_instance_valid(target):
 		global_position = target.global_position + follow_offset
+		_apply_phone_offset()
 
 ## Resets camera trauma, shake, and snaps immediately to target
 func reset_camera() -> void:
@@ -275,7 +329,7 @@ func reset_camera() -> void:
 	_lava_chase_offset_blend = 0.0
 	follow_offset.x = _base_follow_offset_x
 	rotation = 0.0
-	zoom = Vector2(base_zoom, base_zoom)
+	_set_gameplay_zoom(base_zoom)
 	snap_to_target()
 
 ## Adds subtle screen trauma shake (clamped to 1.0)
@@ -326,7 +380,7 @@ func _physics_process(delta: float) -> void:
 	var speed_zoom_scalar: float = maxf(0.85, (base_zoom - speed_ratio * max_zoom_out) * scenic_zoom_mult)
 	var target_zoom_scalar: float = speed_zoom_scalar + heaven_ascent_zoom_delta * _heaven_ascent_blend + 0.06 * _hell_collapse_blend + hell_melt_zoom_delta * _hell_melt_blend
 	var eff_zoom_speed: float = lerpf(zoom_smoothing_speed, 4.6, maxf(maxf(_heaven_ascent_blend, _hell_collapse_blend), _hell_melt_blend))
-	var smoothed_zoom_scalar: float = lerpf(zoom.x - _last_nitro_punch_offset, target_zoom_scalar, 1.0 - exp(-eff_zoom_speed * delta))
+	var smoothed_zoom_scalar: float = lerpf(get_gameplay_zoom() - _last_nitro_punch_offset, target_zoom_scalar, 1.0 - exp(-eff_zoom_speed * delta))
 
 	# Nitro punch: a short-lived decaying kick layered directly on top of the smoothed speed
 	# zoom (bypassing its slow lerp) so the boost reads as an instant tactile yank, fading
@@ -339,7 +393,8 @@ func _physics_process(delta: float) -> void:
 	_last_nitro_punch_offset = punch_offset
 
 	var new_zoom_scalar: float = smoothed_zoom_scalar + punch_offset
-	zoom = Vector2(new_zoom_scalar, new_zoom_scalar)
+	_frame_zoom = lerpf(_frame_zoom, _frame_zoom_target, 1.0 - exp(-zoom_smoothing_speed * delta))
+	_set_gameplay_zoom(new_zoom_scalar)
 	
 	# Smoothly track horizontal motion with exponential damping while calming vertical terrain bobbing
 	var eff_follow_speed: float = lerpf(follow_smoothing_speed, follow_smoothing_speed * 1.45, maxf(_hell_collapse_blend, _hell_melt_blend))
@@ -385,3 +440,5 @@ func _physics_process(delta: float) -> void:
 		# During melt focus, ring out the contact impact over ~0.68s so the camera holds completely steady afterward.
 		var decay_rate: float = lerpf(1.05, 2.35, trauma) if _hell_melt_active else lerpf(1.1, 3.6, trauma)
 		trauma = maxf(0.0, trauma - delta * decay_rate)
+
+	_apply_phone_offset()

@@ -6,6 +6,8 @@ extends Node2D
 ## progressive difficulty scaling, spawner coordination for food obstacles, and Shared HUD binding.
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
 const SurvivalRewardProvider = preload("res://scripts/modes/survival/SurvivalRewardProvider.gd")
@@ -125,10 +127,10 @@ signal level_completed(difficulty: int, destination_m: float, distance_m: float,
 @export var rollover_grace_duration: float = 1.0
 var _rollover_timer: float = 0.0
 
-const BGM_SURVIVAL_LOOP: AudioStream = preload("res://assets/audio/survival/music/survival_main_theme_loop.ogg")
-const BGM_SURVIVAL_EASY: AudioStream = preload("res://assets/audio/survival/music/easy-survial.mp3")
-const BGM_SURVIVAL_MEDIUM: AudioStream = preload("res://assets/audio/survival/music/survival-mid.mp3")
-const BGM_SURVIVAL_HARD: AudioStream = preload("res://assets/audio/survival/music/hard.mp3")
+const BGM_SURVIVAL_LOOP: AudioStream = preload("res://assets/audio/survival/music/converted/survival_main_theme_loop.mp3")
+const BGM_SURVIVAL_EASY: AudioStream = preload("res://assets/audio/survival/music/converted/easy-survial.mp3")
+const BGM_SURVIVAL_MEDIUM: AudioStream = preload("res://assets/audio/survival/music/converted/survival-mid.mp3")
+const BGM_SURVIVAL_HARD: AudioStream = preload("res://assets/audio/survival/music/converted/hard.mp3")
 
 const SFX_ASTEROID_NORMAL: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/normal_asteroid_impact.wav")
 const SFX_ASTEROID_FLAMING: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/flaming_asteroid_impact.wav")
@@ -503,6 +505,12 @@ func _setup_ui() -> void:
 		if not pause_menu.menu_requested.is_connected(_on_menu_pressed):
 			pause_menu.menu_requested.connect(_on_menu_pressed)
 
+	if MobileSupport.is_mobile():
+		for panel: Control in [game_over_panel, ad_offer_panel, level_complete_panel]:
+			if is_instance_valid(panel):
+				for btn: BaseButton in panel.find_children("*", "BaseButton", true, false):
+					MobileLayout.extend_touch(btn, Vector2(0.0, MobileLayout.TOUCH_MIN))
+
 	_update_heart_display()
 
 func start_run() -> void:
@@ -543,6 +551,8 @@ func start_run() -> void:
 
 	# Place roadside proximity-triggered hazards (Traffic Signal & Streetlight) upright along the route (Medium & Hard only)
 	difficulty_config = SurvivalDifficultyConfig.get_config(selected_difficulty)
+	_next_roadside_hazard_x = ROADSIDE_HAZARD_FIRST_X
+	_next_roadside_hazard_idx = 0
 	_spawn_roadside_proximity_hazards()
 
 	# 7. Calculate new ground surface position safely above the terrain contour
@@ -686,6 +696,29 @@ func toggle_pause() -> void:
 	elif current_state == RunState.PAUSED:
 		pause_run(false)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Deferred so a screen opened by this press can't receive the same Back press.
+		_on_back_requested.call_deferred()
+	elif MobileSupport.is_going_to_background(what) and current_state == RunState.PLAYING:
+		pause_run(true)
+
+## Android Back: driving = pause, paused = resume, an open offer = its "no" choice,
+## Game Over / level complete = main menu.
+func _on_back_requested() -> void:
+	match current_state:
+		RunState.PLAYING:
+			pause_run(true)
+		RunState.PAUSED:
+			if _is_nitro_offer_open:
+				decline_survival_nitro_offer()
+			elif is_instance_valid(ad_offer_panel) and ad_offer_panel.visible:
+				finish_run("DECLINED EXTRA LIFE")
+			elif is_instance_valid(pause_menu):
+				pause_menu._on_resume_pressed()
+		RunState.FINISHED:
+			_on_menu_pressed()
+
 func restart_run() -> void:
 	if current_state == RunState.PAUSED:
 		pause_run(false)
@@ -734,6 +767,8 @@ func _process(delta: float) -> void:
 
 	# Dynamic difficulty scaling and hazard spawning
 	if enable_obstacle_spawning:
+		_spawn_roadside_proximity_hazards()
+
 		# 1. Food Obstacles (with warning indicators)
 		if difficulty_config.get("food_obstacles", true) and not obstacle_scenes.is_empty():
 			var current_interval: float = maxf(min_spawn_interval, base_spawn_interval - (survival_time * difficulty_scale_rate))
@@ -855,8 +890,9 @@ func get_sky_spawn_y(target_x: float) -> float:
 	var spawn_y: float = surface_y + spawn_height_offset
 	if is_instance_valid(follow_camera):
 		var vp_h: float = float(ProjectSettings.get_setting("display/window/size/viewport_height", 720))
-		var cam_zoom := follow_camera.zoom
-		var half_vp_height := (vp_h * 0.5) / maxf(cam_zoom.y, 0.1)
+		# Without the phone framing, so obstacles drop from the same height on every device.
+		var cam_zoom: float = follow_camera.get_gameplay_zoom() if follow_camera.has_method("get_gameplay_zoom") else follow_camera.zoom.y
+		var half_vp_height := (vp_h * 0.5) / maxf(cam_zoom, 0.1)
 		var cam_top_world_y := follow_camera.global_position.y - half_vp_height
 		# Safe margin above visible top edge
 		var offscreen_sky_y := cam_top_world_y - 80.0
@@ -917,16 +953,24 @@ func _trigger_obstacle_spawn() -> void:
 
 var _last_obstacle_idx: int = -1
 
+const ROADSIDE_HAZARD_FIRST_X: float = 1200.0
+const ROADSIDE_HAZARD_SPACING: float = 1650.0
+var _next_roadside_hazard_x: float = ROADSIDE_HAZARD_FIRST_X
+var _next_roadside_hazard_idx: int = 0
+
+## Places the signals/streetlights standing on road that has been generated so far. Asking for the
+## surface height further ahead would make the terrain build the whole track up to the finish at once.
 func _spawn_roadside_proximity_hazards() -> void:
 	if not enable_obstacle_spawning or PROXIMITY_HAZARDS.is_empty():
 		return
 	if not bool(difficulty_config.get("proximity_hazards", false)):
 		return
 	var max_x: float = finish_world_x - FINISH_OBSTACLE_CLEAR_ZONE if finish_world_x > 0.0 else 48000.0
-	var hx: float = 1200.0
-	var idx: int = 0
-	while hx < max_x:
-		var haz_scene: PackedScene = PROXIMITY_HAZARDS[idx % PROXIMITY_HAZARDS.size()]
+	while _next_roadside_hazard_x < max_x:
+		var hx: float = _next_roadside_hazard_x
+		if is_instance_valid(terrain_generator) and terrain_generator.next_attach_point.x < hx + 200.0:
+			return
+		var haz_scene: PackedScene = PROXIMITY_HAZARDS[_next_roadside_hazard_idx % PROXIMITY_HAZARDS.size()]
 		if haz_scene != null:
 			var haz := haz_scene.instantiate() as Node2D
 			if is_instance_valid(haz):
@@ -938,8 +982,8 @@ func _spawn_roadside_proximity_hazards() -> void:
 					add_child(haz)
 				if haz.has_signal("obstacle_hit") and not haz.obstacle_hit.is_connected(_on_obstacle_reported_hit):
 					haz.obstacle_hit.connect(_on_obstacle_reported_hit.bind(haz))
-		idx += 1
-		hx += 1650.0
+		_next_roadside_hazard_idx += 1
+		_next_roadside_hazard_x += ROADSIDE_HAZARD_SPACING
 
 func _spawn_obstacle_at(target_x: float) -> Node2D:
 	if not enable_obstacle_spawning or current_state != RunState.PLAYING or obstacle_scenes.is_empty():
@@ -1355,6 +1399,8 @@ func _close_nitro_offer_and_resume() -> void:
 	get_tree().paused = false
 	_set_audio_paused(false)
 	_sync_survival_nitro_ui()
+	if is_instance_valid(hud) and hud.has_method("reapply_held_pedals"):
+		hud.reapply_held_pedals()
 
 ## Purchases `charges` nitro tank(s) when the player chooses YES on the pause prompt (or via direct call).
 func accept_survival_nitro_offer(charges: int = 1) -> bool:

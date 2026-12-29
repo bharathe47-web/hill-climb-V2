@@ -37,11 +37,11 @@ signal vehicle_teleported(new_x: float)
 @export var hell_ambience_volume_db: float = -12.0
 
 # Preloaded Audio Streams
-const STREAM_NORMAL_MUSIC: AudioStream = preload("res://assets/audio/music/normal.mp3")
-const STREAM_NORMAL_AMBIENCE: AudioStream = preload("res://assets/audio/ambience/countryside_wind_ambience.wav")
+const STREAM_NORMAL_MUSIC: AudioStream = preload("res://assets/audio/music/converted/normal.mp3")
+const STREAM_NORMAL_AMBIENCE: AudioStream = preload("res://assets/audio/ambience/converted/countryside_wind_ambience.ogg")
 
-const STREAM_HEAVEN_MUSIC: AudioStream = preload("res://assets/environments/heaven/audio/heaven.mp3")
-const STREAM_HEAVEN_AMBIENCE: AudioStream = preload("res://assets/environments/heaven/audio/ambience_wind_soft.mp3")
+const STREAM_HEAVEN_MUSIC: AudioStream = preload("res://assets/environments/heaven/audio/converted/heaven.mp3")
+const STREAM_HEAVEN_AMBIENCE: AudioStream = preload("res://assets/environments/heaven/audio/converted/ambience_wind_soft.ogg")
 const STREAM_HEAVEN_STINGER: AudioStream = preload("res://assets/environments/heaven/audio/wind_chimes_settle.mp3")
 const STREAM_HEAVEN_ASCENT_WIND: AudioStream = preload("res://assets/environments/heaven/audio/ascent_wind_whoosh.ogg")
 
@@ -51,7 +51,7 @@ const TEX_HEAVEN_CLOUD_NEAR: Texture2D = preload("res://assets/environments/heav
 const TEX_HEAVEN_GOD_RAYS: Texture2D = preload("res://assets/environments/heaven/vfx/light_masks/cone_composed_a.png")
 const SHADER_HEAVEN_ASCENT_FOG: Shader = preload("res://scripts/shaders/heaven_ascent_fog.gdshader")
 
-const STREAM_HELL_MUSIC: AudioStream = preload("res://assets/environments/hell/audio/hell.mp3")
+const STREAM_HELL_MUSIC: AudioStream = preload("res://assets/environments/hell/audio/converted/hell.mp3")
 const STREAM_HELL_AMBIENCE: AudioStream = preload("res://assets/environments/hell/audio/hell_fire_crackle.ogg")
 const STREAM_HELL_RUMBLE: AudioStream = preload("res://assets/environments/hell/audio/hell_dark_ambient.ogg")
 const STREAM_COLLAPSE_RUMBLE: AudioStream = preload("res://assets/environments/hell/audio/collapse_rumble.ogg")
@@ -993,7 +993,18 @@ func _update_heaven_approach_clouds(delta: float) -> void:
 		if is_instance_valid(_cloud_far_sprite) and _cloud_far_sprite.visible:
 			_apply_transition_cloud_alphas(0.0, 0.0, 0.0, 0.0)
 
+## Phones: only the road and vehicle come closer. The scenery keeps its normal size and height on the
+## screen (as in Survival); zoomed as well, the hills and trees would sink behind the road.
+func _keep_scenery_size_on_phones() -> void:
+	if not is_instance_valid(follow_camera):
+		return
+	var wanted := Vector2.ONE / follow_camera.get_phone_zoom_mult()
+	for env in [normal_environment, heaven_environment, hell_environment]:
+		if is_instance_valid(env) and env is ParallaxBackground and not env.scale.is_equal_approx(wanted):
+			env.scale = wanted
+
 func _process(delta: float) -> void:
+	_keep_scenery_size_on_phones()
 	_bind_terrain_generator_signals()
 
 	if _hell_phase != HellTransitionPhase.NONE:

@@ -3,6 +3,8 @@ extends Control
 
 ## PauseMenuController: Handles the pause overlay, resume, and restart actions.
 
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+
 signal menu_requested
 signal resume_pressed
 signal restart_pressed
@@ -116,6 +118,11 @@ const WOOD_SLOT_GAP := 13.0
 const WOOD_PLANK_H := 89.0
 ## On-screen width of the wooden panel.
 const WOOD_PANEL_WIDTH := 400.0
+## Phones use a larger panel, so its buttons are big enough for a thumb.
+const WOOD_PANEL_WIDTH_MOBILE := 510.0
+## Keyboard hint painted on the panel art, and plain wood of the same size to cover it on phones.
+const WOOD_KEY_HINT_RECT := Rect2(62.0, 459.0, 414.0, 38.0)
+const WOOD_PLAIN_RECT := Rect2(62.0, 414.0, 414.0, 38.0)
 
 var wooden_skin_applied: bool = false
 
@@ -131,12 +138,17 @@ func apply_wooden_skin() -> void:
 	if wooden_skin_applied or not is_instance_valid(panel):
 		return
 	wooden_skin_applied = true
-	var s := WOOD_PANEL_WIDTH / WOOD_PANEL_SRC.x
+	var mobile := MobileSupport.is_mobile()
+	var s := (WOOD_PANEL_WIDTH_MOBILE if mobile else WOOD_PANEL_WIDTH) / WOOD_PANEL_SRC.x
 
 	var panel_style := StyleBoxTexture.new()
 	panel_style.texture = _wood_pause_tex("pause_panel")
 	panel.add_theme_stylebox_override("panel", panel_style)
 	panel.custom_minimum_size = WOOD_PANEL_SRC * s
+	if mobile:
+		panel.draw.connect(func() -> void:
+			panel.draw_texture_rect_region(panel_style.texture, Rect2(WOOD_KEY_HINT_RECT.position * s, WOOD_KEY_HINT_RECT.size * s), WOOD_PLAIN_RECT)
+		)
 
 	var margin := panel.get_node_or_null("Margin") as MarginContainer
 	var vbox: VBoxContainer = null
@@ -168,7 +180,7 @@ func apply_wooden_skin() -> void:
 		btn.add_theme_stylebox_override("hover_pressed", pressed_sb)
 		btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		btn.add_theme_font_override("font", WOOD_PAUSE_FONT)
-		btn.add_theme_font_size_override("font_size", 24)
+		btn.add_theme_font_size_override("font_size", 30 if mobile else 24)
 		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			btn.add_theme_color_override(key, Color(1.0, 0.98, 0.93))
 		btn.add_theme_color_override("font_outline_color", Color(0.13, 0.06, 0.02))

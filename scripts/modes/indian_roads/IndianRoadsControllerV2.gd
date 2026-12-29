@@ -25,7 +25,7 @@ const IndianRoadsAmbienceFXScript = preload("res://scripts/modes/indian_roads/In
 const SHADER_SEAMLESS_STRIP = preload("res://scripts/shaders/parallax_seamless_strip.gdshader")
 const SHADER_RIDGE_DEPTH = preload("res://scripts/shaders/parallax_ridge_depth.gdshader")
 const SHADER_REALISTIC_SUN = preload("res://scripts/shaders/realistic_sun.gdshader")
-const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/hitslab-indian-indian-music-634358.mp3")
+const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/converted/hitslab-indian-indian-music-634358.mp3")
 
 var _storm_controller: StormEventControllerScript = null
 var _obstacle_runtime: ObstacleRuntimeSystemScript = null
@@ -88,6 +88,23 @@ func _clear_obstacle_runtime_effects() -> void:
 func _ready() -> void:
 	_setup_audio()
 	super._ready()
+	if MobileSupport.is_mobile():
+		RenderingServer.frame_pre_draw.connect(_fill_wide_screen_backgrounds)
+
+## Phones: the engine draws a mirrored layer only twice, which is too short for layers narrower than
+## a 20:9 / 21:9 screen, so the scenery ended before the right edge. Draw extra copies of the same
+## art. ParallaxLayer resets this whenever it scrolls, so it is set just before each frame is drawn.
+func _fill_wide_screen_backgrounds() -> void:
+	if not is_inside_tree() or not is_instance_valid(parallax_bg) or not parallax_bg.visible:
+		return
+	var view_width := get_viewport().get_visible_rect().size.x
+	for node in parallax_bg.get_children():
+		var layer := node as ParallaxLayer
+		if layer == null:
+			continue
+		var tile := layer.motion_mirroring  # the engine applies the layer's own scale to this
+		if tile.x > 0.0 and tile.x < view_width:
+			RenderingServer.canvas_set_item_repeat(layer.get_canvas_item(), tile, 3)
 
 func _setup_audio() -> void:
 	if not is_instance_valid(music_player):

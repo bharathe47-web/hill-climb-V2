@@ -6,6 +6,8 @@ extends Control
 ## assets, animated focus selection cards, interactive India locator pins, and progression locks.
 
 const RouteData = preload("res://resources/routes/RouteData.gd")
+const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 const RouteRegistry = preload("res://scripts/modes/indian_roads/RouteRegistry.gd")
 
 signal route_selected(route: RouteData)
@@ -108,6 +110,8 @@ var _backdrop_tween: Tween = null
 var _card_nodes: Dictionary = {}
 
 func _ready() -> void:
+	if MobileSupport.is_mobile():
+		_apply_mobile_layout()
 	refresh_routes()
 
 	if is_instance_valid(back_button):
@@ -153,6 +157,28 @@ func _play_click_sfx() -> void:
 		add_child(_click_sfx)
 	if is_instance_valid(_click_sfx) and _click_sfx.stream != null and _click_sfx.is_inside_tree():
 		_click_sfx.play()
+
+## Phones: readable text, thumb-sized Back/Drive buttons and room for a notch.
+func _apply_mobile_layout() -> void:
+	MobileLayout.raise_text(self)
+	back_button.custom_minimum_size = Vector2(MobileLayout.TOUCH_MIN, 62.0)
+	MobileLayout.extend_touch(back_button)
+	start_button.custom_minimum_size = Vector2(320.0, 74.0)
+	start_button.add_theme_font_size_override("font_size", 22)
+	MobileLayout.extend_touch(start_button)
+	var details := $Margin/VBox/DetailsPanel/DetailsMargin as MarginContainer
+	for side in ["margin_top", "margin_bottom"]:
+		details.add_theme_constant_override(side, 8)
+	($Margin/VBox as VBoxContainer).add_theme_constant_override("separation", 8)
+	route_cards_container.add_theme_constant_override("separation", 10)
+	($Margin/VBox/ScrollContainer as ScrollContainer).scroll_deadzone = 16
+	get_viewport().size_changed.connect(_apply_mobile_insets)
+	_apply_mobile_insets()
+
+func _apply_mobile_insets() -> void:
+	var inset := maxi(28, int(MobileLayout.side_inset(self)))
+	for side in ["margin_left", "margin_right"]:
+		($Margin as MarginContainer).add_theme_constant_override(side, inset)
 
 func refresh_routes() -> void:
 	all_routes = RouteRegistry.get_all_routes()
@@ -226,6 +252,8 @@ func _populate_map_pins() -> void:
 		var target_route: RouteData = r
 		pin_btn.pressed.connect(func(): _on_card_selected(target_route))
 		pins_container.add_child(pin_btn)
+		if MobileSupport.is_mobile():
+			MobileLayout.raise_text(pin_btn, 13)
 
 func _populate_state_cards() -> void:
 	if not is_instance_valid(route_cards_container):
@@ -450,6 +478,21 @@ func _populate_state_cards() -> void:
 		vbox.add_child(btn)
 
 		route_cards_container.add_child(card)
+		if MobileSupport.is_mobile():
+			# 16:9 phones can't fit all six cards: slightly narrower ones leave the sixth peeking
+			# out at the edge, which shows that the row can be swiped.
+			var narrow := get_viewport().get_visible_rect().size.x < 1400.0
+			var card_width := 222.0 if narrow else 236.0
+			MobileLayout.raise_text(card, 11 if narrow else 12)
+			title_lbl.add_theme_font_size_override("font_size", 16)
+			btn.add_theme_font_size_override("font_size", 14)
+			btn.custom_minimum_size.y = 34.0
+			for part: Control in [card, root_ctl]:
+				part.custom_minimum_size.x = card_width
+			card.pivot_offset.x = card_width * 0.5
+			# Let a swipe that starts on a card reach the scroll row; a tap still selects the card.
+			for part: Control in [card, hit_btn, btn]:
+				part.mouse_filter = Control.MOUSE_FILTER_PASS
 		_card_nodes[r.state_id] = card
 
 func _on_card_hover(card: PanelContainer, hovered: bool, is_current: bool) -> void:
@@ -617,7 +660,8 @@ func _on_start_pressed() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible and is_inside_tree():
 		_play_click_sfx()
-		return_to_main_menu_requested.emit()
+		# Deferred so the main menu it opens can't receive the same Back press.
+		return_to_main_menu_requested.emit.call_deferred()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

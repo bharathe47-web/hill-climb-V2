@@ -29,10 +29,10 @@ func _run_traversal_test() -> void:
 	assert(veh != null, "Vehicle must exist")
 
 	print("✓ Mode instantiated for Tamil Nadu with Kanyakumari Glass Bridge")
-	print("  Bridge Span: x = 27000 to 45000 (Ramp Up -> Arched Deck -> Ramp Down)")
+	print("  Bridge Span: x = 2500 to 8500 (Ramp Up -> Arched Deck -> Ramp Down)")
 
-	# Teleport vehicle to x = 25000 (mainland approach before ramp)
-	var start_x := 25000.0
+	# Teleport vehicle to x = 1000 (mainland approach before ramp)
+	var start_x := 1000.0
 	var start_y := terr.get_height_at(start_x) - 40.0
 	veh.global_position = Vector2(start_x, start_y)
 	veh.linear_velocity = Vector2(350.0, 0.0) # Cruising at ~35 km/h
@@ -43,9 +43,9 @@ func _run_traversal_test() -> void:
 	var fallen_through := false
 	var samples := 0
 
-	# Step physics frames to traverse through the bridge to x = 47000
+	# Step physics frames to traverse through the bridge to x = 10000
 	var x_cursor := start_x
-	while x_cursor < 47000.0:
+	while x_cursor < 10000.0:
 		# Drive vehicle along the continuous road
 		var target_y := terr.get_height_at(x_cursor)
 		veh.global_position = Vector2(x_cursor, target_y - 35.0)
@@ -72,7 +72,7 @@ func _run_traversal_test() -> void:
 		await process_frame
 
 	assert(not fallen_through, "Vehicle must never fall through the glass bridge!")
-	print("  ✓ Traversal samples collected: %d across 22,000 px span" % samples)
+	print("  ✓ Traversal samples collected: %d across 9,000 px span" % samples)
 	print("  ✓ Peak deck elevation: y = %.1f (Raised by ~105px over base)" % min_y)
 	print("  ✓ Approach elevation: y = %.1f" % max_y)
 	print("  ✓ Max vehicle-road ground alignment gap: %.2f px (Zero collision gap)" % max_ground_gap)
