@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m287appy1jgg"
-path="res://.godot/imported/somnath_temple.png-46e993477d752a45b51902bd6b9d5814.ctex"
+path.s3tc="res://.godot/imported/somnath_temple.png-46e993477d752a45b51902bd6b9d5814.s3tc.ctex"
+path.etc2="res://.godot/imported/somnath_temple.png-46e993477d752a45b51902bd6b9d5814.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_05/locations/illustrations_clean/somnath_temple.png"
-dest_files=["res://.godot/imported/somnath_temple.png-46e993477d752a45b51902bd6b9d5814.ctex"]
+dest_files=["res://.godot/imported/somnath_temple.png-46e993477d752a45b51902bd6b9d5814.s3tc.ctex", "res://.godot/imported/somnath_temple.png-46e993477d752a45b51902bd6b9d5814.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

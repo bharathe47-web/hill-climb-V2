@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s8cyccwahdxp"
-path="res://.godot/imported/tamil_nadu_madurai_meenakshi_temple.png-db4430754df7d7df95d3ba7f37dbd492.ctex"
+path.s3tc="res://.godot/imported/tamil_nadu_madurai_meenakshi_temple.png-db4430754df7d7df95d3ba7f37dbd492.s3tc.ctex"
+path.etc2="res://.godot/imported/tamil_nadu_madurai_meenakshi_temple.png-db4430754df7d7df95d3ba7f37dbd492.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/visual_upgrade_v2/tamil_nadu_madurai_meenakshi_temple.png"
-dest_files=["res://.godot/imported/tamil_nadu_madurai_meenakshi_temple.png-db4430754df7d7df95d3ba7f37dbd492.ctex"]
+dest_files=["res://.godot/imported/tamil_nadu_madurai_meenakshi_temple.png-db4430754df7d7df95d3ba7f37dbd492.s3tc.ctex", "res://.godot/imported/tamil_nadu_madurai_meenakshi_temple.png-db4430754df7d7df95d3ba7f37dbd492.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

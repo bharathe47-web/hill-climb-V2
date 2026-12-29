@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqkx0tohda5rn"
-path="res://.godot/imported/fort_aguada_lighthouse_vector.png-8e5495332851eed4cb23adc58883d657.ctex"
+path.s3tc="res://.godot/imported/fort_aguada_lighthouse_vector.png-8e5495332851eed4cb23adc58883d657.s3tc.ctex"
+path.etc2="res://.godot/imported/fort_aguada_lighthouse_vector.png-8e5495332851eed4cb23adc58883d657.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/landmarks/fort_aguada_lighthouse_vector.png"
-dest_files=["res://.godot/imported/fort_aguada_lighthouse_vector.png-8e5495332851eed4cb23adc58883d657.ctex"]
+dest_files=["res://.godot/imported/fort_aguada_lighthouse_vector.png-8e5495332851eed4cb23adc58883d657.s3tc.ctex", "res://.godot/imported/fort_aguada_lighthouse_vector.png-8e5495332851eed4cb23adc58883d657.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

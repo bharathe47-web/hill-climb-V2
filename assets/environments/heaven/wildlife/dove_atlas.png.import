@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0s3u2mknouqk"
-path="res://.godot/imported/dove_atlas.png-1f0b30a1adf4f9293059d0323910f520.ctex"
+path.s3tc="res://.godot/imported/dove_atlas.png-1f0b30a1adf4f9293059d0323910f520.s3tc.ctex"
+path.etc2="res://.godot/imported/dove_atlas.png-1f0b30a1adf4f9293059d0323910f520.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/heaven/wildlife/dove_atlas.png"
-dest_files=["res://.godot/imported/dove_atlas.png-1f0b30a1adf4f9293059d0323910f520.ctex"]
+dest_files=["res://.godot/imported/dove_atlas.png-1f0b30a1adf4f9293059d0323910f520.s3tc.ctex", "res://.godot/imported/dove_atlas.png-1f0b30a1adf4f9293059d0323910f520.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

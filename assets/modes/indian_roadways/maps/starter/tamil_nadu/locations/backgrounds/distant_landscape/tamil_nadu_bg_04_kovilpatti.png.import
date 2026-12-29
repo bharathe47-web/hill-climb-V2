@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf3w0nwy7am0j"
-path="res://.godot/imported/tamil_nadu_bg_04_kovilpatti.png-9f0179ebe70e047d63c74843dac3c6e5.ctex"
+path.s3tc="res://.godot/imported/tamil_nadu_bg_04_kovilpatti.png-9f0179ebe70e047d63c74843dac3c6e5.s3tc.ctex"
+path.etc2="res://.godot/imported/tamil_nadu_bg_04_kovilpatti.png-9f0179ebe70e047d63c74843dac3c6e5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/backgrounds/distant_landscape/tamil_nadu_bg_04_kovilpatti.png"
-dest_files=["res://.godot/imported/tamil_nadu_bg_04_kovilpatti.png-9f0179ebe70e047d63c74843dac3c6e5.ctex"]
+dest_files=["res://.godot/imported/tamil_nadu_bg_04_kovilpatti.png-9f0179ebe70e047d63c74843dac3c6e5.s3tc.ctex", "res://.godot/imported/tamil_nadu_bg_04_kovilpatti.png-9f0179ebe70e047d63c74843dac3c6e5.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

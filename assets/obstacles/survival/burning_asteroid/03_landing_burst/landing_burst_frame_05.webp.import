@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://u2ef857o8ibn"
-path="res://.godot/imported/landing_burst_frame_05.webp-1b5e715882f578899275c8dc1eb03c6e.ctex"
+path.s3tc="res://.godot/imported/landing_burst_frame_05.webp-1b5e715882f578899275c8dc1eb03c6e.s3tc.ctex"
+path.etc2="res://.godot/imported/landing_burst_frame_05.webp-1b5e715882f578899275c8dc1eb03c6e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/burning_asteroid/03_landing_burst/landing_burst_frame_05.webp"
-dest_files=["res://.godot/imported/landing_burst_frame_05.webp-1b5e715882f578899275c8dc1eb03c6e.ctex"]
+dest_files=["res://.godot/imported/landing_burst_frame_05.webp-1b5e715882f578899275c8dc1eb03c6e.s3tc.ctex", "res://.godot/imported/landing_burst_frame_05.webp-1b5e715882f578899275c8dc1eb03c6e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

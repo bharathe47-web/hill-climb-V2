@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://beu8uc6sbhnh1"
-path="res://.godot/imported/hussain_sagar_lake.png-27cfd5b50eb5dc94c9e5885e3eff559b.ctex"
+path.s3tc="res://.godot/imported/hussain_sagar_lake.png-27cfd5b50eb5dc94c9e5885e3eff559b.s3tc.ctex"
+path.etc2="res://.godot/imported/hussain_sagar_lake.png-27cfd5b50eb5dc94c9e5885e3eff559b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/landmarks/hussain_sagar_lake.png"
-dest_files=["res://.godot/imported/hussain_sagar_lake.png-27cfd5b50eb5dc94c9e5885e3eff559b.ctex"]
+dest_files=["res://.godot/imported/hussain_sagar_lake.png-27cfd5b50eb5dc94c9e5885e3eff559b.s3tc.ctex", "res://.godot/imported/hussain_sagar_lake.png-27cfd5b50eb5dc94c9e5885e3eff559b.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

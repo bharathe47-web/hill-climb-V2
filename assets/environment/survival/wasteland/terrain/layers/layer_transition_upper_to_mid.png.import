@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1c3hqh6m1jvb"
-path="res://.godot/imported/layer_transition_upper_to_mid.png-8ee4419a10cc958b6d6b76dc0d1eede5.ctex"
+path.s3tc="res://.godot/imported/layer_transition_upper_to_mid.png-8ee4419a10cc958b6d6b76dc0d1eede5.s3tc.ctex"
+path.etc2="res://.godot/imported/layer_transition_upper_to_mid.png-8ee4419a10cc958b6d6b76dc0d1eede5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environment/survival/wasteland/terrain/layers/layer_transition_upper_to_mid.png"
-dest_files=["res://.godot/imported/layer_transition_upper_to_mid.png-8ee4419a10cc958b6d6b76dc0d1eede5.ctex"]
+dest_files=["res://.godot/imported/layer_transition_upper_to_mid.png-8ee4419a10cc958b6d6b76dc0d1eede5.s3tc.ctex", "res://.godot/imported/layer_transition_upper_to_mid.png-8ee4419a10cc958b6d6b76dc0d1eede5.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

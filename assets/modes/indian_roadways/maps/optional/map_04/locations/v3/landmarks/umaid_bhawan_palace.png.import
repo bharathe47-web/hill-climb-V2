@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gx05p7k5yiib"
-path="res://.godot/imported/umaid_bhawan_palace.png-020911fbe5a56714a978a0b9956558d6.ctex"
+path.s3tc="res://.godot/imported/umaid_bhawan_palace.png-020911fbe5a56714a978a0b9956558d6.s3tc.ctex"
+path.etc2="res://.godot/imported/umaid_bhawan_palace.png-020911fbe5a56714a978a0b9956558d6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/landmarks/umaid_bhawan_palace.png"
-dest_files=["res://.godot/imported/umaid_bhawan_palace.png-020911fbe5a56714a978a0b9956558d6.ctex"]
+dest_files=["res://.godot/imported/umaid_bhawan_palace.png-020911fbe5a56714a978a0b9956558d6.s3tc.ctex", "res://.godot/imported/umaid_bhawan_palace.png-020911fbe5a56714a978a0b9956558d6.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

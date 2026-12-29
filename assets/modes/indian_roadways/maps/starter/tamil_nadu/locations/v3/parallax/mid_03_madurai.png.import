@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctxh0pmambffd"
-path="res://.godot/imported/mid_03_madurai.png-fa07b9cb5deb8b0d6012aad942fe4512.ctex"
+path.s3tc="res://.godot/imported/mid_03_madurai.png-fa07b9cb5deb8b0d6012aad942fe4512.s3tc.ctex"
+path.etc2="res://.godot/imported/mid_03_madurai.png-fa07b9cb5deb8b0d6012aad942fe4512.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/parallax/mid_03_madurai.png"
-dest_files=["res://.godot/imported/mid_03_madurai.png-fa07b9cb5deb8b0d6012aad942fe4512.ctex"]
+dest_files=["res://.godot/imported/mid_03_madurai.png-fa07b9cb5deb8b0d6012aad942fe4512.s3tc.ctex", "res://.godot/imported/mid_03_madurai.png-fa07b9cb5deb8b0d6012aad942fe4512.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

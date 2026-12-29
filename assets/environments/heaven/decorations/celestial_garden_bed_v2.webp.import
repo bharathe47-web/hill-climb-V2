@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bql7mm2lyw4wg"
-path="res://.godot/imported/celestial_garden_bed_v2.webp-c1e5c8ec0d5fa61af4a8f95f0d80fcef.ctex"
+path.s3tc="res://.godot/imported/celestial_garden_bed_v2.webp-c1e5c8ec0d5fa61af4a8f95f0d80fcef.s3tc.ctex"
+path.etc2="res://.godot/imported/celestial_garden_bed_v2.webp-c1e5c8ec0d5fa61af4a8f95f0d80fcef.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/heaven/decorations/celestial_garden_bed_v2.webp"
-dest_files=["res://.godot/imported/celestial_garden_bed_v2.webp-c1e5c8ec0d5fa61af4a8f95f0d80fcef.ctex"]
+dest_files=["res://.godot/imported/celestial_garden_bed_v2.webp-c1e5c8ec0d5fa61af4a8f95f0d80fcef.s3tc.ctex", "res://.godot/imported/celestial_garden_bed_v2.webp-c1e5c8ec0d5fa61af4a8f95f0d80fcef.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

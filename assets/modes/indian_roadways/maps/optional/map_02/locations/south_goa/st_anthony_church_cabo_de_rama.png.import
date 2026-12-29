@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ustdffx2ikxi"
-path="res://.godot/imported/st_anthony_church_cabo_de_rama.png-e66abcdf21ca18dbf5ec3cca560d16bd.ctex"
+path.s3tc="res://.godot/imported/st_anthony_church_cabo_de_rama.png-e66abcdf21ca18dbf5ec3cca560d16bd.s3tc.ctex"
+path.etc2="res://.godot/imported/st_anthony_church_cabo_de_rama.png-e66abcdf21ca18dbf5ec3cca560d16bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/south_goa/st_anthony_church_cabo_de_rama.png"
-dest_files=["res://.godot/imported/st_anthony_church_cabo_de_rama.png-e66abcdf21ca18dbf5ec3cca560d16bd.ctex"]
+dest_files=["res://.godot/imported/st_anthony_church_cabo_de_rama.png-e66abcdf21ca18dbf5ec3cca560d16bd.s3tc.ctex", "res://.godot/imported/st_anthony_church_cabo_de_rama.png-e66abcdf21ca18dbf5ec3cca560d16bd.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

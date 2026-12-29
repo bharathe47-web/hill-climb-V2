@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lc63v7h5hsak"
-path="res://.godot/imported/countryside_soil_strata_rich.png-496d71dede05d28c046b656e867bfbd4.ctex"
+path.s3tc="res://.godot/imported/countryside_soil_strata_rich.png-496d71dede05d28c046b656e867bfbd4.s3tc.ctex"
+path.etc2="res://.godot/imported/countryside_soil_strata_rich.png-496d71dede05d28c046b656e867bfbd4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/surfaces/countryside_soil_strata_rich.png"
-dest_files=["res://.godot/imported/countryside_soil_strata_rich.png-496d71dede05d28c046b656e867bfbd4.ctex"]
+dest_files=["res://.godot/imported/countryside_soil_strata_rich.png-496d71dede05d28c046b656e867bfbd4.s3tc.ctex", "res://.godot/imported/countryside_soil_strata_rich.png-496d71dede05d28c046b656e867bfbd4.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

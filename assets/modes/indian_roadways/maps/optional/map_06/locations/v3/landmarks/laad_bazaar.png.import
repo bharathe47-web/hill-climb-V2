@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clb6j5eyrleol"
-path="res://.godot/imported/laad_bazaar.png-d7ff9dfeb11f6d24a68aa6091105df9b.ctex"
+path.s3tc="res://.godot/imported/laad_bazaar.png-d7ff9dfeb11f6d24a68aa6091105df9b.s3tc.ctex"
+path.etc2="res://.godot/imported/laad_bazaar.png-d7ff9dfeb11f6d24a68aa6091105df9b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_06/locations/v3/landmarks/laad_bazaar.png"
-dest_files=["res://.godot/imported/laad_bazaar.png-d7ff9dfeb11f6d24a68aa6091105df9b.ctex"]
+dest_files=["res://.godot/imported/laad_bazaar.png-d7ff9dfeb11f6d24a68aa6091105df9b.s3tc.ctex", "res://.godot/imported/laad_bazaar.png-d7ff9dfeb11f6d24a68aa6091105df9b.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

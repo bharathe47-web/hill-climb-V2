@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dciqer5yj50dx"
-path="res://.godot/imported/hell_exit_lava_body_v2.webp-47e3fc9dc91618ac4829c0d304ec8c8e.ctex"
+path.s3tc="res://.godot/imported/hell_exit_lava_body_v2.webp-47e3fc9dc91618ac4829c0d304ec8c8e.s3tc.ctex"
+path.etc2="res://.godot/imported/hell_exit_lava_body_v2.webp-47e3fc9dc91618ac4829c0d304ec8c8e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/hell/vfx/lava/hell_exit_lava_body_v2.webp"
-dest_files=["res://.godot/imported/hell_exit_lava_body_v2.webp-47e3fc9dc91618ac4829c0d304ec8c8e.ctex"]
+dest_files=["res://.godot/imported/hell_exit_lava_body_v2.webp-47e3fc9dc91618ac4829c0d304ec8c8e.s3tc.ctex", "res://.godot/imported/hell_exit_lava_body_v2.webp-47e3fc9dc91618ac4829c0d304ec8c8e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ds4y6b15ecn8m"
-path="res://.godot/imported/rani.png-565e9751c4ca5a3f9a7f75127581ad0e.ctex"
+path.s3tc="res://.godot/imported/rani.png-565e9751c4ca5a3f9a7f75127581ad0e.s3tc.ctex"
+path.etc2="res://.godot/imported/rani.png-565e9751c4ca5a3f9a7f75127581ad0e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_05/locations/illustrations_clean/rani.png"
-dest_files=["res://.godot/imported/rani.png-565e9751c4ca5a3f9a7f75127581ad0e.ctex"]
+dest_files=["res://.godot/imported/rani.png-565e9751c4ca5a3f9a7f75127581ad0e.s3tc.ctex", "res://.godot/imported/rani.png-565e9751c4ca5a3f9a7f75127581ad0e.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

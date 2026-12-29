@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmthx44ral4nf"
-path="res://.godot/imported/countryside_earth_strata.png-f3a4df4d764c2bc481208ed82c538dd1.ctex"
+path.s3tc="res://.godot/imported/countryside_earth_strata.png-f3a4df4d764c2bc481208ed82c538dd1.s3tc.ctex"
+path.etc2="res://.godot/imported/countryside_earth_strata.png-f3a4df4d764c2bc481208ed82c538dd1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/surfaces/countryside_earth_strata.png"
-dest_files=["res://.godot/imported/countryside_earth_strata.png-f3a4df4d764c2bc481208ed82c538dd1.ctex"]
+dest_files=["res://.godot/imported/countryside_earth_strata.png-f3a4df4d764c2bc481208ed82c538dd1.s3tc.ctex", "res://.godot/imported/countryside_earth_strata.png-f3a4df4d764c2bc481208ed82c538dd1.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

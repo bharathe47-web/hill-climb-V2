@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://etxip2puvvxt"
-path="res://.godot/imported/warm_asteroid_glow_256.webp-3c995ba7242ef69e365fb4e2a4bc2718.ctex"
+path.s3tc="res://.godot/imported/warm_asteroid_glow_256.webp-3c995ba7242ef69e365fb4e2a4bc2718.s3tc.ctex"
+path.etc2="res://.godot/imported/warm_asteroid_glow_256.webp-3c995ba7242ef69e365fb4e2a4bc2718.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/burning_asteroid/04_warm_glow/warm_asteroid_glow_256.webp"
-dest_files=["res://.godot/imported/warm_asteroid_glow_256.webp-3c995ba7242ef69e365fb4e2a4bc2718.ctex"]
+dest_files=["res://.godot/imported/warm_asteroid_glow_256.webp-3c995ba7242ef69e365fb4e2a4bc2718.s3tc.ctex", "res://.godot/imported/warm_asteroid_glow_256.webp-3c995ba7242ef69e365fb4e2a4bc2718.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

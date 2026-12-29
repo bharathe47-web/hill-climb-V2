@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cic657q28m1ls"
-path="res://.godot/imported/countryside_grass_top.png-cc5b9d4f0e5e358b7c974d8a7d6a4d33.ctex"
+path.s3tc="res://.godot/imported/countryside_grass_top.png-cc5b9d4f0e5e358b7c974d8a7d6a4d33.s3tc.ctex"
+path.etc2="res://.godot/imported/countryside_grass_top.png-cc5b9d4f0e5e358b7c974d8a7d6a4d33.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/terrain/surfaces/countryside_grass_top.png"
-dest_files=["res://.godot/imported/countryside_grass_top.png-cc5b9d4f0e5e358b7c974d8a7d6a4d33.ctex"]
+dest_files=["res://.godot/imported/countryside_grass_top.png-cc5b9d4f0e5e358b7c974d8a7d6a4d33.s3tc.ctex", "res://.godot/imported/countryside_grass_top.png-cc5b9d4f0e5e358b7c974d8a7d6a4d33.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

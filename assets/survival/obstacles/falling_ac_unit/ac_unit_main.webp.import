@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kl5tlhddj8sp"
-path="res://.godot/imported/ac_unit_main.webp-2d8f66d6a425c0ef1c7bcc5c5420babd.ctex"
+path.s3tc="res://.godot/imported/ac_unit_main.webp-2d8f66d6a425c0ef1c7bcc5c5420babd.s3tc.ctex"
+path.etc2="res://.godot/imported/ac_unit_main.webp-2d8f66d6a425c0ef1c7bcc5c5420babd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/survival/obstacles/falling_ac_unit/ac_unit_main.webp"
-dest_files=["res://.godot/imported/ac_unit_main.webp-2d8f66d6a425c0ef1c7bcc5c5420babd.ctex"]
+dest_files=["res://.godot/imported/ac_unit_main.webp-2d8f66d6a425c0ef1c7bcc5c5420babd.s3tc.ctex", "res://.godot/imported/ac_unit_main.webp-2d8f66d6a425c0ef1c7bcc5c5420babd.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

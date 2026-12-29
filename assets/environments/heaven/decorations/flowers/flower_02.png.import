@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://y5w8qgdgt3k4"
-path="res://.godot/imported/flower_02.png-7330cf148233e09e84f9b764ea2e0329.ctex"
+path.s3tc="res://.godot/imported/flower_02.png-7330cf148233e09e84f9b764ea2e0329.s3tc.ctex"
+path.etc2="res://.godot/imported/flower_02.png-7330cf148233e09e84f9b764ea2e0329.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/heaven/decorations/flowers/flower_02.png"
-dest_files=["res://.godot/imported/flower_02.png-7330cf148233e09e84f9b764ea2e0329.ctex"]
+dest_files=["res://.godot/imported/flower_02.png-7330cf148233e09e84f9b764ea2e0329.s3tc.ctex", "res://.godot/imported/flower_02.png-7330cf148233e09e84f9b764ea2e0329.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

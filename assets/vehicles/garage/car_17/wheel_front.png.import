@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c76soyeaasop2"
-path="res://.godot/imported/wheel_front.png-8d3e306b5c6800d97f0c3b1e5177ffb6.ctex"
+path.s3tc="res://.godot/imported/wheel_front.png-8d3e306b5c6800d97f0c3b1e5177ffb6.s3tc.ctex"
+path.etc2="res://.godot/imported/wheel_front.png-8d3e306b5c6800d97f0c3b1e5177ffb6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/garage/car_17/wheel_front.png"
-dest_files=["res://.godot/imported/wheel_front.png-8d3e306b5c6800d97f0c3b1e5177ffb6.ctex"]
+dest_files=["res://.godot/imported/wheel_front.png-8d3e306b5c6800d97f0c3b1e5177ffb6.s3tc.ctex", "res://.godot/imported/wheel_front.png-8d3e306b5c6800d97f0c3b1e5177ffb6.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.9

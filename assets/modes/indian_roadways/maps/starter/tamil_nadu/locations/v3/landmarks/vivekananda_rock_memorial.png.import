@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkphcqs0ecctd"
-path="res://.godot/imported/vivekananda_rock_memorial.png-fda1203a45cf9b1a0ab242d11f508c66.ctex"
+path.s3tc="res://.godot/imported/vivekananda_rock_memorial.png-fda1203a45cf9b1a0ab242d11f508c66.s3tc.ctex"
+path.etc2="res://.godot/imported/vivekananda_rock_memorial.png-fda1203a45cf9b1a0ab242d11f508c66.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/vivekananda_rock_memorial.png"
-dest_files=["res://.godot/imported/vivekananda_rock_memorial.png-fda1203a45cf9b1a0ab242d11f508c66.ctex"]
+dest_files=["res://.godot/imported/vivekananda_rock_memorial.png-fda1203a45cf9b1a0ab242d11f508c66.s3tc.ctex", "res://.godot/imported/vivekananda_rock_memorial.png-fda1203a45cf9b1a0ab242d11f508c66.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

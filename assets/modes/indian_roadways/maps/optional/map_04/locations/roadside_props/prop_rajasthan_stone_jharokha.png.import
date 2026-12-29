@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://conv1vj0w6wad"
-path="res://.godot/imported/prop_rajasthan_stone_jharokha.png-07e399a75ea9278ba7de8b4f30b49235.ctex"
+path.s3tc="res://.godot/imported/prop_rajasthan_stone_jharokha.png-07e399a75ea9278ba7de8b4f30b49235.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_rajasthan_stone_jharokha.png-07e399a75ea9278ba7de8b4f30b49235.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_04/locations/roadside_props/prop_rajasthan_stone_jharokha.png"
-dest_files=["res://.godot/imported/prop_rajasthan_stone_jharokha.png-07e399a75ea9278ba7de8b4f30b49235.ctex"]
+dest_files=["res://.godot/imported/prop_rajasthan_stone_jharokha.png-07e399a75ea9278ba7de8b4f30b49235.s3tc.ctex", "res://.godot/imported/prop_rajasthan_stone_jharokha.png-07e399a75ea9278ba7de8b4f30b49235.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

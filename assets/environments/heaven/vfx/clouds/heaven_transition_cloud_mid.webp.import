@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://r3gsw7tud6ms"
-path="res://.godot/imported/heaven_transition_cloud_mid.webp-d6edb66153f1c2d4382be19e1988ef45.ctex"
+path.s3tc="res://.godot/imported/heaven_transition_cloud_mid.webp-d6edb66153f1c2d4382be19e1988ef45.s3tc.ctex"
+path.etc2="res://.godot/imported/heaven_transition_cloud_mid.webp-d6edb66153f1c2d4382be19e1988ef45.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_mid.webp"
-dest_files=["res://.godot/imported/heaven_transition_cloud_mid.webp-d6edb66153f1c2d4382be19e1988ef45.ctex"]
+dest_files=["res://.godot/imported/heaven_transition_cloud_mid.webp-d6edb66153f1c2d4382be19e1988ef45.s3tc.ctex", "res://.godot/imported/heaven_transition_cloud_mid.webp-d6edb66153f1c2d4382be19e1988ef45.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

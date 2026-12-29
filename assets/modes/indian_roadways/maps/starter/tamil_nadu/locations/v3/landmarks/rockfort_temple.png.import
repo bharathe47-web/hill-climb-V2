@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://022gcne06g3x"
-path="res://.godot/imported/rockfort_temple.png-011014833675727be0ee0db8c892f047.ctex"
+path.s3tc="res://.godot/imported/rockfort_temple.png-011014833675727be0ee0db8c892f047.s3tc.ctex"
+path.etc2="res://.godot/imported/rockfort_temple.png-011014833675727be0ee0db8c892f047.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/rockfort_temple.png"
-dest_files=["res://.godot/imported/rockfort_temple.png-011014833675727be0ee0db8c892f047.ctex"]
+dest_files=["res://.godot/imported/rockfort_temple.png-011014833675727be0ee0db8c892f047.s3tc.ctex", "res://.godot/imported/rockfort_temple.png-011014833675727be0ee0db8c892f047.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

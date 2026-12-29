@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qwlku4lm6mvl"
-path="res://.godot/imported/indian_marker_start.png-0f304f2c1d7f3bacb33f66eafa24b1d0.ctex"
+path.s3tc="res://.godot/imported/indian_marker_start.png-0f304f2c1d7f3bacb33f66eafa24b1d0.s3tc.ctex"
+path.etc2="res://.godot/imported/indian_marker_start.png-0f304f2c1d7f3bacb33f66eafa24b1d0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_marker_start.png"
-dest_files=["res://.godot/imported/indian_marker_start.png-0f304f2c1d7f3bacb33f66eafa24b1d0.ctex"]
+dest_files=["res://.godot/imported/indian_marker_start.png-0f304f2c1d7f3bacb33f66eafa24b1d0.s3tc.ctex", "res://.godot/imported/indian_marker_start.png-0f304f2c1d7f3bacb33f66eafa24b1d0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

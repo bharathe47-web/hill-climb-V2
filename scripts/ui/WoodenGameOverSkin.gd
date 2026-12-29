@@ -85,6 +85,9 @@ static func _scaled_texture(file_name: String, s: float) -> Texture2D:
 		return _scaled_cache[key]
 	var src := load(DIR + file_name + ".png") as Texture2D
 	var img := src.get_image()
+	if img.is_compressed():
+		img = img.duplicate()
+		img.decompress()
 	img.resize(maxi(1, int(round(img.get_width() * s))), maxi(1, int(round(img.get_height() * s))), Image.INTERPOLATE_LANCZOS)
 	var tex := ImageTexture.create_from_image(img)
 	_scaled_cache[key] = tex

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d14vty1fu40v1"
-path="res://.godot/imported/shop_tamil_tender_coconut_stall.png-1429e525ab89d1e5aa0724c2f4e6e70f.ctex"
+path.s3tc="res://.godot/imported/shop_tamil_tender_coconut_stall.png-1429e525ab89d1e5aa0724c2f4e6e70f.s3tc.ctex"
+path.etc2="res://.godot/imported/shop_tamil_tender_coconut_stall.png-1429e525ab89d1e5aa0724c2f4e6e70f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/shops/shop_tamil_tender_coconut_stall.png"
-dest_files=["res://.godot/imported/shop_tamil_tender_coconut_stall.png-1429e525ab89d1e5aa0724c2f4e6e70f.ctex"]
+dest_files=["res://.godot/imported/shop_tamil_tender_coconut_stall.png-1429e525ab89d1e5aa0724c2f4e6e70f.s3tc.ctex", "res://.godot/imported/shop_tamil_tender_coconut_stall.png-1429e525ab89d1e5aa0724c2f4e6e70f.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cihpgp6iuus4t"
-path="res://.godot/imported/house_goa_coastal_pink.png-2b46193cad3c8beca6c3ff48b56b7b5c.ctex"
+path.s3tc="res://.godot/imported/house_goa_coastal_pink.png-2b46193cad3c8beca6c3ff48b56b7b5c.s3tc.ctex"
+path.etc2="res://.godot/imported/house_goa_coastal_pink.png-2b46193cad3c8beca6c3ff48b56b7b5c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/buildings/house_goa_coastal_pink.png"
-dest_files=["res://.godot/imported/house_goa_coastal_pink.png-2b46193cad3c8beca6c3ff48b56b7b5c.ctex"]
+dest_files=["res://.godot/imported/house_goa_coastal_pink.png-2b46193cad3c8beca6c3ff48b56b7b5c.s3tc.ctex", "res://.godot/imported/house_goa_coastal_pink.png-2b46193cad3c8beca6c3ff48b56b7b5c.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

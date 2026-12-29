@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddgg23t2hwhke"
-path="res://.godot/imported/mid_04_golconda.png-d83743b7623cdf73f8ff8c5779486d5a.ctex"
+path.s3tc="res://.godot/imported/mid_04_golconda.png-d83743b7623cdf73f8ff8c5779486d5a.s3tc.ctex"
+path.etc2="res://.godot/imported/mid_04_golconda.png-d83743b7623cdf73f8ff8c5779486d5a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_06/locations/v3/parallax/mid_04_golconda.png"
-dest_files=["res://.godot/imported/mid_04_golconda.png-d83743b7623cdf73f8ff8c5779486d5a.ctex"]
+dest_files=["res://.godot/imported/mid_04_golconda.png-d83743b7623cdf73f8ff8c5779486d5a.s3tc.ctex", "res://.godot/imported/mid_04_golconda.png-d83743b7623cdf73f8ff8c5779486d5a.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

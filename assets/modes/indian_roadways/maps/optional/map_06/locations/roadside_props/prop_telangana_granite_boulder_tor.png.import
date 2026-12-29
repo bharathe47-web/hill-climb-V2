@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpupw0eory5em"
-path="res://.godot/imported/prop_telangana_granite_boulder_tor.png-c6876358c9060b1d505322019b258bfc.ctex"
+path.s3tc="res://.godot/imported/prop_telangana_granite_boulder_tor.png-c6876358c9060b1d505322019b258bfc.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_telangana_granite_boulder_tor.png-c6876358c9060b1d505322019b258bfc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_06/locations/roadside_props/prop_telangana_granite_boulder_tor.png"
-dest_files=["res://.godot/imported/prop_telangana_granite_boulder_tor.png-c6876358c9060b1d505322019b258bfc.ctex"]
+dest_files=["res://.godot/imported/prop_telangana_granite_boulder_tor.png-c6876358c9060b1d505322019b258bfc.s3tc.ctex", "res://.godot/imported/prop_telangana_granite_boulder_tor.png-c6876358c9060b1d505322019b258bfc.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

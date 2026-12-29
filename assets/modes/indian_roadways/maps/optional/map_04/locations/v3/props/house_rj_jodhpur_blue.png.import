@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl8ssmtdp6oro"
-path="res://.godot/imported/house_rj_jodhpur_blue.png-94e0d9d6f2c82888276bafdb1e5980ee.ctex"
+path.s3tc="res://.godot/imported/house_rj_jodhpur_blue.png-94e0d9d6f2c82888276bafdb1e5980ee.s3tc.ctex"
+path.etc2="res://.godot/imported/house_rj_jodhpur_blue.png-94e0d9d6f2c82888276bafdb1e5980ee.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/house_rj_jodhpur_blue.png"
-dest_files=["res://.godot/imported/house_rj_jodhpur_blue.png-94e0d9d6f2c82888276bafdb1e5980ee.ctex"]
+dest_files=["res://.godot/imported/house_rj_jodhpur_blue.png-94e0d9d6f2c82888276bafdb1e5980ee.s3tc.ctex", "res://.godot/imported/house_rj_jodhpur_blue.png-94e0d9d6f2c82888276bafdb1e5980ee.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8

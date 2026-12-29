@@ -43,7 +43,7 @@ color = Color(0.76, 0.87, 0.96, 1)
 
 [node name="SkyTexture" type="Sprite2D" parent="SkyLayer"]
 position = Vector2(1920, 290)
-scale = Vector2(1.0, 0.78)
+scale = Vector2(2.0, 1.56)
 texture = ExtResource("2_sky_tex")
 
 [node name="CloudLayer" type="ParallaxLayer" parent="."]

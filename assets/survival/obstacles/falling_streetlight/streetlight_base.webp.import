@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbukb3xkmwymb"
-path="res://.godot/imported/streetlight_base.webp-b05e1c0ab92d6c3e7c9825f578b1977e.ctex"
+path.s3tc="res://.godot/imported/streetlight_base.webp-b05e1c0ab92d6c3e7c9825f578b1977e.s3tc.ctex"
+path.etc2="res://.godot/imported/streetlight_base.webp-b05e1c0ab92d6c3e7c9825f578b1977e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/survival/obstacles/falling_streetlight/streetlight_base.webp"
-dest_files=["res://.godot/imported/streetlight_base.webp-b05e1c0ab92d6c3e7c9825f578b1977e.ctex"]
+dest_files=["res://.godot/imported/streetlight_base.webp-b05e1c0ab92d6c3e7c9825f578b1977e.s3tc.ctex", "res://.godot/imported/streetlight_base.webp-b05e1c0ab92d6c3e7c9825f578b1977e.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.8
