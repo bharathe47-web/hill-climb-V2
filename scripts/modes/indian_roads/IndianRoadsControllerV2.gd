@@ -653,15 +653,15 @@ func _process(delta: float) -> void:
 					burn_factor = 0.36
 				var tension_mult: float = _gameplay_director.get_fuel_tension_mult() if is_instance_valid(_gameplay_director) else 1.0
 				active_vehicle.consume_fuel(rate * burn_factor * progress_mult * tension_mult * minf(delta, 0.05))
+	var c_spr_cached := _get_parallax_clouds_sprite()
+	var m_spr_cached := _get_parallax_midground_sprite()
 	if active_route != null and active_route.state_id == "goa":
 		var goa_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_goa_loc_mgr.update_streaming(goa_dist_m)
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			GoaTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
 		if is_instance_valid(_goa_weather):
-			var c_goa3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			var m_goa3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			_goa_weather.update_weather(goa_dist_m, delta, parallax_bg, parallax_sky_sprite, c_goa3, parallax_plains_sprite, m_goa3)
+			_goa_weather.update_weather(goa_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite, m_spr_cached)
 	if active_route != null and active_route.state_id == "kerala":
 		var ker_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_kerala_loc_mgr.update_streaming(ker_dist_m)
@@ -674,26 +674,21 @@ func _process(delta: float) -> void:
 				cam.scenic_vertical_offset = lerpf(0.0, -40.0, valara_w)
 				cam.scenic_zoom_mult = lerpf(1.0, 0.86, valara_w)
 		if is_instance_valid(_kerala_weather):
-			var c_spr3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			var m_spr3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			_kerala_weather.update_weather(ker_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr3, parallax_plains_sprite, m_spr3)
+			_kerala_weather.update_weather(ker_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite, m_spr_cached)
 	elif active_route != null and active_route.state_id == "rajasthan":
 		var rj_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_rj_loc_mgr.update_streaming(rj_dist_m)
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			RajasthanTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
 		if is_instance_valid(_rj_weather):
-			var c_rj3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			_rj_weather.update_weather(rj_dist_m, delta, parallax_bg, parallax_sky_sprite, c_rj3, parallax_plains_sprite)
+			_rj_weather.update_weather(rj_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite)
 	elif active_route != null and active_route.state_id == "telangana":
 		var tg_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_tg_loc_mgr.update_streaming(tg_dist_m)
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			TelanganaTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
 		if is_instance_valid(_tg_weather):
-			var c_tg3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			var m_tg3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			_tg_weather.update_weather(tg_dist_m, delta, parallax_bg, parallax_sky_sprite, c_tg3, parallax_plains_sprite, m_tg3)
+			_tg_weather.update_weather(tg_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite, m_spr_cached)
 	elif active_route != null and active_route.state_id == "tamil_nadu":
 		var tn_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_tn_loc_mgr.update_streaming(tn_dist_m)
@@ -703,9 +698,7 @@ func _process(delta: float) -> void:
 		if current_state == ModeState.PLAYING and is_instance_valid(_storm_controller) and is_instance_valid(active_vehicle):
 			_storm_controller.update(tn_dist_m, delta, active_vehicle, follow_camera, _on_storm_crater_coin_penalty)
 		if is_instance_valid(_tn_weather):
-			var c_tn3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			var m_tn3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			_tn_weather.update_weather(tn_dist_m, delta, parallax_bg, parallax_sky_sprite, c_tn3, parallax_plains_sprite, m_tn3)
+			_tn_weather.update_weather(tn_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite, m_spr_cached)
 		_apply_tn_blend_modulates()
 	elif active_route != null and active_route.state_id == "gujarat":
 		var gj_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
@@ -713,9 +706,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			GujaratTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
 		if is_instance_valid(_gujarat_weather):
-			var c_gj3: Sprite2D = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			var m_gj3: Sprite2D = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D if is_instance_valid(parallax_bg) else null
-			_gujarat_weather.update_weather(gj_dist_m, delta, parallax_bg, parallax_sky_sprite, c_gj3, parallax_plains_sprite, m_gj3)
+			_gujarat_weather.update_weather(gj_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite, m_spr_cached)
 	_update_state_environment_zones(delta)
 	_apply_multi_blend_modulates()
 	_update_clouds_parallax(delta)
@@ -730,6 +721,28 @@ func _process(delta: float) -> void:
 	_update_active_landmark_eye()
 
 var _eye_landmark_id: String = ""
+var _cached_parallax_bg_ref: Node = null
+var _cached_clouds_sprite: Sprite2D = null
+var _cached_midground_sprite: Sprite2D = null
+
+func _refresh_parallax_sprite_cache() -> void:
+	if _cached_parallax_bg_ref == parallax_bg:
+		return
+	_cached_parallax_bg_ref = parallax_bg
+	if is_instance_valid(parallax_bg):
+		_cached_clouds_sprite = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D
+		_cached_midground_sprite = parallax_bg.get_node_or_null("MidgroundLayer/MidgroundSprite") as Sprite2D
+	else:
+		_cached_clouds_sprite = null
+		_cached_midground_sprite = null
+
+func _get_parallax_clouds_sprite() -> Sprite2D:
+	_refresh_parallax_sprite_cache()
+	return _cached_clouds_sprite
+
+func _get_parallax_midground_sprite() -> Sprite2D:
+	_refresh_parallax_sprite_cache()
+	return _cached_midground_sprite
 
 func _update_active_landmark_eye() -> void:
 	if not is_instance_valid(hud) or active_route == null or not is_instance_valid(active_vehicle):

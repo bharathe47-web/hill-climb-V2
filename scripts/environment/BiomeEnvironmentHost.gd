@@ -446,6 +446,9 @@ func _make_radial_mask_material(edge_weighted: bool, falloff_softness: float) ->
 	return mat
 
 var _cached_vehicle_ref: Node = null
+var _bound_terrain_gen: TerrainGenerator = null
+var _last_scenery_vp_size: Vector2 = Vector2.ZERO
+var _last_scenery_zoom_mult: float = -1.0
 
 ## Lazily finds the active vehicle via its "vehicle" group membership (set in
 ## VehicleController._ready), mirroring the lookup pattern already used for follow_camera.
@@ -1000,16 +1003,24 @@ func _update_heaven_approach_clouds(delta: float) -> void:
 ## Phones: only the road and vehicle come closer. The scenery keeps its normal size and height on the
 ## screen (as in Survival); zoomed as well, the hills and trees would sink behind the road.
 func _keep_scenery_size_on_phones() -> void:
-	if not is_instance_valid(follow_camera):
+	if not is_instance_valid(follow_camera) or not is_inside_tree():
 		return
-	var wanted := Vector2.ONE / follow_camera.get_phone_zoom_mult()
+	var vp_size := get_viewport().get_visible_rect().size
+	var zoom_mult := follow_camera.get_phone_zoom_mult()
+	if vp_size.is_equal_approx(_last_scenery_vp_size) and is_equal_approx(zoom_mult, _last_scenery_zoom_mult):
+		return
+	_last_scenery_vp_size = vp_size
+	_last_scenery_zoom_mult = zoom_mult
+	var wanted := Vector2.ONE / zoom_mult
 	for env in [normal_environment, heaven_environment, hell_environment]:
 		if is_instance_valid(env) and env is ParallaxBackground and not env.scale.is_equal_approx(wanted):
 			env.scale = wanted
 
 func _process(delta: float) -> void:
 	_keep_scenery_size_on_phones()
-	_bind_terrain_generator_signals()
+	if terrain_generator != _bound_terrain_gen:
+		_bound_terrain_gen = terrain_generator
+		_bind_terrain_generator_signals()
 
 	if _hell_phase != HellTransitionPhase.NONE:
 		_process_hell_landslide_transition(delta)
