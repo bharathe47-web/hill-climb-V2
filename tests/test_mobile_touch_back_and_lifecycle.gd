@@ -212,8 +212,10 @@ func _test_mode(mode: String) -> void:
 	var key_d: float = await _air_rotation(mode, true, KEY_D)
 	var brake: float = await _air_rotation(mode, false)
 	var key_a: float = await _air_rotation(mode, false, KEY_A)
-	_check(gas > 5.0 and absf(gas - key_d) < 2.0, "in the air Gas turns the car like the D key: %.1f / %.1f degrees" % [gas, key_d])
-	_check(brake < -5.0 and absf(brake - key_a) < 2.0, "in the air Brake turns the car like the A key: %.1f / %.1f degrees" % [brake, key_a])
+	# Indian Roads physics lifts the nose with Gas and drops it with Brake; the other modes do the opposite.
+	var way := -1.0 if mode == "roads" else 1.0
+	_check(gas * way > 5.0 and absf(gas - key_d) < 2.0, "in the air Gas turns the car like the D key: %.1f / %.1f degrees" % [gas, key_d])
+	_check(brake * way < -5.0 and absf(brake - key_a) < 2.0, "in the air Brake turns the car like the A key: %.1f / %.1f degrees" % [brake, key_a])
 
 	await _open(mode)
 	if mode == "survival":

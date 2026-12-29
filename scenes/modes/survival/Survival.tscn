@@ -9,8 +9,8 @@
 [ext_resource type="Script" path="res://scripts/terrain/TerrainGenerator.gd" id="7_terrain_gen"]
 [ext_resource type="AudioStream" uid="uid://brk57o2lw3hln" path="res://assets/audio/survival/music/converted/survival_main_theme_loop.mp3" id="8_bgm"]
 [ext_resource type="PackedScene" uid="uid://pause_menu_001" path="res://scenes/ui/PauseMenu.tscn" id="9_pause_menu"]
-[ext_resource type="Texture2D" path="res://assets/ui/survival_hud/survival_popup_extra_chance.png" id="11_popup_extra"]
-[ext_resource type="Texture2D" path="res://assets/ui/survival_hud/survival_popup_game_over.png" id="12_popup_game_over"]
+[ext_resource type="Texture2D" path="res://assets/ui/survival_hud/survival_popup_extra_chance.webp" id="11_popup_extra"]
+[ext_resource type="Texture2D" path="res://assets/ui/survival_hud/survival_popup_game_over.webp" id="12_popup_game_over"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_extra_chance"]
 texture = ExtResource("11_popup_extra")

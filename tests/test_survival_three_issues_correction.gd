@@ -69,8 +69,8 @@ func _test_1_road_texture_stripe_removal() -> void:
 
 func _test_2_heart_assets_and_sequential_reduction(root: Window) -> void:
 	print("-> [2/5] Verifying Distinct Heart Artwork & Sequential Life Reduction...")
-	var full_tex: Texture2D = load("res://assets/ui/hud/hearts/hud_heart_full.png")
-	var empty_tex: Texture2D = load("res://assets/ui/hud/hearts/hud_heart_empty.png")
+	var full_tex: Texture2D = load("res://assets/ui/hud/hearts/hud_heart_full.webp")
+	var empty_tex: Texture2D = load("res://assets/ui/hud/hearts/hud_heart_empty.webp")
 	assert(full_tex != null and empty_tex != null, "Both heart textures must load")
 
 	var full_img := full_tex.get_image()

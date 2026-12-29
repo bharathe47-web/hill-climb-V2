@@ -1,11 +1,11 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/components/survival_obstacles/SurvivalCityFallingObstacle.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_main.png" id="2_main"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_variant_02.png" id="3_v2"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_variant_03.png" id="4_v3"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_damaged.png" id="5_damaged"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_impact.png" id="6_dust"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_main.webp" id="2_main"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_variant_02.webp" id="3_v2"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_variant_03.webp" id="4_v3"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_damaged.webp" id="5_damaged"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_impact.webp" id="6_dust"]
 [ext_resource type="PackedScene" uid="uid://ground_shadow_001" path="res://scenes/modes/survival/shadows/ground_shadow.tscn" id="7_shadow"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_barrel"]

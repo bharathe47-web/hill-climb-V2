@@ -102,31 +102,98 @@ const NORMAL_SPEED_PACE_SCALE: float = 0.90
 const NORMAL_ACCEL_PACE_SCALE: float = 0.95
 
 ## Active per-mode pacing & hill-climb tuning (configured for Indian Roads by controller)
+var _indian_roads_hill_climb_active: bool = false
+var _indian_state_surface_grip: float = 1.0
+var _indian_state_roll_drag: float = 0.0
 var _cruise_speed_cap_kmh: float = 0.0
 var _speed_pace_scale: float = NORMAL_SPEED_PACE_SCALE
 var _accel_pace_scale: float = NORMAL_ACCEL_PACE_SCALE
 var _hill_grip_scale: float = 1.0
 var _low_end_torque_boost: float = 1.0
 var _wheelie_burst_time: float = 0.0
+var _active_comp_damping: float = 16.0
+var _active_rebound_damping: float = 28.0
+var _active_lat_damping: float = 24.0
+var _active_vert_spring: float = 38.0
+var _active_air_tilt_scale: float = 1.0
+var _active_max_air_ang_vel: float = 3.8
+var _active_wheel_clamp: float = 16.0
 
-func configure_indian_roads_hill_climb_tuning(enabled: bool = true, max_kmh: float = 36.0) -> void:
+## Subtle authentic road-surface feel per Indian state (grip_mult, rolling_drag)
+const INDIAN_STATE_SURFACE_PROFILES := {
+	"tamil_nadu": {"grip": 1.00, "drag": 0.00},
+	"goa": {"grip": 0.93, "drag": 0.05},
+	"kerala": {"grip": 0.84, "drag": 0.06},
+	"rajasthan": {"grip": 0.78, "drag": 0.10},
+	"gujarat": {"grip": 1.05, "drag": 0.00},
+	"telangana": {"grip": 1.08, "drag": 0.00},
+}
+
+func configure_indian_roads_hill_climb_tuning(enabled: bool = true, max_kmh: float = 36.0, state_id: String = "") -> void:
+	_indian_roads_hill_climb_active = enabled
 	if enabled:
+		var surf: Dictionary = INDIAN_STATE_SURFACE_PROFILES.get(state_id, {"grip": 1.0, "drag": 0.0})
+		_indian_state_surface_grip = float(surf.get("grip", 1.0))
+		_indian_state_roll_drag = float(surf.get("drag", 0.0))
 		_cruise_speed_cap_kmh = maxf(1.0, max_kmh)
+		# Classic grounded 2D hill-climb feel: heavier gravity keeps tires planted over crests,
+		# zero rubber bounce absorbs potholes into the coilovers, and controlled torque climbs smoothly.
 		_speed_pace_scale = 0.68
 		_accel_pace_scale = 2.08
-		_hill_grip_scale = 1.40
-		_low_end_torque_boost = 2.15
-		nitro_torque_multiplier = 1.92
-		nitro_max_speed_multiplier = 1.98
+		_hill_grip_scale = 1.42 * _indian_state_surface_grip
+		_low_end_torque_boost = 2.25
+		_active_comp_damping = 10.5
+		_active_rebound_damping = 18.5
+		_active_lat_damping = 22.0
+		_active_vert_spring = 26.0
+		_active_air_tilt_scale = 1.85
+		_active_max_air_ang_vel = 4.2
+		_active_wheel_clamp = 18.0
+		visual_travel_up = 13.0
+		visual_travel_down = 11.0
+		nitro_torque_multiplier = 1.82
+		nitro_max_speed_multiplier = 1.65
+		if is_inside_tree():
+			_enable_indian_roads_physics()
 	else:
+		_indian_state_surface_grip = 1.0
+		_indian_state_roll_drag = 0.0
 		_cruise_speed_cap_kmh = 0.0
 		_speed_pace_scale = NORMAL_SPEED_PACE_SCALE
 		_accel_pace_scale = NORMAL_ACCEL_PACE_SCALE
 		_hill_grip_scale = 1.0
 		_low_end_torque_boost = 1.05
+		_active_comp_damping = suspension_compression_damping
+		_active_rebound_damping = suspension_rebound_damping
+		_active_lat_damping = suspension_lateral_damping
+		_active_vert_spring = 38.0
+		_active_air_tilt_scale = 1.0
+		_active_max_air_ang_vel = max_air_angular_velocity
+		_active_wheel_clamp = 16.0
+		visual_travel_up = 12.0
+		visual_travel_down = 10.0
+		gravity_scale = 1.0
+		if is_instance_valid(rear_wheel):
+			rear_wheel.gravity_scale = 1.0
+		if is_instance_valid(front_wheel):
+			front_wheel.gravity_scale = 1.0
 		nitro_torque_multiplier = 1.6
 		nitro_max_speed_multiplier = 1.28
 	_recalculate_upgrades()
+
+func _enable_indian_roads_physics() -> void:
+	continuous_cd = RigidBody2D.CCD_MODE_CAST_RAY
+	gravity_scale = 2.05
+	if physics_material_override:
+		var cm := physics_material_override.duplicate() as PhysicsMaterial
+		cm.bounce = 0.0
+		physics_material_override = cm
+	for w in [rear_wheel, front_wheel]:
+		if is_instance_valid(w):
+			w.continuous_cd = RigidBody2D.CCD_MODE_CAST_RAY
+			w.gravity_scale = 2.05
+			if w.physics_material_override:
+				w.physics_material_override.bounce = 0.0
 
 @export_group("Nitro Boost")
 ## Maximum nitro capacity (reduced to 50.0 globally so boosts are scarce & pickups matter)
@@ -603,7 +670,6 @@ func _ready() -> void:
 		front_wheel.max_contacts_reported = 4
 		if not front_wheel.is_in_group("vehicle"):
 			front_wheel.add_to_group("vehicle")
-	
 	_ensure_nitro_visuals()
 
 	# PERF: cache shock sprite refs once so _update_struts never calls get_node_or_null
@@ -628,6 +694,8 @@ func _ready() -> void:
 			_front_phys_mat = PhysicsMaterial.new()
 			_front_phys_mat.friction = base_wheel_friction
 			front_wheel.physics_material_override = _front_phys_mat
+	if _indian_roads_hill_climb_active:
+		_enable_indian_roads_physics()
 
 func _process(delta: float) -> void:
 	if is_melting_in_lava:
@@ -985,7 +1053,7 @@ func _check_ground_contact() -> void:
 	if is_heaven_ascent_active and is_grounded and _heaven_ascent_time > 0.35:
 		end_heaven_ascent()
 	
-	# Detect hard landing thud
+	# Detect hard landing thud + reward skillful flat two-wheel landing on Indian Roads
 	if not was_grounded and is_grounded:
 		var impact_y: float = _previous_linear_velocity.y
 		if impact_y > 140.0:
@@ -993,6 +1061,30 @@ func _check_ground_contact() -> void:
 			var severity: float = clampf((impact_y - 140.0) / 300.0, 0.2, 1.0)
 			hard_landed.emit(severity)
 			_spawn_landing_dust(severity)
+		if _indian_roads_hill_climb_active and air_time >= 0.35 and linear_velocity.x > 60.0:
+			# Match vehicle pitch against the actual ground slope normal (works on hills, not just flat road).
+			var slope_angle: float = 0.0
+			if is_inside_tree():
+				var space := get_world_2d().direct_space_state
+				var q := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0.0, 96.0))
+				q.collision_mask = 1
+				q.exclude = [get_rid()]
+				if is_instance_valid(rear_wheel):
+					q.exclude.append(rear_wheel.get_rid())
+				if is_instance_valid(front_wheel):
+					q.exclude.append(front_wheel.get_rid())
+				var hit := space.intersect_ray(q)
+				if not hit.is_empty():
+					var n: Vector2 = hit["normal"]
+					slope_angle = atan2(n.x, -n.y)
+			if absf(wrapf(rotation - slope_angle, -PI, PI)) < 0.28:
+				var surge_bonus: float = clampf(air_time * 70.0, 30.0, 95.0)
+				# Never aim the landing boost upward on an uphill face (prevents sky launch over the next crest).
+				var surge_dir := transform.x.normalized()
+				surge_dir.y = maxf(0.0, surge_dir.y)
+				if surge_dir.length_squared() > 0.001:
+					apply_central_impulse(surge_dir.normalized() * (surge_bonus * mass * 0.40))
+				_spawn_landing_dust(0.32)
 
 ## Spawns the (previously unused) LandingDustEffect at the wheel contact point on a hard
 ## landing, with size/ring/opacity scaled continuously by impact severity: a light bounce
@@ -1095,8 +1187,28 @@ func _handle_input(delta: float) -> void:
 	var has_cap: bool = (_cruise_speed_cap_kmh > 0.0)
 	var curr_kmh: float = get_speed_kmh()
 	var cap_px_per_sec: float = (_cruise_speed_cap_kmh / 3.6) * 100.0 if has_cap else INF
-	# Soft governor when not boosting so downhill gravity or post-nitro release settles cleanly under cap
-	if has_cap and not is_nitro_active and is_grounded and linear_velocity.x > cap_px_per_sec:
+	# In Indian Roads mode, keep tires hugging terrain crests with smooth downforce + gentle top-end drag.
+	if _indian_roads_hill_climb_active:
+		if is_grounded and _indian_state_roll_drag > 0.0 and linear_velocity.x > 35.0:
+			var roll_drag: float = clampf(linear_velocity.x * mass * _indian_state_roll_drag * 0.42, 0.0, mass * 160.0)
+			apply_central_force(-Vector2(roll_drag, 0.0))
+		# Speed-sensitive aero downforce keeps the car glued to hills/rollers instead of flying off crests.
+		if linear_velocity.x > 260.0 and not is_heaven_ascent_active:
+			var df_ratio: float = clampf((linear_velocity.x - 260.0) / 700.0, 0.0, 1.4)
+			var downforce: float = mass * (680.0 * df_ratio + 420.0 * df_ratio * df_ratio)
+			apply_central_force(Vector2(0.0, downforce))
+		# Smoothly cap upward catapult speed off steep crests / pothole lips (gravity pulls car right back onto tarmac).
+		if not is_heaven_ascent_active and linear_velocity.y < -140.0:
+			var excess_up: float = -linear_velocity.y - 140.0
+			var hold_down: float = clampf(excess_up * mass * 16.0, 0.0, mass * 2600.0)
+			apply_central_force(Vector2(0.0, hold_down))
+		# Gentle aerodynamic cap around cruise speed so hills stay fast and exciting without launching into orbit.
+		var aero_thresh_kmh: float = _cruise_speed_cap_kmh * 1.04
+		if not is_nitro_active and curr_kmh > aero_thresh_kmh:
+			var aero_excess: float = curr_kmh - aero_thresh_kmh
+			var aero_force: float = clampf(aero_excess * mass * 36.0, 0.0, mass * 950.0)
+			apply_central_force(-Vector2(aero_force * signf(linear_velocity.x), 0.0))
+	elif has_cap and not is_nitro_active and is_grounded and linear_velocity.x > cap_px_per_sec:
 		var excess_vx: float = linear_velocity.x - cap_px_per_sec
 		var gov_force: float = clampf(excess_vx * mass * 5.2, 0.0, mass * 900.0)
 		apply_central_force(-Vector2(gov_force, 0.0))
@@ -1119,55 +1231,69 @@ func _handle_input(delta: float) -> void:
 			var low_end_mult: float = lerpf(_low_end_torque_boost, 1.0, clampf(w_ref / maxf(1.0, active_max_speed), 0.0, 1.0))
 			var cap_taper: float = 1.0
 			if not is_nitro_active and has_cap:
-				if curr_kmh <= _cruise_speed_cap_kmh:
+				if _indian_roads_hill_climb_active:
+					# Keep punchy climb torque below cruise speed, smoothly tapering above it.
+					cap_taper = lerpf(0.32, 1.0, 1.0 - smoothstep(_cruise_speed_cap_kmh * 0.86, _cruise_speed_cap_kmh * 1.12, curr_kmh))
+				elif curr_kmh <= _cruise_speed_cap_kmh:
 					# Keep rear tyre actively driven on hills while gently feathering as speed reaches cruise cap
 					cap_taper = lerpf(0.34, 1.0, smoothstep(0.0, 1.0, (_cruise_speed_cap_kmh - curr_kmh) / 3.2))
 				else:
 					cap_taper = clampf(((_cruise_speed_cap_kmh + 1.4) - curr_kmh) * 0.28, 0.0, 0.34)
 			var effective_accel: float = accel_input * sputter_mult * low_end_mult * cap_taper
 			var low_grip_or_climb: bool = (_hazard_grip_mult < 0.90) or is_nitro_active or (is_grounded and rotation < -0.14)
-			var rear_max_speed: float = active_max_speed * (1.30 if low_grip_or_climb else 1.12)
+			var rear_max_speed: float = active_max_speed * (1.34 if low_grip_or_climb else 1.15)
+			var rear_bias: float = 1.45 if _indian_roads_hill_climb_active else 1.34
+			var front_bias: float = 0.42 if _indian_roads_hill_climb_active else 0.58
 			if rear_wheel and rear_wheel.angular_velocity < rear_max_speed:
 				var rear_factor: float = clampf((rear_max_speed - rear_wheel.angular_velocity) / (rear_max_speed * 0.14), 0.0, 1.0)
-				rear_wheel.apply_torque(active_motor_torque * 1.34 * effective_accel * rear_factor)
+				rear_wheel.apply_torque(active_motor_torque * rear_bias * effective_accel * rear_factor)
 			if front_wheel and front_wheel.angular_velocity < active_max_speed:
 				var front_factor: float = clampf((active_max_speed - front_wheel.angular_velocity) / (active_max_speed * 0.14), 0.0, 1.0)
-				front_wheel.apply_torque(active_motor_torque * 0.58 * effective_accel * front_factor)
+				front_wheel.apply_torque(active_motor_torque * front_bias * effective_accel * front_factor)
 
-			# Physics-coupled launch weight transfer (controlled, brief front-wheel lift / wheelie):
-			# Triggers ONLY while rear tyre is grounded under strong low/mid-speed acceleration
-			# (or brief nitro burst), never continuously while cruising or airborne.
 			var r_hit: bool = rear_wheel != null and rear_wheel.get_contact_count() > 0
 			var f_hit: bool = front_wheel != null and front_wheel.get_contact_count() > 0
 			var mass_scale: float = clampf(mass / 10.0, 0.55, 1.45)
-			var lift_speed_ceiling: float = 36.0 if is_nitro_active else 22.0
-			var can_burst: bool = (curr_kmh < lift_speed_ceiling) and (_wheelie_burst_time < 1.05) and (rotation < 0.22)
-			if not r_hit or curr_kmh < 5.0 or (r_hit and f_hit and curr_kmh > 18.0 and not is_nitro_active):
-				if curr_kmh < 5.0:
-					_wheelie_burst_time = 0.0
-			if r_hit and is_grounded and not is_heaven_ascent_active and accel_input > 0.35 and front_wheel != null and can_burst:
-				var throttle_strength: float = clampf((accel_input - 0.30) / 0.70, 0.0, 1.0)
-				# Smoothly peaks on launch (0..12 km/h) and fades cleanly to 0 by lift_speed_ceiling
-				var speed_band: float = 1.0 - smoothstep(8.0, lift_speed_ceiling, curr_kmh)
-				if is_nitro_active:
-					speed_band = maxf(speed_band, 0.45 * (1.0 - smoothstep(26.0, 44.0, curr_kmh)))
-				# Burst fades smoothly over 0.55..1.05s so front tyre always settles back onto road
-				var burst_fade: float = 1.0 - smoothstep(0.55, 1.05, _wheelie_burst_time)
-				var target_pitch: float = -0.21 if is_nitro_active else -0.17
-				if rotation > target_pitch and speed_band > 0.02 and burst_fade > 0.02:
-					_wheelie_burst_time += delta
-					var angle_headroom: float = clampf((rotation - target_pitch) / 0.17, 0.0, 1.0)
-					var lift_f: float = 7800.0 * mass_scale * throttle_strength * speed_band * burst_fade * angle_headroom * sputter_mult
-					var up_dir: Vector2 = -transform.y
-					front_wheel.apply_central_force(up_dir * lift_f)
-					rear_wheel.apply_central_force(-up_dir * (lift_f * 0.60))
-					apply_torque(-lift_f * 16.0)
-			elif r_hit and not f_hit and rotation < -0.04 and not is_heaven_ascent_active:
-				# Natural front return once launch burst finishes or car reaches cruising speed
-				apply_torque(clampf((-rotation) * 34000.0 * mass_scale, 0.0, 22000.0 * mass_scale))
-			# Progressive anti-flip pitch guard so hard acceleration never flips the car backward
-			if is_grounded and r_hit and not f_hit and rotation < -0.24 and linear_velocity.x > 18.0 and not is_heaven_ascent_active:
-				apply_torque(clampf((-rotation - 0.22) * 64000.0 * mass_scale, 0.0, 42000.0 * mass_scale))
+			if _indian_roads_hill_climb_active:
+				# Controlled weight-transfer wheelie lift: lively launch squat without turning the
+				# front bumper into a sky-launch ramp on hill crests.
+				if r_hit and is_grounded and not is_heaven_ascent_active:
+					var wheelie_drive: float = clampf(accel_input * sputter_mult, 0.0, 1.0)
+					var speed_fade: float = lerpf(1.0, 0.15, smoothstep(10.0, 30.0, curr_kmh))
+					var target_wheelie: float = -0.26
+					if rotation > target_wheelie:
+						var lift_room: float = clampf((rotation - target_wheelie) / 0.26, 0.0, 1.0)
+						apply_torque(-16000.0 * mass_scale * wheelie_drive * speed_fade * lift_room)
+					elif rotation < -0.28 and not f_hit:
+						apply_torque(clampf((-rotation - 0.26) * 58000.0 * mass_scale, 0.0, 36000.0 * mass_scale))
+			else:
+				# Physics-coupled launch weight transfer (controlled, brief front-wheel lift / wheelie):
+				# Triggers ONLY while rear tyre is grounded under strong low/mid-speed acceleration
+				# (or brief nitro burst), never continuously while cruising or airborne.
+				var lift_speed_ceiling: float = 36.0 if is_nitro_active else 22.0
+				var can_burst: bool = (curr_kmh < lift_speed_ceiling) and (_wheelie_burst_time < 1.05) and (rotation < 0.22)
+				if not r_hit or curr_kmh < 5.0 or (r_hit and f_hit and curr_kmh > 18.0 and not is_nitro_active):
+					if curr_kmh < 5.0:
+						_wheelie_burst_time = 0.0
+				if r_hit and is_grounded and not is_heaven_ascent_active and accel_input > 0.35 and front_wheel != null and can_burst:
+					var throttle_strength: float = clampf((accel_input - 0.30) / 0.70, 0.0, 1.0)
+					var speed_band: float = 1.0 - smoothstep(8.0, lift_speed_ceiling, curr_kmh)
+					if is_nitro_active:
+						speed_band = maxf(speed_band, 0.45 * (1.0 - smoothstep(26.0, 44.0, curr_kmh)))
+					var burst_fade: float = 1.0 - smoothstep(0.55, 1.05, _wheelie_burst_time)
+					var target_pitch: float = -0.21 if is_nitro_active else -0.17
+					if rotation > target_pitch and speed_band > 0.02 and burst_fade > 0.02:
+						_wheelie_burst_time += delta
+						var angle_headroom: float = clampf((rotation - target_pitch) / 0.17, 0.0, 1.0)
+						var lift_f: float = 7800.0 * mass_scale * throttle_strength * speed_band * burst_fade * angle_headroom * sputter_mult
+						var up_dir: Vector2 = -transform.y
+						front_wheel.apply_central_force(up_dir * lift_f)
+						rear_wheel.apply_central_force(-up_dir * (lift_f * 0.60))
+						apply_torque(-lift_f * 16.0)
+				elif r_hit and not f_hit and rotation < -0.04 and not is_heaven_ascent_active:
+					apply_torque(clampf((-rotation) * 34000.0 * mass_scale, 0.0, 22000.0 * mass_scale))
+				if is_grounded and r_hit and not f_hit and rotation < -0.24 and linear_velocity.x > 18.0 and not is_heaven_ascent_active:
+					apply_torque(clampf((-rotation - 0.22) * 64000.0 * mass_scale, 0.0, 42000.0 * mass_scale))
 				
 	elif accel_input < -0.05:
 		_wheelie_burst_time = 0.0
@@ -1191,6 +1317,10 @@ func _handle_input(delta: float) -> void:
 				# Reversing backward with stronger reverse torque
 				var front_reverse_factor: float = clampf((active_max_speed * 0.5 + front_wheel.angular_velocity) / (active_max_speed * 0.2), 0.0, 1.0)
 				front_wheel.apply_torque(reverse_torque * edge_guard_reverse_scale * 0.75 * accel_input * front_reverse_factor)
+		# Braking levels a wheelie crisply by pitching nose forward toward the slope.
+		if _indian_roads_hill_climb_active and is_grounded and rotation < -0.08:
+			var nose_drop_scale: float = clampf(mass / 10.0, 0.55, 1.45)
+			apply_torque(clampf((-rotation) * 52000.0 * nose_drop_scale, 0.0, 38000.0 * nose_drop_scale) * absf(accel_input))
 	else:
 		_wheelie_burst_time = 0.0
 		# Smooth front-wheel settle back to road when throttle is released after a wheelie
@@ -1200,42 +1330,64 @@ func _handle_input(delta: float) -> void:
 				apply_torque(clampf((-rotation) * 38000.0 * settle_scale, 0.0, 22000.0 * settle_scale))
 	
 	# Air rotation and flip control
+	# In Indian Roads, either dedicated tilt keys OR Gas/Brake pedals pitch the car cleanly
+	# (classic two-pedal balance on both desktop and mobile touch buttons).
+	# Gas (accel > 0) = nose UP / backflip (-rotation); Brake (accel < 0) = nose DOWN / frontflip (+rotation).
+	var eff_pitch: float = tilt_input
+	if _indian_roads_hill_climb_active and absf(eff_pitch) < 0.05 and absf(accel_input) > 0.05:
+		eff_pitch = -accel_input
+	elif _indian_roads_hill_climb_active and absf(tilt_input) > 0.05 and is_equal_approx(tilt_input, accel_input):
+		# project.godot maps accelerate==tilt_right (D/Right) and brake==tilt_left (A/Left):
+		# invert for authentic Gas=nose-UP / Brake=nose-DOWN balance.
+		eff_pitch = -tilt_input
+
+	var eff_air_torque: float = air_tilt_torque * _active_air_tilt_scale
+	var eff_max_ang_vel: float = _active_max_air_ang_vel
 	var suppress_accel_coupled_nose_dive: bool = (is_on_heaven_launch_ramp or _heaven_ramp_grace_timer > 0.0 or is_heaven_ascent_active) and accel_input > 0.05 and tilt_input > 0.05
 	if not is_grounded:
 		if is_heaven_ascent_active:
 			_heaven_ascent_time += delta
 			if tilt_input < -0.1:
-				# Explicit player back-tilt still allowed
 				var can_spin_back: bool = angular_velocity > -max_air_angular_velocity
 				if can_spin_back:
 					apply_torque(air_tilt_torque * tilt_input)
 			elif linear_velocity.y < 140.0:
-				# Phase C climb: gentle capped nose-up attitude banking into the clouds
 				var vel_angle: float = atan2(linear_velocity.y, maxf(linear_velocity.x, 220.0))
 				var climb_target: float = clampf(vel_angle - 0.16, -0.78, -0.26)
 				var climb_err: float = wrapf(climb_target - rotation, -PI, PI)
 				angular_velocity = lerpf(angular_velocity, clampf(climb_err * 5.0, -2.2, 2.2), clampf(delta * 6.0, 0.0, 1.0))
 			else:
-				# Phase E descent: release nose-up assist toward a smooth natural landing attitude
 				var land_target: float = clampf(atan2(linear_velocity.y, maxf(linear_velocity.x, 320.0)) * 0.22, -0.08, 0.16)
 				var land_err: float = wrapf(land_target - rotation, -PI, PI)
 				angular_velocity = lerpf(angular_velocity, clampf(land_err * 4.5, -2.5, 2.5), clampf(delta * 5.0, 0.0, 1.0))
-		elif absf(tilt_input) > 0.1 and not suppress_accel_coupled_nose_dive:
-			var can_spin: bool = (tilt_input > 0.0 and angular_velocity < max_air_angular_velocity) or (tilt_input < 0.0 and angular_velocity > -max_air_angular_velocity)
-			if can_spin:
-				apply_torque(air_tilt_torque * tilt_input)
+		elif absf(eff_pitch) > 0.08 and not suppress_accel_coupled_nose_dive:
+			if _indian_roads_hill_climb_active:
+				# Mass-consistent angular acceleration so bikes, hatchbacks, and heavy trucks
+				# all share crisp, predictable two-pedal balance (lighter rigs stay slightly snappier).
+				var agility: float = clampf(lerpf(1.22, 0.88, (mass - 5.0) / 7.0), 0.84, 1.25)
+				var target_w: float = signf(eff_pitch) * eff_max_ang_vel * agility
+				var ang_accel: float = 8.5 * agility * absf(eff_pitch)
+				angular_velocity = move_toward(angular_velocity, target_w, ang_accel * delta)
 			else:
-				angular_velocity = lerpf(angular_velocity, signf(tilt_input) * max_air_angular_velocity, 5.0 * delta)
+				var can_spin: bool = (eff_pitch > 0.0 and angular_velocity < eff_max_ang_vel) or (eff_pitch < 0.0 and angular_velocity > -eff_max_ang_vel)
+				if can_spin:
+					apply_torque(eff_air_torque * eff_pitch)
+				else:
+					angular_velocity = lerpf(angular_velocity, signf(eff_pitch) * eff_max_ang_vel, 5.0 * delta)
+		elif _indian_roads_hill_climb_active:
+			# Grounded crest tracking: keep nose aligned gently along flight path so small hops land smoothly on both wheels.
+			angular_velocity = lerpf(angular_velocity, 0.0, 2.2 * delta)
+			var vel_tilt: float = clampf(atan2(linear_velocity.y, maxf(linear_velocity.x, 180.0)) * 0.45, -0.35, 0.35)
+			var err: float = wrapf(vel_tilt - rotation, -PI, PI)
+			angular_velocity += clampf(err * 5.0, -2.6, 2.6) * delta
 		else:
-			# Auto-stabilize when airborne and tilt input is neutral: damp spin AND actively pull
-			# rotation back toward upright, so releasing input after an over-rotation self-corrects
-			# instead of leaving the car stuck at whatever tilt it stopped spinning at.
 			angular_velocity = lerpf(angular_velocity, 0.0, airborne_angular_damping * delta)
 			var upright_error: float = wrapf(-rotation, -PI, PI)
 			angular_velocity += clampf(upright_error * 4.0, -3.0, 3.0) * delta
 	elif absf(tilt_input) > 0.1 and not suppress_accel_coupled_nose_dive:
-		# Minor ground pitch assist
-		apply_torque(air_tilt_torque * 0.3 * tilt_input)
+		# Subtle ground pitch assist (respects inverted Gas=back / Brake=forward on Indian Roads)
+		var g_pitch: float = eff_pitch if _indian_roads_hill_climb_active else tilt_input
+		apply_torque(eff_air_torque * 0.22 * g_pitch)
 
 func _update_struts() -> void:
 	var rear_mount := Vector2(-36, 4)
@@ -1302,28 +1454,28 @@ func _apply_suspension_damping() -> void:
 		var v_vert: float = rel_vel.dot(down)
 		var v_lat: float = rel_vel.dot(fwd)
 		var local_disp: Vector2 = to_local(w.global_position) - mount_local
-		var damp_v: float = suspension_compression_damping if v_vert < 0.0 else suspension_rebound_damping
-		var f_vert: float = clampf(-v_vert * w.mass * damp_v - local_disp.y * w.mass * 38.0, -11000.0, 11000.0)
-		var f_lat: float = clampf(-v_lat * w.mass * suspension_lateral_damping - local_disp.x * w.mass * 145.0, -10000.0, 10000.0)
+		var damp_v: float = _active_comp_damping if v_vert < 0.0 else _active_rebound_damping
+		var f_vert: float = clampf(-v_vert * w.mass * damp_v - local_disp.y * w.mass * _active_vert_spring, -11000.0, 11000.0)
+		var f_lat: float = clampf(-v_lat * w.mass * _active_lat_damping - local_disp.x * w.mass * 145.0, -10000.0, 10000.0)
 		var total_f: Vector2 = down * f_vert + fwd * f_lat
 		w.apply_central_force(total_f)
 		apply_force(-total_f, mount_offset_world)
 
 func _enforce_wheel_attachment_safety() -> void:
-	# Unbreakable safety constraint: prevent physics solver exploding beyond 16.0 px under extreme shock
+	# Unbreakable safety constraint: prevent physics solver exploding beyond _active_wheel_clamp px under extreme shock
 	if rear_wheel:
 		var current_r_local: Vector2 = to_local(rear_wheel.global_position)
 		var r_drift: float = current_r_local.distance_to(_initial_rear_wheel_offset)
-		if r_drift > 16.0:
-			var corrected_local: Vector2 = _initial_rear_wheel_offset + (current_r_local - _initial_rear_wheel_offset).limit_length(16.0)
+		if r_drift > _active_wheel_clamp:
+			var corrected_local: Vector2 = _initial_rear_wheel_offset + (current_r_local - _initial_rear_wheel_offset).limit_length(_active_wheel_clamp)
 			var corrected_global: Vector2 = to_global(corrected_local)
 			rear_wheel.global_position = corrected_global
 			PhysicsServer2D.body_set_state(rear_wheel.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rear_wheel.rotation, corrected_global))
 	if front_wheel:
 		var current_f_local: Vector2 = to_local(front_wheel.global_position)
 		var f_drift: float = current_f_local.distance_to(_initial_front_wheel_offset)
-		if f_drift > 16.0:
-			var corrected_local: Vector2 = _initial_front_wheel_offset + (current_f_local - _initial_front_wheel_offset).limit_length(16.0)
+		if f_drift > _active_wheel_clamp:
+			var corrected_local: Vector2 = _initial_front_wheel_offset + (current_f_local - _initial_front_wheel_offset).limit_length(_active_wheel_clamp)
 			var corrected_global: Vector2 = to_global(corrected_local)
 			front_wheel.global_position = corrected_global
 			PhysicsServer2D.body_set_state(front_wheel.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(front_wheel.rotation, corrected_global))
@@ -1453,7 +1605,7 @@ func _recalculate_upgrades() -> void:
 	_apply_wheel_friction(_current_base_friction + (nitro_traction_boost if is_nitro_active else 0.0))
 	
 	# 3. Suspension: firmer damping, maintains aligned joint travel across upgrade tiers
-	var eff_softness: float = clampf(base_suspension_softness - (suspension_level - 1) * 0.005, 0.03, 0.11)
+	var eff_softness: float = clampf(0.16 - (suspension_level - 1) * 0.015, 0.08, 0.18) if _indian_roads_hill_climb_active else clampf(base_suspension_softness - (suspension_level - 1) * 0.005, 0.03, 0.11)
 	if rear_joint:
 		rear_joint.softness = eff_softness
 	if front_joint:

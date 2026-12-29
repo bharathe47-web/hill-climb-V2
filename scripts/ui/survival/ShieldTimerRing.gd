@@ -4,7 +4,7 @@ extends Control
 ## ShieldTimerRing: draws the supplied 12-tick ring artwork plus a cyan arc that
 ## drains with the remaining shield time (10 -> 0 seconds).
 
-const RING_TEX: Texture2D = preload("res://assets/ui/survival_hud/shield_timer_ring.png")
+const RING_TEX: Texture2D = preload("res://assets/ui/survival_hud/shield_timer_ring.webp")
 
 var ratio: float = 1.0:
 	set(value):

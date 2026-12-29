@@ -188,16 +188,16 @@ func _build_heaven_route() -> void:
 	_build_heaven_dressing()
 
 ## Preloaded Heaven architectural and decorative assets
-const TEX_HEAVEN_ARCHWAY: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway.png")
-const TEX_HEAVEN_ARCHWAY_FRONT: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway_front.png")
-const TEX_HEAVEN_COLUMN: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_palace_column.png")
-const TEX_HEAVEN_STATUE: Texture2D = preload("res://assets/environments/heaven/decorations/heaven_angel_statue.png")
+const TEX_HEAVEN_ARCHWAY: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
+const TEX_HEAVEN_ARCHWAY_FRONT: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway_front.webp")
+const TEX_HEAVEN_COLUMN: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
+const TEX_HEAVEN_STATUE: Texture2D = preload("res://assets/environments/heaven/decorations/heaven_angel_statue.webp")
 const TEX_HEAVEN_SPARKLE: Texture2D = preload("res://assets/environments/heaven/vfx/particles/spark_01.png")
 const SCENE_HEAVEN_DOVE: PackedScene = preload("res://scenes/environment/heaven/wildlife/HeavenDove.tscn")
 const TEX_CLOUDS: Array = [
-	preload("res://assets/environments/heaven/vfx/clouds/white_puff_06.png"),
-	preload("res://assets/environments/heaven/vfx/clouds/white_puff_18.png"),
-	preload("res://assets/environments/heaven/vfx/clouds/white_puff_22.png")
+	preload("res://assets/environments/heaven/vfx/clouds/white_puff_06.webp"),
+	preload("res://assets/environments/heaven/vfx/clouds/white_puff_18.webp"),
+	preload("res://assets/environments/heaven/vfx/clouds/white_puff_22.webp")
 ]
 const TEX_FLOWERS: Array = [
 	preload("res://assets/environments/heaven/decorations/flowers/flower_01.png"),
@@ -427,15 +427,15 @@ func _spawn_flower_cluster(parent: Node2D, center_x: float, surface_y: float, co
 
 ## Preloaded Hell architectural, environmental, and decorative assets
 const TEX_HELL_BASALT_COLUMN: Texture2D = null # Permanently removed unwanted jagged strip
-const TEX_HELL_SKULL_PILE: Texture2D = preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png")
+const TEX_HELL_SKULL_PILE: Texture2D = preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
 const TEX_HELL_MAGMA_VENT: Texture2D = null # Legacy dotted obstacle permanently removed
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null # Legacy dotted obstacle permanently removed
-const TEX_HELL_GLOW_MASK: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.png")
+const TEX_HELL_GLOW_MASK: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.webp")
 const SCENE_COIN: PackedScene = preload("res://scenes/pickups/Coin.tscn")
 const SCENE_FUEL: PackedScene = preload("res://scenes/pickups/FuelPickup.tscn")
 const SCENE_NITRO: PackedScene = preload("res://scenes/pickups/NitroPickup.tscn")
 const TEX_HELL_ROCKS: Array = [
-	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.png"),
+	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp"),
 	preload("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
 ]
 

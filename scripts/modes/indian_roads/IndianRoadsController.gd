@@ -202,7 +202,8 @@ func _setup_vehicle() -> void:
 		if "reverse_torque_scale" in veh:
 			veh.reverse_torque_scale = INDIAN_ROADS_REVERSE_TORQUE_SCALE
 		if veh.has_method("configure_indian_roads_hill_climb_tuning"):
-			veh.configure_indian_roads_hill_climb_tuning(true, 36.0)
+			var st_id: String = active_route.state_id if active_route != null else ""
+			veh.configure_indian_roads_hill_climb_tuning(true, 36.0, st_id)
 		# Road height at start is 382.0. Vehicle wheel bottom is at +40px.
 		# Spawning at y=335.0 places tires 7px above tarmac for a smooth drop without ground clipping.
 		veh.global_position = Vector2(0.0, 335.0)

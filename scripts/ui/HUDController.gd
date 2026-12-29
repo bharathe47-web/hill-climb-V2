@@ -967,6 +967,9 @@ var wooden_skin_applied: bool = false
 var _wood_needle_pivot: Node2D = null
 
 func _wood_tex(file_name: String) -> Texture2D:
+	var webp_path := WOOD_DIR + file_name + ".webp"
+	if ResourceLoader.exists(webp_path):
+		return load(webp_path) as Texture2D
 	return load(WOOD_DIR + file_name + ".png") as Texture2D
 
 func _wood_place(c: Control, ax: float, ay: float, pos: Vector2, sz: Vector2) -> void:

@@ -8,18 +8,18 @@ extends Node2D
 signal obstacle_hit(obstacle_id: String, hit_position: Vector2)
 signal ground_reached(hit_position: Vector2)
 
-const TEX_IMPACT_DUST: Texture2D = preload("res://assets/obstacles/survival/unburned_asteroid/asteroid_impact_dust_effect.png")
+const TEX_IMPACT_DUST: Texture2D = preload("res://assets/obstacles/survival/unburned_asteroid/asteroid_impact_dust_effect.webp")
 const SFX_IMPACT: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/normal_asteroid_impact.wav")
 
 const ROTATION_FRAMES: Array[Texture2D] = [
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_01.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_02.png"),
+	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_02.webp"),
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_03.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_04.png"),
+	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_04.webp"),
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_05.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_06.png"),
+	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_06.webp"),
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_07.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_08.png")
+	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_08.webp")
 ]
 
 @export var obstacle_id: String = "unburned_asteroid"

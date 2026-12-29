@@ -1,8 +1,8 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/modes/survival/collectibles/SurvivalGem.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/survival/collectibles/gems/gem_purple_glow.png" id="2_glow"]
-[ext_resource type="Texture2D" path="res://assets/survival/collectibles/gems/gem_purple_crystal.png" id="3_crystal"]
+[ext_resource type="Texture2D" path="res://assets/survival/collectibles/gems/gem_purple_glow.webp" id="2_glow"]
+[ext_resource type="Texture2D" path="res://assets/survival/collectibles/gems/gem_purple_crystal.webp" id="3_crystal"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_gem"]
 radius = 24.0

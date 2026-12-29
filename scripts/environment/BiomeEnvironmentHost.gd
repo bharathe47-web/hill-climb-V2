@@ -45,10 +45,10 @@ const STREAM_HEAVEN_AMBIENCE: AudioStream = preload("res://assets/environments/h
 const STREAM_HEAVEN_STINGER: AudioStream = preload("res://assets/environments/heaven/audio/wind_chimes_settle.mp3")
 const STREAM_HEAVEN_ASCENT_WIND: AudioStream = preload("res://assets/environments/heaven/audio/ascent_wind_whoosh.ogg")
 
-const TEX_HEAVEN_CLOUD_FAR: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_far.png")
-const TEX_HEAVEN_CLOUD_MID: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_mid.png")
-const TEX_HEAVEN_CLOUD_NEAR: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_near.png")
-const TEX_HEAVEN_GOD_RAYS: Texture2D = preload("res://assets/environments/heaven/vfx/light_masks/cone_composed_a.png")
+const TEX_HEAVEN_CLOUD_FAR: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_far.webp")
+const TEX_HEAVEN_CLOUD_MID: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_mid.webp")
+const TEX_HEAVEN_CLOUD_NEAR: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_near.webp")
+const TEX_HEAVEN_GOD_RAYS: Texture2D = preload("res://assets/environments/heaven/vfx/light_masks/cone_composed_a.webp")
 const SHADER_HEAVEN_ASCENT_FOG: Shader = preload("res://scripts/shaders/heaven_ascent_fog.gdshader")
 
 const STREAM_HELL_MUSIC: AudioStream = preload("res://assets/environments/hell/audio/converted/hell.mp3")

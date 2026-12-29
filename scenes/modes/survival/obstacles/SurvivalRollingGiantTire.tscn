@@ -1,8 +1,8 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/components/survival_obstacles/SurvivalCityFallingObstacle.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rolling_giant_tire/giant_tire_large.png" id="2_tire"]
-[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rolling_giant_tire/giant_tire_dust.png" id="3_dust"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rolling_giant_tire/giant_tire_large.webp" id="2_tire"]
+[ext_resource type="Texture2D" path="res://assets/survival/obstacles/rolling_giant_tire/giant_tire_dust.webp" id="3_dust"]
 [ext_resource type="PackedScene" uid="uid://ground_shadow_001" path="res://scenes/modes/survival/shadows/ground_shadow.tscn" id="4_shadow"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_tire"]

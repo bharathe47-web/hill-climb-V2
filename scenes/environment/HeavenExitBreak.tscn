@@ -1,8 +1,8 @@
 [gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/environment/HeavenExitBreak.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/environments/heaven/decorations/heaven_angel_statue.png" id="2_angel"]
-[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.png" id="3_glow"]
+[ext_resource type="Texture2D" path="res://assets/environments/heaven/decorations/heaven_angel_statue.webp" id="2_angel"]
+[ext_resource type="Texture2D" path="res://assets/environments/portals/portal_glow_soft.webp" id="3_glow"]
 [ext_resource type="Texture2D" path="res://assets/environments/heaven/vfx/particles/spark_01.png" id="4_spark"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_approach"]

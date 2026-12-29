@@ -12,6 +12,8 @@ build/
 *.apkm
 *.aab
 *.idsig
+*.jks
+*.keystore
 
 # OS specific files
 .DS_Store

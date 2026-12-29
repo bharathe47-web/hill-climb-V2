@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Phone layout, run on a PC through the real Main scene: touch-area sizes, notch spacing, swiping the
+## Phone layout, run on a PC through the real Main scene: touch-area sizes, notch spacing, the
 ## route list, the Endless Main Menu button and phone wording. PART=pc checks PC gets none of it.
 
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
@@ -124,21 +124,15 @@ func _test_menus() -> void:
 	_check(_scene() is MainMenuController, "garage: the larger Home touch area works")
 	_main.load_indian_roads()
 	await _frames(10)
-	var scroll := _scene().find_child("ScrollContainer", true, false) as ScrollContainer
-	var from := scroll.get_global_rect().get_center()
-	var route: String = _scene().state_selection_view.selected_route.state_id
-	_finger(from, true)
-	for i in 12:
-		var drag := InputEventScreenDrag.new()
-		drag.position = root.get_final_transform() * (from - Vector2(20.0 * (i + 1), 0.0))
-		drag.relative = Vector2(-20.0, 0.0)
-		drag.velocity = Vector2(-600.0, 0.0)
-		Input.parse_input_event(drag)
-		await _frames(1)
-	_finger(from - Vector2(240.0, 0.0), false)
-	await _frames(20)
-	_check(scroll.scroll_horizontal > 60, "routes: swiping over the cards scrolls (%d)" % scroll.scroll_horizontal)
-	_check(_scene().state_selection_view.selected_route.state_id == route, "routes: a swipe does not pick a card")
+	var view: Control = _scene().state_selection_view
+	var screen := root.get_visible_rect()
+	_check_targets("routes", 80.0, view._pin_nodes.values().map(func(p: Node) -> String: return String(p.name)))
+	_check(view.back_button.get_global_rect().position.x >= NOTCH and view.start_button.get_global_rect().end.x <= screen.size.x - NOTCH, "routes: Back and Drive stay clear of the notch")
+	var cards: Array = view.route_cards_container.get_children()
+	_check(cards.size() == 6 and cards.all(func(c: Control) -> bool: return screen.encloses(c.get_global_rect())), "routes: all six states are on the screen")
+	_check(view.start_button.get_global_rect().end.y < cards[0].get_global_rect().position.y, "routes: Drive does not touch the state cards")
+	await _tap((cards[2] as Control).get_global_rect().get_center())
+	_check(view.selected_route.state_id == view.all_routes[2].state_id, "routes: tapping a card picks that state")
 
 func _test_modes() -> void:
 	_main.load_game()
