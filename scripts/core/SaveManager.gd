@@ -322,3 +322,43 @@ static func is_landmark_discovered(landmark_id: String) -> bool:
 	var landmarks: Array = data.get("discovered_landmarks", [])
 	return landmark_id in landmarks
 
+static func get_indian_road_record(state_id: String) -> Dictionary:
+	var data := load_save()
+	var recs: Dictionary = data.get("indian_roads_records", {})
+	if recs.has(state_id) and recs[state_id] is Dictionary:
+		return recs[state_id] as Dictionary
+	return {}
+
+static func record_indian_road_finish(
+	state_id: String,
+	time_s: float,
+	integrity_pct: int,
+	max_streak: int,
+	target_time_s: float
+) -> Dictionary:
+	var stars := 1
+	if time_s <= target_time_s:
+		stars += 1
+	if integrity_pct >= 60:
+		stars += 1
+	var data := load_save()
+	var recs: Dictionary = data.get("indian_roads_records", {})
+	var prev: Dictionary = recs.get(state_id, {}) if recs.get(state_id, {}) is Dictionary else {}
+	var prev_time := float(prev.get("best_time_s", INF))
+	var best_time := time_s if time_s < prev_time else prev_time
+	var entry := {
+		"stars": maxi(int(prev.get("stars", 0)), stars),
+		"best_time_s": best_time,
+		"best_integrity": maxi(int(prev.get("best_integrity", 0)), integrity_pct),
+		"best_streak": maxi(int(prev.get("best_streak", 1)), max_streak),
+	}
+	recs[state_id] = entry
+	data["indian_roads_records"] = recs
+	save_game(data)
+	return {
+		"run_stars": stars,
+		"best_stars": entry["stars"],
+		"best_time_s": entry["best_time_s"],
+		"is_new_best_time": time_s < prev_time,
+	}
+

@@ -21,7 +21,7 @@ const ObstacleRuntimeSystemScript = preload("res://scripts/modes/indian_roads/Ob
 const RainRoadFXHelperScript = preload("res://scripts/modes/indian_roads/RainRoadFXHelper.gd")
 const BridgeChallengeSystemScript = preload("res://scripts/modes/indian_roads/BridgeChallengeSystem.gd")
 const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
-const IndianRoadsAmbienceFXScript = preload("res://scripts/modes/indian_roads/IndianRoadsAmbienceFX.gd")
+const IndianRoadsGameplayDirectorScript = preload("res://scripts/modes/indian_roads/IndianRoadsGameplayDirector.gd")
 const SHADER_SEAMLESS_STRIP = preload("res://scripts/shaders/parallax_seamless_strip.gdshader")
 const SHADER_RIDGE_DEPTH = preload("res://scripts/shaders/parallax_ridge_depth.gdshader")
 const SHADER_REALISTIC_SUN = preload("res://scripts/shaders/realistic_sun.gdshader")
@@ -31,7 +31,8 @@ var _storm_controller: StormEventControllerScript = null
 var _obstacle_runtime: ObstacleRuntimeSystemScript = null
 var _rain_fx: RainRoadFXHelperScript = null
 var _bridge_system: BridgeChallengeSystemScript = null
-var _ambience_fx: IndianRoadsAmbienceFXScript = null
+var _gameplay_director: IndianRoadsGameplayDirectorScript = null
+var _last_finish_record: Dictionary = {}
 var _pending_storm_crash_toast: bool = false
 
 static var _shared_strip_mat: ShaderMaterial = null
@@ -77,9 +78,29 @@ func _on_vehicle_crashed() -> void:
 
 func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
 	_clear_obstacle_runtime_effects()
+	if is_instance_valid(_gameplay_director) and active_route != null:
+		var target_t := IndianRoadsGameplayDirectorScript.get_target_time_s(active_route.state_id, active_route.total_distance_m)
+		_last_finish_record = SaveManager.record_indian_road_finish(
+			active_route.state_id,
+			session_time_s,
+			_gameplay_director.get_integrity_pct(),
+			_gameplay_director.max_streak_reached,
+			target_t
+		)
+		_last_finish_record["target_time_s"] = target_t
+		_last_finish_record["integrity_pct"] = _gameplay_director.get_integrity_pct()
+		_last_finish_record["max_streak"] = _gameplay_director.max_streak_reached
+		_gameplay_director.deactivate()
 	super._on_destination_reached(dest_id, waypoint)
 
+func _show_victory_screen(next_unlocked: String = "") -> void:
+	super._show_victory_screen(next_unlocked)
+	if is_instance_valid(victory_screen) and not _last_finish_record.is_empty() and victory_screen.has_method("show_medals"):
+		victory_screen.show_medals(_last_finish_record, session_time_s)
+
 func _clear_obstacle_runtime_effects() -> void:
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.deactivate()
 	if is_instance_valid(hud) and hud.has_method("set_obstacle_hud_enabled"):
 		hud.set_obstacle_hud_enabled(false)
 	if is_instance_valid(active_vehicle) and active_vehicle.has_method("set_hazard_surface_modifier"):
@@ -155,12 +176,58 @@ func _ensure_obstacle_runtime() -> void:
 		_obstacle_runtime = ObstacleRuntimeSystemScript.new()
 		_obstacle_runtime.name = "ObstacleRuntimeSystem"
 		_obstacle_runtime.clean_pass_rewarded.connect(_on_obstacle_clean_pass)
+		_obstacle_runtime.hazard_impacted.connect(func(title: String):
+			if is_instance_valid(_gameplay_director):
+				_gameplay_director.on_hazard_impacted(title)
+		)
 		add_child(_obstacle_runtime)
 
-func _on_obstacle_clean_pass(coins: int, _hazard_title: String) -> void:
+func _ensure_gameplay_director() -> void:
+	if not is_instance_valid(_gameplay_director):
+		_gameplay_director = IndianRoadsGameplayDirectorScript.new()
+		_gameplay_director.name = "IndianRoadsGameplayDirector"
+		_gameplay_director.bonus_coins_awarded.connect(func(amt: int, _reason: String):
+			if current_state != ModeState.PLAYING:
+				return
+			session_coins += maxi(0, amt)
+			if is_instance_valid(hud) and active_route != null:
+				hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
+		)
+		_gameplay_director.chassis_wrecked.connect(func():
+			if current_state != ModeState.PLAYING:
+				return
+			if is_instance_valid(active_vehicle):
+				active_vehicle.set_active(false)
+			_trigger_restart_from_start("CAR BROKE!", "Slow down over bumps & try again...")
+		)
+		add_child(_gameplay_director)
+
+func _on_veh_clean_landed(_bonus: int) -> void:
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.on_clean_landed()
+
+func _on_veh_trick_performed(trick_name: String, _reward: int) -> void:
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.on_trick_performed(trick_name)
+
+func _on_checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData) -> void:
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.refresh_streak_timer()
+		_gameplay_director.repair(10.0)
+	super._on_checkpoint_cleared(checkpoint_id, waypoint)
+
+func _on_landmark_reached(landmark_id: String, waypoint: WaypointData) -> void:
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.refresh_streak_timer()
+	super._on_landmark_reached(landmark_id, waypoint)
+
+func _on_obstacle_clean_pass(coins: int, hazard_title: String) -> void:
 	if current_state != ModeState.PLAYING:
 		return
-	session_coins += maxi(0, coins)
+	var extra := 0
+	if is_instance_valid(_gameplay_director):
+		extra = _gameplay_director.on_obstacle_clean_pass(coins, hazard_title)
+	session_coins += maxi(0, coins + extra)
 	if is_instance_valid(hud) and active_route != null:
 		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
 
@@ -197,6 +264,24 @@ func start_route(route: RouteData) -> void:
 			hud,
 			follow_camera
 		)
+	_ensure_gameplay_director()
+	_last_finish_record = {}
+	if is_instance_valid(_gameplay_director) and active_route != null:
+		_gameplay_director.reset_for_route(
+			active_route.state_id,
+			active_route.total_distance_m,
+			active_terrain as IndianRoadTerrainV2,
+			active_vehicle,
+			hud,
+			follow_camera
+		)
+		if is_instance_valid(active_vehicle):
+			if not active_vehicle.hard_landed.is_connected(_gameplay_director.on_hard_landed):
+				active_vehicle.hard_landed.connect(_gameplay_director.on_hard_landed)
+			if not active_vehicle.clean_landed.is_connected(_on_veh_clean_landed):
+				active_vehicle.clean_landed.connect(_on_veh_clean_landed)
+			if not active_vehicle.trick_performed.is_connected(_on_veh_trick_performed):
+				active_vehicle.trick_performed.connect(_on_veh_trick_performed)
 	if is_instance_valid(music_player):
 		music_player.stream_paused = false
 		if not music_player.playing:
@@ -225,12 +310,6 @@ func _setup_terrain() -> void:
 	terr_inst.add_child(_bridge_system)
 	if active_route != null:
 		_bridge_system.reset_for_route(terr_inst, active_route.state_id, active_route.total_distance_m)
-	if is_instance_valid(_ambience_fx):
-		_ambience_fx.queue_free()
-	_ambience_fx = IndianRoadsAmbienceFXScript.new()
-	terr_inst.add_child(_ambience_fx)
-	if active_route != null:
-		_ambience_fx.setup(active_route.state_id, follow_camera)
 	terr_inst.checkpoint_cleared.connect(_on_checkpoint_cleared)
 	terr_inst.landmark_reached.connect(_on_landmark_reached)
 	terr_inst.destination_reached.connect(_on_destination_reached)
@@ -553,7 +632,8 @@ func _process(delta: float) -> void:
 					burn_factor = (0.36 + 0.64 * accel) * climb_load
 				elif speed_px > 25.0 or Input.is_action_pressed("brake_reverse"):
 					burn_factor = 0.36
-				active_vehicle.consume_fuel(rate * burn_factor * progress_mult * minf(delta, 0.05))
+				var tension_mult: float = _gameplay_director.get_fuel_tension_mult() if is_instance_valid(_gameplay_director) else 1.0
+				active_vehicle.consume_fuel(rate * burn_factor * progress_mult * tension_mult * minf(delta, 0.05))
 	if active_route != null and active_route.state_id == "goa":
 		var goa_dist_m: float = maxf(0.0, active_vehicle.global_position.x * 0.01) if is_instance_valid(active_vehicle) else session_distance_m
 		_goa_loc_mgr.update_streaming(goa_dist_m)
@@ -622,6 +702,8 @@ func _process(delta: float) -> void:
 	_update_clouds_parallax(delta)
 	if active_route != null and active_route.state_id != "tamil_nadu" and is_instance_valid(_obstacle_runtime):
 		_obstacle_runtime.update(delta, current_state == ModeState.PLAYING)
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.update(delta, session_distance_m, current_state == ModeState.PLAYING)
 	if is_instance_valid(_bridge_system) and current_state == ModeState.PLAYING:
 		_bridge_system.update_bridges(delta, active_vehicle, follow_camera)
 	_update_world_rain_fx(delta)
@@ -697,8 +779,6 @@ func _update_world_rain_fx(delta: float) -> void:
 					wind_val = 0.90
 	var cam := get_viewport().get_camera_2d() if get_viewport() != null else follow_camera
 	_rain_fx.update_rain(delta, cam, active_vehicle, rain_val, wind_val)
-	if is_instance_valid(_ambience_fx):
-		_ambience_fx.set_weather_suppression(rain_val)
 	if is_instance_valid(_sun_layer):
 		var sun_vis := clampf(1.0 - rain_val * 1.1, 0.16, 1.0)
 		_sun_layer.modulate = Color(1.0, 1.0, 1.0, sun_vis)

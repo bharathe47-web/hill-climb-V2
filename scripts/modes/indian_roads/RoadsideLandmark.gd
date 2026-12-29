@@ -173,7 +173,7 @@ func _attach_goa_ground_plinth(vis_w: float, ground_y: float, plinth_z: int) -> 
 		old_plinth.queue_free()
 	var plinth := _GoaGroundPlinth.new()
 	plinth.name = "GoaGroundPlinth"
-	plinth.half_w = clampf(vis_w * 0.46, 70.0, 195.0)
+	plinth.half_w = clampf(vis_w * 0.46, 70.0, 290.0)
 	if state_id == "goa":
 		if route_segment == "central_goa" or route_segment == "east_goa":
 			plinth.top_col = Color(0.54, 0.30, 0.19, 0.95)

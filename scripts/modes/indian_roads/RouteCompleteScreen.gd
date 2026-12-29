@@ -51,3 +51,18 @@ func display_results(state_name: String, dest_city: String, distance_m: float, c
 		time_value_label.text = "%.1fs" % time_s
 	if is_instance_valid(coins_value_label):
 		coins_value_label.text = "+%d" % coins_earned
+
+func show_medals(rec: Dictionary, run_time_s: float) -> void:
+	if not is_instance_valid(subtitle_label):
+		return
+	var earned := int(rec.get("run_stars", 1))
+	var stars_txt := ""
+	for i in range(3):
+		stars_txt += "★ " if i < earned else "☆ "
+	var target_s := float(rec.get("target_time_s", 0.0))
+	var integrity_pct := int(rec.get("integrity_pct", 100))
+	var peak_streak := int(rec.get("max_streak", 1))
+	var best_mark := "  (NEW BEST!)" if bool(rec.get("is_new_best_time", false)) else ""
+	subtitle_label.text += "\n%s  |  Time %.1fs / %.0fs%s  |  Car Health %d%%  |  Best x%d" % [
+		stars_txt.strip_edges(), run_time_s, target_s, best_mark, integrity_pct, peak_streak
+	]
