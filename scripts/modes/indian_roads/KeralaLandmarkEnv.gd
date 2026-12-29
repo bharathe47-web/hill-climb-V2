@@ -19,6 +19,7 @@ const KShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactSha
 @export var env_kind: EnvKind = EnvKind.VALARA_WATERFALLS
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _backdrop_layer: Node2D = null
 var _mid_layer: Node2D = null
 var _fg_layer: Node2D = null
@@ -36,6 +37,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	_time += delta
 	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
 	if is_instance_valid(cam):
@@ -43,8 +46,13 @@ func _process(delta: float) -> void:
 		var dx := global_position.x - _world_cam_x
 		if is_instance_valid(_backdrop_layer):
 			_backdrop_layer.position.x = -dx * 0.05
-	if is_instance_valid(_mid_layer):
-		_mid_layer.queue_redraw()
+	_redraw_accum += delta
+	var qm := get_node_or_null("/root/QualityManager")
+	var interval := 0.1 if (qm != null and qm.has_method("is_low") and qm.is_low()) else 0.066
+	if _redraw_accum >= interval:
+		_redraw_accum = 0.0
+		if is_instance_valid(_mid_layer):
+			_mid_layer.queue_redraw()
 
 
 func _make_feathered_material() -> ShaderMaterial:
