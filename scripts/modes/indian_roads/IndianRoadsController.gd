@@ -66,6 +66,7 @@ var _cleared_waypoint_ids: Dictionary = {}
 var _rewarded_landmark_dists_m: Array[float] = []
 const FAIL_RESTART_DELAY_S: float = 0.85
 var _run_seq: int = 0
+var _route_run_id: String = ""
 var _is_restarting_run: bool = false
 var _out_of_fuel_stop_timer: float = 0.0
 
@@ -97,7 +98,12 @@ var _pause_bridge: _IndianPauseBridge = null
 func open_state_selection() -> void:
 	get_tree().paused = false
 	_run_seq += 1
+	_route_run_id = "indian_%s_%d_%d" % [active_route.state_id if active_route != null else "route", int(Time.get_unix_time_from_system()), _run_seq]
 	_is_restarting_run = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.hide_banner()
+		ad_svc.clear_reward_context("indian_roads")
 	_out_of_fuel_stop_timer = 0.0
 	current_state = ModeState.SELECTION
 	_clear_driving_world()
@@ -124,7 +130,12 @@ func start_route(route: RouteData) -> void:
 	HapticsManager.reset_run_guard()
 	get_tree().paused = false
 	_run_seq += 1
+	_route_run_id = "indian_%s_%d_%d" % [active_route.state_id if active_route != null else "route", int(Time.get_unix_time_from_system()), _run_seq]
 	_is_restarting_run = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.hide_banner()
+		ad_svc.clear_reward_context("indian_roads")
 	_out_of_fuel_stop_timer = 0.0
 	active_route = route if route != null else RouteRegistry.get_tamil_nadu_route()
 	current_state = ModeState.PLAYING
@@ -400,6 +411,11 @@ func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
 	# Authoritatively record run and coins in SaveManager
 	SaveManager.record_run(session_distance_m, session_coins)
 
+	# Only a genuine route completion counts toward interstitial pacing (never crash/fuel auto-restarts).
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.record_completed_session("indian_roads")
+
 	if is_instance_valid(active_vehicle) and active_vehicle.has_method("set_active"):
 		active_vehicle.set_active(false)
 
@@ -429,6 +445,8 @@ func _show_victory_screen(next_unlocked: String = "") -> void:
 
 	var total_cp := active_route.get_checkpoint_count() if active_route != null else 2
 	var region_display := active_route.city_display_name if (active_route != null and active_route.city_display_name != "") else (active_route.state_name if active_route != null else "")
+	if victory_screen.has_method("set_route_run_id"):
+		victory_screen.set_route_run_id(_route_run_id)
 	victory_screen.display_results(
 		region_display,
 		active_route.destination_city,

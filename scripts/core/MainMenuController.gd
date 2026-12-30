@@ -9,6 +9,8 @@ extends Control
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
+const RewardsHubScript = preload("res://scripts/ui/RewardsHub.gd")
+const RewardsFont: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
 
 signal start_game_requested
 signal start_survival_requested(difficulty: int)
@@ -45,9 +47,12 @@ var _parallax_time: float = 0.0
 var _clouds: Control = null
 var _distant_mountains: Control = null
 var _hills_forest: Control = null
+var _rewards_button: Button = null
+var _rewards_hub: CanvasLayer = null
 
 func _ready() -> void:
 	_connect_signals()
+	_build_rewards_button()
 	if MobileSupport.is_mobile():
 		_apply_mobile_layout()
 	resized.connect(_layout)
@@ -62,6 +67,60 @@ func _ready() -> void:
 		if not menu_music_player.finished.is_connected(_on_menu_music_finished):
 			menu_music_player.finished.connect(_on_menu_music_finished)
 		menu_music_player.play()
+	_sync_main_menu_banner()
+
+func _sync_main_menu_banner() -> void:
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc == null:
+		return
+	var overlay_open := (
+		(is_instance_valid(difficulty_layer) and difficulty_layer.visible)
+		or (is_instance_valid(quit_dialog) and quit_dialog.visible)
+		or (is_instance_valid(_rewards_hub) and _rewards_hub.visible)
+	)
+	if visible and not overlay_open:
+		ad_svc.show_banner("main_menu")
+	else:
+		ad_svc.hide_banner()
+
+func _hide_banner() -> void:
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.hide_banner()
+
+func _build_rewards_button() -> void:
+	if is_instance_valid(_rewards_button):
+		return
+	_rewards_button = Button.new()
+	_rewards_button.name = "RewardsButton"
+	_rewards_button.text = "REWARDS"
+	_rewards_button.add_theme_font_override("font", RewardsFont)
+	_rewards_button.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.45, 0.27, 0.10, 0.96)
+	sb.border_width_left = 3
+	sb.border_width_top = 3
+	sb.border_width_right = 3
+	sb.border_width_bottom = 3
+	sb.border_color = Color(0.95, 0.72, 0.26, 1.0)
+	sb.set_corner_radius_all(18)
+	_rewards_button.add_theme_stylebox_override("normal", sb)
+	var hover := sb.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.60, 0.36, 0.14, 1.0)
+	_rewards_button.add_theme_stylebox_override("hover", hover)
+	_rewards_button.pressed.connect(_on_rewards_pressed)
+	add_child(_rewards_button)
+
+func _on_rewards_pressed() -> void:
+	if not is_instance_valid(_rewards_hub):
+		_rewards_hub = RewardsHubScript.new()
+		_rewards_hub.closed.connect(func() -> void:
+			_sync_main_menu_banner()
+			if is_instance_valid(_rewards_button):
+				_rewards_button.grab_focus()
+		)
+		add_child(_rewards_hub)
+	_rewards_hub.open_hub()
 
 func _process(delta: float) -> void:
 	_parallax_time += delta
@@ -108,6 +167,13 @@ func _layout() -> void:
 		settings_button.size = Vector2(q, q)
 		settings_button.position = Vector2(quit_button.position.x - q - 16.0 * s, quit_button.position.y)
 		settings_button.pivot_offset = settings_button.size * 0.5
+	if is_instance_valid(_rewards_button):
+		var rw := maxf(138.0 * s, 118.0 if MobileSupport.is_mobile() else 108.0)
+		var rh := maxf(q * 0.68, MobileLayout.TOUCH_MIN if MobileSupport.is_mobile() else 42.0)
+		var left_x := settings_button.position.x if is_instance_valid(settings_button) else quit_button.position.x
+		_rewards_button.size = Vector2(rw, rh)
+		_rewards_button.position = Vector2(left_x - rw - 16.0 * s, quit_button.position.y + (q - rh) * 0.5)
+		_rewards_button.add_theme_font_size_override("font_size", 16 if MobileSupport.is_mobile() else 14)
 
 ## Phones: thumb-sized Yes/No buttons and a clearer font for the question.
 func _apply_mobile_layout() -> void:
@@ -121,33 +187,40 @@ func _apply_mobile_layout() -> void:
 	message.add_theme_font_size_override("font_size", 18)
 
 func _on_endless_pressed() -> void:
+	_hide_banner()
 	start_game_requested.emit()
 
 func _on_garage_pressed() -> void:
+	_hide_banner()
 	start_garage_requested.emit()
 
 func _on_survival_pressed() -> void:
 	_open_difficulty_selection()
 
 func _on_indian_roads_pressed() -> void:
+	_hide_banner()
 	start_indian_roads_requested.emit()
 
 func _open_difficulty_selection() -> void:
 	difficulty_layer.visible = true
+	_hide_banner()
 	var saved_diff := SaveManager.get_survival_difficulty()
 	if difficulty_menu.has_method("select_difficulty"):
 		difficulty_menu.select_difficulty(saved_diff)
 
 func _close_difficulty_selection() -> void:
 	difficulty_layer.visible = false
+	_sync_main_menu_banner()
 	survival_sign.grab_focus()
 
 func _on_difficulty_start_survival_pressed(difficulty: int) -> void:
+	_hide_banner()
 	SaveManager.set_survival_difficulty(difficulty)
 	start_survival_requested.emit(difficulty)
 
 func _on_quit_pressed() -> void:
 	quit_dialog.visible = true
+	_hide_banner()
 	quit_no_button.grab_focus()
 
 func _on_settings_pressed() -> void:
@@ -159,6 +232,7 @@ func _on_menu_music_finished() -> void:
 
 func _close_quit_dialog() -> void:
 	quit_dialog.visible = false
+	_sync_main_menu_banner()
 	quit_button.grab_focus()
 
 func _on_quit_confirmed() -> void:
@@ -170,7 +244,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
 		if get_tree().get_first_node_in_group(SettingsMenuController.OPEN_GROUP) != null:
 			return  # Settings is open on top and closes itself.
-		if quit_dialog.visible:
+		if is_instance_valid(_rewards_hub) and _rewards_hub.visible:
+			_rewards_hub.close_hub()
+		elif quit_dialog.visible:
 			_close_quit_dialog()
 		elif difficulty_layer.visible:
 			_close_difficulty_selection()

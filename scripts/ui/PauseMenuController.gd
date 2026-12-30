@@ -4,6 +4,8 @@ extends Control
 ## PauseMenuController: Handles the pause overlay, resume, and restart actions.
 
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
+const RewardsHubScript = preload("res://scripts/ui/RewardsHub.gd")
 
 signal menu_requested
 signal resume_pressed
@@ -16,6 +18,8 @@ signal main_menu_pressed
 @onready var panel: PanelContainer = get_node_or_null("%Panel")
 
 var _entrance_tween: Tween = null
+var _rewards_button: Button = null
+var _rewards_hub: CanvasLayer = null
 
 var game_manager_ref: Node
 
@@ -28,6 +32,49 @@ func _ready() -> void:
 		retry_button.pressed.connect(_on_retry_pressed)
 	if is_instance_valid(main_menu_button):
 		main_menu_button.pressed.connect(_on_main_menu_pressed)
+	_build_rewards_button()
+
+func _build_rewards_button() -> void:
+	if is_instance_valid(_rewards_button):
+		return
+	_rewards_button = Button.new()
+	_rewards_button.name = "RewardsButton"
+	_rewards_button.text = "REWARDS"
+	_rewards_button.custom_minimum_size = Vector2(210.0, 48.0 if MobileSupport.is_mobile() else 42.0)
+	_rewards_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_rewards_button.offset_left = -105.0
+	_rewards_button.offset_right = 105.0
+	_rewards_button.offset_top = -66.0
+	_rewards_button.offset_bottom = -18.0
+	_rewards_button.add_theme_font_override("font", WOOD_PAUSE_FONT)
+	_rewards_button.add_theme_font_size_override("font_size", 18)
+	_rewards_button.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.55, 0.34, 0.10, 0.96)
+	sb.border_width_left = 3
+	sb.border_width_top = 3
+	sb.border_width_right = 3
+	sb.border_width_bottom = 3
+	sb.border_color = Color(0.98, 0.78, 0.25, 1.0)
+	sb.set_corner_radius_all(10)
+	_rewards_button.add_theme_stylebox_override("normal", sb)
+	_rewards_button.pressed.connect(_on_rewards_pressed)
+	add_child(_rewards_button)
+	if MobileSupport.is_mobile():
+		MobileLayout.extend_touch(_rewards_button)
+
+func _on_rewards_pressed() -> void:
+	if not is_instance_valid(_rewards_hub):
+		_rewards_hub = RewardsHubScript.new()
+		_rewards_hub.closed.connect(func() -> void:
+			# Keep game strictly paused; player must press Resume explicitly.
+			if is_inside_tree():
+				get_tree().paused = true
+			if is_instance_valid(_rewards_button):
+				_rewards_button.grab_focus()
+		)
+		add_child(_rewards_hub)
+	_rewards_hub.open_hub()
 
 func bind_game_manager(gm: Node) -> void:
 	game_manager_ref = gm
@@ -89,6 +136,8 @@ func _on_main_menu_pressed() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if is_instance_valid(_rewards_hub) and _rewards_hub.visible:
 		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
