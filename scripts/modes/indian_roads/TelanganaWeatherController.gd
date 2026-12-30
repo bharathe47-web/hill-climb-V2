@@ -81,9 +81,11 @@ func ensure_cloud_layer(parallax_bg: ParallaxBackground) -> void:
 	if tex:
 		var tw := float(tex.get_width())
 		var th := float(tex.get_height())
+		var cloud_w := maxf(tw, 1920.0)
 		_sunset_cloud_sprite.texture = tex
-		_sunset_cloud_sprite.position = Vector2(tw * 0.5, 36.0 + th * 0.5)
-		_sunset_cloud_layer.motion_mirroring = Vector2(tw, 0.0)
+		_sunset_cloud_sprite.scale = Vector2(cloud_w / maxf(1.0, tw), 1.0)
+		_sunset_cloud_sprite.position = Vector2(cloud_w * 0.5, 36.0 + th * 0.5)
+		_sunset_cloud_layer.motion_mirroring = Vector2(cloud_w, 0.0)
 	_sunset_cloud_sprite.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_sunset_cloud_layer.add_child(_sunset_cloud_sprite)
 	_sunset_cloud_layer.visible = false
@@ -181,7 +183,8 @@ func update_weather(
 		var sunset_alpha := smoothstep(0.14, 0.72, sunset_intensity) * 0.96
 		_sunset_cloud_layer.visible = (sunset_alpha > 0.01)
 		if _sunset_cloud_layer.visible:
-			_cloud_drift_px = fmod(_cloud_drift_px - delta * 6.0, CLOUD_TILE_W)
+			var tile_w := maxf(1.0, _sunset_cloud_layer.motion_mirroring.x)
+			_cloud_drift_px = fmod(_cloud_drift_px - delta * 6.0, tile_w)
 			_sunset_cloud_layer.motion_offset.x = _cloud_drift_px
 			_sunset_cloud_sprite.modulate = Color(1.0, 0.95, 0.90, sunset_alpha)
 

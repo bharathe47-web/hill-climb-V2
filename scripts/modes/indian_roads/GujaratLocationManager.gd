@@ -15,7 +15,7 @@ const ZONES: Array[Dictionary] = [
 		"max_m": 220.0,
 		"sky": SKY_PATH,
 		"dist": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/ahmedabad/dist_ahmedabad.png",
-		"mid": "",
+		"mid": "res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/ahmedabad/mid_ahmedabad.png",
 		"badge": "1. Ahmedabad • Sabarmati City Outskirts",
 		"title": "AHMEDABAD CITY OUTSKIRTS",
 		"sub": "Sabarmati Riverfront, Heritage Pols & Highway Shops",

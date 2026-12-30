@@ -22,6 +22,8 @@ const RainRoadFXHelperScript = preload("res://scripts/modes/indian_roads/RainRoa
 const BridgeChallengeSystemScript = preload("res://scripts/modes/indian_roads/BridgeChallengeSystem.gd")
 const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
 const IndianRoadsGameplayDirectorScript = preload("res://scripts/modes/indian_roads/IndianRoadsGameplayDirector.gd")
+const SurvivalRewardProviderScript = preload("res://scripts/modes/survival/SurvivalRewardProvider.gd")
+const EXTRA_CHANCE_TEX: Texture2D = preload("res://assets/ui/survival_hud/survival_popup_extra_chance.webp")
 const SHADER_SEAMLESS_STRIP = preload("res://scripts/shaders/parallax_seamless_strip.gdshader")
 const SHADER_RIDGE_DEPTH = preload("res://scripts/shaders/parallax_ridge_depth.gdshader")
 const SHADER_REALISTIC_SUN = preload("res://scripts/shaders/realistic_sun.gdshader")
@@ -32,6 +34,10 @@ var _obstacle_runtime: ObstacleRuntimeSystemScript = null
 var _rain_fx: RainRoadFXHelperScript = null
 var _bridge_system: BridgeChallengeSystemScript = null
 var _gameplay_director: IndianRoadsGameplayDirectorScript = null
+var _reward_provider: SurvivalRewardProviderScript = null
+var _extra_life_used: bool = false
+var _ad_offer_panel: PanelContainer = null
+var _ad_offer_pending: bool = false
 var _last_finish_record: Dictionary = {}
 var _pending_storm_crash_toast: bool = false
 var _last_prop_cull_x: float = -99999.0
@@ -171,7 +177,15 @@ func _on_music_finished() -> void:
 	if is_instance_valid(music_player) and is_inside_tree():
 		music_player.play()
 
+func _on_back_requested() -> void:
+	if is_instance_valid(_ad_offer_panel) and _ad_offer_panel.visible:
+		_on_skip_ad_pressed()
+		return
+	super._on_back_requested()
+
 func _on_pause_requested() -> void:
+	if is_instance_valid(_ad_offer_panel) and _ad_offer_panel.visible:
+		return
 	super._on_pause_requested()
 	if is_instance_valid(music_player) and music_player.playing:
 		music_player.stream_paused = true
@@ -182,6 +196,7 @@ func _on_resume_requested() -> void:
 		music_player.stream_paused = false
 
 func _on_restart_from_pause() -> void:
+	_hide_ad_offer_panel()
 	super._on_restart_from_pause()
 	if is_instance_valid(music_player):
 		music_player.stream_paused = false
@@ -189,12 +204,15 @@ func _on_restart_from_pause() -> void:
 			music_player.play()
 
 func _on_main_menu_from_pause() -> void:
+	_hide_ad_offer_panel()
 	_clear_obstacle_runtime_effects()
 	if is_instance_valid(music_player):
 		music_player.stop()
 	super._on_main_menu_from_pause()
 
 func _on_map_requested() -> void:
+	if is_instance_valid(_ad_offer_panel) and _ad_offer_panel.visible:
+		return
 	super._on_map_requested()
 	if is_instance_valid(music_player) and music_player.playing:
 		music_player.stream_paused = true
@@ -203,6 +221,186 @@ func _on_map_closed() -> void:
 	super._on_map_closed()
 	if is_instance_valid(music_player) and music_player.stream_paused:
 		music_player.stream_paused = false
+
+func _ensure_ad_offer_panel() -> PanelContainer:
+	if is_instance_valid(_ad_offer_panel):
+		return _ad_offer_panel
+	if not is_instance_valid(ui_layer):
+		ui_layer = get_node_or_null("UILayer")
+	if not is_instance_valid(ui_layer):
+		return null
+
+	var panel := PanelContainer.new()
+	panel.name = "AdOfferPanel"
+	panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	panel.visible = false
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -310.0
+	panel.offset_top = -118.0
+	panel.offset_right = 310.0
+	panel.offset_bottom = 118.0
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var bg := StyleBoxTexture.new()
+	bg.texture = EXTRA_CHANCE_TEX
+	panel.add_theme_stylebox_override("panel", bg)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 64)
+	margin.add_theme_constant_override("margin_top", 0)
+	margin.add_theme_constant_override("margin_right", 57)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 0)
+	vbox.alignment = BoxContainer.ALIGNMENT_END
+	margin.add_child(vbox)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 24)
+	vbox.add_child(hbox)
+
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(1.0, 0.95, 0.7, 0.16)
+	hover.set_corner_radius_all(14)
+	var pressed := StyleBoxFlat.new()
+	pressed.bg_color = Color(0.0, 0.0, 0.0, 0.22)
+	pressed.set_corner_radius_all(14)
+	var empty := StyleBoxEmpty.new()
+
+	var watch_btn := Button.new()
+	watch_btn.name = "WatchAdButton"
+	watch_btn.custom_minimum_size = Vector2(237.0, 62.0)
+	watch_btn.tooltip_text = "Watch Ad"
+	watch_btn.add_theme_stylebox_override("normal", empty)
+	watch_btn.add_theme_stylebox_override("focus", empty)
+	watch_btn.add_theme_stylebox_override("hover", hover)
+	watch_btn.add_theme_stylebox_override("pressed", pressed)
+	watch_btn.pressed.connect(_on_watch_ad_pressed)
+	hbox.add_child(watch_btn)
+
+	var skip_btn := Button.new()
+	skip_btn.name = "SkipAdButton"
+	skip_btn.custom_minimum_size = Vector2(237.0, 62.0)
+	skip_btn.tooltip_text = "Give Up"
+	skip_btn.add_theme_stylebox_override("normal", empty)
+	skip_btn.add_theme_stylebox_override("focus", empty)
+	skip_btn.add_theme_stylebox_override("hover", hover)
+	skip_btn.add_theme_stylebox_override("pressed", pressed)
+	skip_btn.pressed.connect(_on_skip_ad_pressed)
+	hbox.add_child(skip_btn)
+
+	ui_layer.add_child(panel)
+	_ad_offer_panel = panel
+	return _ad_offer_panel
+
+func _hide_ad_offer_panel() -> void:
+	if is_instance_valid(_ad_offer_panel):
+		_ad_offer_panel.visible = false
+
+func _indian_roads_revive_claim_id() -> String:
+	return "%s:indian_roads_extra_life" % (_route_run_id if not _route_run_id.is_empty() else "indian_roads_%d" % _run_seq)
+
+func _prompt_extra_life_ad() -> void:
+	var panel := _ensure_ad_offer_panel()
+	if not is_instance_valid(panel):
+		_on_watch_ad_pressed()
+		return
+	current_state = ModeState.PAUSED
+	get_tree().paused = true
+	if is_instance_valid(active_vehicle) and active_vehicle.get("is_nitro_active") != null:
+		active_vehicle.is_nitro_active = false
+	if is_instance_valid(music_player) and music_player.playing:
+		music_player.stream_paused = true
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.set_reward_context({
+			"mode": "indian_roads",
+			"claim_id": _indian_roads_revive_claim_id(),
+			"reward_type": "extra_life",
+			"bonus_coins": 0,
+			"label": "WATCH AD — +1 EXTRA LIFE",
+			"on_claimed": func(res: Dictionary) -> void: _on_revive_reward_result(res),
+		})
+	_ad_offer_pending = false
+	panel.visible = true
+
+func _on_watch_ad_pressed() -> void:
+	if _extra_life_used or _ad_offer_pending:
+		return
+	_ad_offer_pending = true
+	if is_instance_valid(_ad_offer_panel):
+		var wb := _ad_offer_panel.find_child("WatchAdButton", true, false) as Button
+		if is_instance_valid(wb):
+			wb.disabled = true
+	if _reward_provider == null:
+		_reward_provider = SurvivalRewardProviderScript.new()
+	_reward_provider.request_reward("extra_life", _on_revive_reward_result, _indian_roads_revive_claim_id())
+
+func _on_revive_reward_result(result: Dictionary) -> void:
+	_ad_offer_pending = false
+	if is_instance_valid(_ad_offer_panel):
+		var wb := _ad_offer_panel.find_child("WatchAdButton", true, false) as Button
+		if is_instance_valid(wb):
+			wb.disabled = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.clear_reward_context("indian_roads")
+	_hide_ad_offer_panel()
+	get_tree().paused = false
+	current_state = ModeState.PLAYING
+	if is_instance_valid(music_player) and music_player.stream_paused:
+		music_player.stream_paused = false
+	if bool(result.get("success", false)) and not _extra_life_used:
+		_extra_life_used = true
+		_revive_vehicle_in_place()
+	else:
+		_trigger_bumper_fail_restart()
+
+func _on_skip_ad_pressed() -> void:
+	_ad_offer_pending = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.clear_reward_context("indian_roads")
+	_hide_ad_offer_panel()
+	get_tree().paused = false
+	current_state = ModeState.PLAYING
+	if is_instance_valid(music_player) and music_player.stream_paused:
+		music_player.stream_paused = false
+	_trigger_bumper_fail_restart()
+
+func _revive_vehicle_in_place() -> void:
+	if not is_instance_valid(active_vehicle):
+		return
+	var target_x: float = active_vehicle.global_position.x
+	var ground_y: float = active_vehicle.global_position.y + 48.0
+	if is_instance_valid(active_terrain) and active_terrain.has_method("get_height_at"):
+		ground_y = float(active_terrain.call("get_height_at", target_x))
+	var recover_pos := Vector2(target_x, ground_y - 48.0)
+	if active_vehicle.has_method("recover_vehicle"):
+		active_vehicle.recover_vehicle(recover_pos)
+	else:
+		active_vehicle.global_position = recover_pos
+		active_vehicle.rotation = 0.0
+		active_vehicle.linear_velocity = Vector2.ZERO
+		active_vehicle.angular_velocity = 0.0
+		active_vehicle.set_active(true)
+	if active_vehicle.current_fuel < 25.0:
+		active_vehicle.current_fuel = minf(25.0, active_vehicle.max_fuel)
+		if is_instance_valid(hud):
+			hud.update_fuel(active_vehicle.current_fuel, active_vehicle.max_fuel)
+	if is_instance_valid(_gameplay_director):
+		_gameplay_director.revive(_gameplay_director.MAX_INTEGRITY, 2.5)
+	if is_instance_valid(follow_camera):
+		follow_camera.snap_to_target()
+		follow_camera.reset_physics_interpolation()
+	if is_instance_valid(hud):
+		hud.show_announcement_toast("EXTRA CHANCE!", "Continuing from %dm — drive safe!" % int(round(session_distance_m)))
+
+func _trigger_bumper_fail_restart() -> void:
+	var is_bike := is_instance_valid(_gameplay_director) and _gameplay_director.is_bike_vehicle(active_vehicle)
+	_trigger_restart_from_start("BIKE WRECKED!" if is_bike else "CAR BROKE!", "Slow down over bumps & try again...", true)
 
 func _ensure_storm_controller() -> void:
 	if not is_instance_valid(_storm_controller):
@@ -234,11 +432,14 @@ func _ensure_gameplay_director() -> void:
 				hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
 		)
 		_gameplay_director.chassis_wrecked.connect(func():
-			if current_state != ModeState.PLAYING:
+			if current_state != ModeState.PLAYING or _is_restarting_run:
 				return
 			if is_instance_valid(active_vehicle):
 				active_vehicle.set_active(false)
-			_trigger_restart_from_start("CAR BROKE!", "Slow down over bumps & try again...")
+			if not _extra_life_used:
+				_prompt_extra_life_ad()
+			else:
+				_trigger_bumper_fail_restart()
 		)
 		_gameplay_director.vehicle_flipped.connect(func():
 			if current_state != ModeState.PLAYING:
@@ -290,6 +491,9 @@ func _on_storm_crater_coin_penalty(coin_loss: int) -> void:
 		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
 
 func start_route(route: RouteData) -> void:
+	_extra_life_used = false
+	_ad_offer_pending = false
+	_hide_ad_offer_panel()
 	_pending_storm_crash_toast = false
 	_eye_landmark_id = ""
 	_last_prop_cull_x = -99999.0

@@ -426,6 +426,21 @@ func repair(amount: float = 10.0) -> void:
 	_show_callout(label % int(round(amount)), Color(0.42, 0.96, 0.58, 1.0))
 	_refresh_ui()
 
+func revive(restore_amount: float = MAX_INTEGRITY, grace_s: float = 2.5) -> void:
+	integrity = clampf(restore_amount, 25.0, MAX_INTEGRITY)
+	_wrecked = false
+	_active = true
+	_hit_cooldown = maxf(grace_s, HIT_COOLDOWN_S)
+	_fx_cooldown = 1.0
+	_flip_loss_timer = 0.0
+	_hit_chip_timer = 0.0
+	_hp_flash_timer = 0.0
+	_panel_shake_timer = 0.0
+	_restore_time_scale()
+	var label := "BIKE REVIVED!" if _is_bike else "CAR REVIVED!"
+	_show_callout(label, Color(0.42, 0.96, 0.58, 1.0))
+	_refresh_ui()
+
 func on_clean_landed() -> void:
 	if not _active or _wrecked:
 		return
