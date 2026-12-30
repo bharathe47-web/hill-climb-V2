@@ -22,6 +22,15 @@ var _entrance_tween: Tween = null
 ## Phones only: the Main Menu button next to Retry.
 signal menu_requested
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
+const SaveManager = preload("res://scripts/core/SaveManager.gd")
+const RewardsFont: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+
+var _last_run_coins: int = 0
+var _last_run_id: String = ""
+var _double_coins_btn: Button = null
+var _double_coins_status: Label = null
+var _reward_busy: bool = false
+var _exit_busy: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -43,9 +52,26 @@ func bind_game_manager(gm: Node) -> void:
 
 func _on_run_started() -> void:
 	visible = false
+	_reward_busy = false
+	_exit_busy = false
+	_last_run_coins = 0
+	_last_run_id = ""
+	_clear_endless_context()
+	if is_instance_valid(_double_coins_btn):
+		_double_coins_btn.visible = false
+	if is_instance_valid(_double_coins_status):
+		_double_coins_status.visible = false
 
 func _on_run_finished(final_distance: float, coins: int = 0, reason: String = "") -> void:
 	visible = true
+	_reward_busy = false
+	_exit_busy = false
+	_last_run_coins = maxi(0, coins)
+	_last_run_id = ""
+	if is_instance_valid(game_manager_ref) and "run_id" in game_manager_ref:
+		_last_run_id = str(game_manager_ref.run_id)
+	if _last_run_id.is_empty():
+		_last_run_id = "endless_fallback_%d" % int(Time.get_unix_time_from_system())
 	_play_entrance_animation()
 	if is_instance_valid(game_over_audio):
 		game_over_audio.play()
@@ -94,6 +120,8 @@ func _on_run_finished(final_distance: float, coins: int = 0, reason: String = ""
 	if is_instance_valid(new_record_badge):
 		new_record_badge.visible = is_record
 	
+	_setup_double_coins_offer()
+	
 	if is_instance_valid(retry_button):
 		retry_button.grab_focus()
 
@@ -125,17 +153,151 @@ func _play_entrance_animation() -> void:
 	_entrance_tween.tween_property(card_panel, "modulate:a", 1.0, 0.2)
 
 func _on_menu_pressed() -> void:
+	if _exit_busy or _reward_busy:
+		return
+	_exit_busy = true
 	if is_instance_valid(click_audio):
 		click_audio.play()
-	visible = false
-	menu_requested.emit()
+	_clear_endless_context()
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	var finish_cb := func() -> void:
+		visible = false
+		_exit_busy = false
+		menu_requested.emit()
+	if ad_svc != null:
+		ad_svc.try_show_interstitial("endless_exit", finish_cb)
+	else:
+		finish_cb.call()
 
 func _on_retry_pressed() -> void:
+	if _exit_busy or _reward_busy:
+		return
+	_exit_busy = true
 	if is_instance_valid(click_audio):
 		click_audio.play()
-	visible = false
-	if is_instance_valid(game_manager_ref) and game_manager_ref.has_method("restart_run"):
-		game_manager_ref.restart_run()
+	_clear_endless_context()
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	var finish_cb := func() -> void:
+		visible = false
+		_exit_busy = false
+		if is_instance_valid(game_manager_ref) and game_manager_ref.has_method("restart_run"):
+			game_manager_ref.restart_run()
+	if ad_svc != null:
+		ad_svc.try_show_interstitial("endless_exit", finish_cb)
+	else:
+		finish_cb.call()
+
+func _endless_claim_id() -> String:
+	return "%s:endless_double_coins" % _last_run_id
+
+func _clear_endless_context() -> void:
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.clear_reward_context("endless")
+
+func _ensure_double_coins_ui() -> void:
+	if is_instance_valid(_double_coins_btn):
+		return
+	_double_coins_btn = Button.new()
+	_double_coins_btn.name = "DoubleCoinsAdButton"
+	_double_coins_btn.custom_minimum_size = Vector2(390.0, 48.0)
+	_double_coins_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_double_coins_btn.offset_left = -195.0
+	_double_coins_btn.offset_right = 195.0
+	_double_coins_btn.offset_top = -76.0
+	_double_coins_btn.offset_bottom = -28.0
+	_double_coins_btn.add_theme_font_override("font", RewardsFont)
+	_double_coins_btn.add_theme_font_size_override("font_size", 15)
+	_double_coins_btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.55, 0.34, 0.10, 0.98)
+	sb.border_width_left = 3
+	sb.border_width_top = 3
+	sb.border_width_right = 3
+	sb.border_width_bottom = 3
+	sb.border_color = Color(0.98, 0.78, 0.25, 1.0)
+	sb.set_corner_radius_all(12)
+	_double_coins_btn.add_theme_stylebox_override("normal", sb)
+	_double_coins_btn.pressed.connect(_on_double_coins_pressed)
+	add_child(_double_coins_btn)
+
+	_double_coins_status = Label.new()
+	_double_coins_status.name = "DoubleCoinsStatus"
+	_double_coins_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_double_coins_status.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_double_coins_status.offset_left = -220.0
+	_double_coins_status.offset_right = 220.0
+	_double_coins_status.offset_top = -26.0
+	_double_coins_status.offset_bottom = -4.0
+	_double_coins_status.add_theme_font_override("font", RewardsFont)
+	_double_coins_status.add_theme_font_size_override("font_size", 12)
+	_double_coins_status.add_theme_color_override("font_color", Color(1.0, 0.9, 0.45))
+	_double_coins_status.visible = false
+	add_child(_double_coins_status)
+
+func _setup_double_coins_offer() -> void:
+	_ensure_double_coins_ui()
+	var claim_id := _endless_claim_id()
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	var already_claimed := SaveManager.is_reward_claimed(claim_id)
+	if _last_run_coins <= 0 or already_claimed:
+		_double_coins_btn.visible = false
+		_double_coins_status.visible = already_claimed and _last_run_coins > 0
+		if _double_coins_status.visible:
+			_double_coins_status.text = "2X COIN BONUS CLAIMED!"
+		_clear_endless_context()
+		return
+	_double_coins_btn.visible = true
+	var ready: bool = ad_svc != null and ad_svc.is_rewarded_ready()
+	_double_coins_btn.text = "WATCH AD — DOUBLE RUN COINS (+%d)" % _last_run_coins
+	_double_coins_btn.disabled = _reward_busy or not ready
+	_double_coins_status.visible = not ready
+	_double_coins_status.text = "Optional ad unavailable right now."
+	if ad_svc != null:
+		ad_svc.set_reward_context({
+			"mode": "endless",
+			"claim_id": claim_id,
+			"reward_type": "endless_double_coins",
+			"bonus_coins": _last_run_coins,
+			"label": "WATCH AD — DOUBLE RUN COINS (+%d)" % _last_run_coins,
+			"on_claimed": Callable(self, "_on_endless_bonus_claimed"),
+		})
+
+func _on_double_coins_pressed() -> void:
+	if _reward_busy or _exit_busy or _last_run_coins <= 0:
+		return
+	var claim_id := _endless_claim_id()
+	if SaveManager.is_reward_claimed(claim_id):
+		_setup_double_coins_offer()
+		return
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc == null:
+		return
+	_reward_busy = true
+	_double_coins_btn.disabled = true
+	_double_coins_status.visible = true
+	_double_coins_status.text = "Loading ad..."
+	ad_svc.request_rewarded_ad(claim_id, "endless_double_coins", func(res: Dictionary) -> void:
+		_reward_busy = false
+		if bool(res.get("success", false)):
+			# Grant ONLY the bonus coins; never re-call SaveManager.record_run().
+			SaveManager.add_coins(_last_run_coins)
+			_on_endless_bonus_claimed(res)
+		else:
+			_double_coins_status.visible = true
+			_double_coins_status.text = "Ad not completed — no bonus granted."
+			_setup_double_coins_offer()
+	)
+
+func _on_endless_bonus_claimed(_res: Dictionary) -> void:
+	_clear_endless_context()
+	if is_instance_valid(coins_value_label):
+		coins_value_label.text = "+%d (2x!)" % (_last_run_coins * 2)
+	if is_instance_valid(_double_coins_btn):
+		_double_coins_btn.visible = false
+	if is_instance_valid(_double_coins_status):
+		_double_coins_status.visible = true
+		_double_coins_status.text = "Bonus +%d Coins added!" % _last_run_coins
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

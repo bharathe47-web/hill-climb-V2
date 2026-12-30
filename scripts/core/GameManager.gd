@@ -33,6 +33,8 @@ var current_fuel: float = 100.0
 var max_fuel: float = 100.0
 var coins_collected: int = 0
 var run_time: float = 0.0
+var run_id: String = ""
+var _run_counter: int = 0
 var finish_reason: String = ""
 var is_new_record: bool = false
 var vehicle_ref: Node = null
@@ -81,9 +83,15 @@ func start_run() -> void:
 	current_distance = 0.0
 	coins_collected = 0
 	run_time = 0.0
+	_run_counter += 1
+	run_id = "endless_%d_%d" % [int(Time.get_unix_time_from_system()), _run_counter]
 	finish_reason = ""
 	is_new_record = false
 	_reset_saved_progress()
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.hide_banner()
+		ad_svc.clear_reward_context("endless")
 	
 	if is_instance_valid(vehicle_ref):
 		if "current_fuel" in vehicle_ref and "max_fuel" in vehicle_ref:
@@ -125,6 +133,11 @@ func finish_run(reason: String = "") -> void:
 	
 	_save_new_progress()
 	is_new_record = _has_beaten_record
+	
+	# Normal, Heaven, and Hell are one Endless run; count a single completed session here.
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.record_completed_session("endless")
 	
 	run_finished.emit(current_distance, coins_collected, finish_reason)
 

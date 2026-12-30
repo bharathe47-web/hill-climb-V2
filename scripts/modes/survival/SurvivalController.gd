@@ -162,6 +162,10 @@ var _active_potholes: Array[Node2D] = []
 var difficulty_config: Dictionary = {}
 var _start_x: float = 0.0
 var _run_generation: int = 0
+var _run_id: String = ""
+var _run_counter: int = 0
+var _reward_request_active: bool = false
+var _exit_busy: bool = false
 
 var vehicle: Node = null
 var collectible_spawner: SurvivalCollectibleSpawner = null
@@ -545,6 +549,14 @@ func start_run() -> void:
 
 	# 3. Invalidate previous delayed obstacle-spawn callbacks
 	_run_generation += 1
+	_run_counter += 1
+	_run_id = "survival_%d_%d" % [int(Time.get_unix_time_from_system()), _run_counter]
+	_reward_request_active = false
+	_exit_busy = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.hide_banner()
+		ad_svc.clear_reward_context("survival")
 
 	# 4. Clear old active obstacles and warning indicators
 	_clear_active_obstacles()
@@ -1230,16 +1242,35 @@ func _handle_lives_depleted() -> void:
 	else:
 		finish_run("NO LIVES REMAINING")
 
+func _survival_claim_id() -> String:
+	if _run_id.is_empty():
+		_run_counter += 1
+		_run_id = "survival_%d_%d" % [int(Time.get_unix_time_from_system()), _run_counter]
+	return "%s:survival_extra_life" % _run_id
+
 func _prompt_extra_life_ad() -> void:
 	current_state = RunState.PAUSED
 	lock_vehicle()
 	_sync_survival_nitro_ui()
+	var claim_id := _survival_claim_id()
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.set_reward_context({
+			"mode": "survival",
+			"claim_id": claim_id,
+			"reward_type": "extra_life",
+			"bonus_coins": 0,
+			"label": "WATCH AD — +1 EXTRA LIFE",
+			"on_claimed": func(res: Dictionary) -> void: _on_reward_result_received(res),
+		})
 	if is_instance_valid(ad_offer_panel):
 		ad_offer_panel.visible = true
 	else:
 		request_ad_extra_life()
 
 func request_ad_extra_life() -> void:
+	if _reward_request_active:
+		return
 	if extra_life_used:
 		finish_run("EXTRA LIFE ALREADY USED")
 		return
@@ -1247,9 +1278,23 @@ func request_ad_extra_life() -> void:
 	if reward_provider == null:
 		reward_provider = SurvivalRewardProvider.new()
 
-	reward_provider.request_reward("extra_life", _on_reward_result_received)
+	_reward_request_active = true
+	var claim_id := _survival_claim_id()
+	if is_instance_valid(ad_offer_panel):
+		var watch_btn := ad_offer_panel.find_child("WatchAdButton", true, false) as Button
+		if is_instance_valid(watch_btn):
+			watch_btn.disabled = true
+	reward_provider.request_reward("extra_life", _on_reward_result_received, claim_id)
 
 func _on_reward_result_received(result: Dictionary) -> void:
+	_reward_request_active = false
+	if is_instance_valid(ad_offer_panel):
+		var watch_btn := ad_offer_panel.find_child("WatchAdButton", true, false) as Button
+		if is_instance_valid(watch_btn):
+			watch_btn.disabled = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.clear_reward_context("survival")
 	var success: bool = bool(result.get("success", false))
 	if success and not extra_life_used:
 		extra_life_used = true
@@ -1310,6 +1355,11 @@ func finish_run(reason: String = "GAME OVER") -> void:
 	_sync_survival_nitro_ui()
 	if is_instance_valid(ad_offer_panel):
 		ad_offer_panel.visible = false
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.clear_reward_context("survival")
+		# Only count final game-over (never after a lost life or before the extra-life offer).
+		ad_svc.record_completed_session("survival")
 	if is_instance_valid(game_over_panel):
 		game_over_panel.visible = true
 		var reason_lbl: Label = game_over_panel.get_node_or_null("%ReasonLabel")
@@ -1348,9 +1398,22 @@ func _clear_active_obstacles() -> void:
 			child.queue_free()
 
 func _on_retry_pressed() -> void:
+	if _exit_busy or _reward_request_active:
+		return
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if current_state == RunState.FINISHED and ad_svc != null:
+		_exit_busy = true
+		ad_svc.try_show_interstitial("survival_exit", func() -> void:
+			_exit_busy = false
+			start_run()
+		)
+		return
 	start_run()
 
 func _on_menu_pressed() -> void:
+	if _exit_busy or _reward_request_active:
+		return
+	var was_finished := (current_state == RunState.FINISHED)
 	if is_instance_valid(victory_confetti):
 		victory_confetti.reset()
 	if is_instance_valid(shield):
@@ -1361,6 +1424,16 @@ func _on_menu_pressed() -> void:
 		hud.hide_survival_nitro_offer()
 	_bank_survival_coins_to_wallet()
 	_stop_bgm()
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null:
+		ad_svc.clear_reward_context("survival")
+	if was_finished and ad_svc != null:
+		_exit_busy = true
+		ad_svc.try_show_interstitial("survival_exit", func() -> void:
+			_exit_busy = false
+			return_to_main_menu_requested.emit()
+		)
+		return
 	return_to_main_menu_requested.emit()
 
 func _exit_tree() -> void:

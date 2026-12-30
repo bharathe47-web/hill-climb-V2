@@ -91,3 +91,8 @@ textures/vram_compression/import_etc2_astc=true
 
 PerfOverlay="*res://scripts/core/PerfOverlay.gd"
 QualityManager="*res://scripts/core/QualityManager.gd"
+AdMobService="*res://scripts/core/AdMobService.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/AdmobPlugin/plugin.cfg")

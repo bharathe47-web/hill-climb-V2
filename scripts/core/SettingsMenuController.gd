@@ -20,6 +20,7 @@ const OPEN_GROUP := &"settings_menu_open"
 @onready var sfx_value_label: Label = get_node_or_null("%SFXValueLabel")
 @onready var haptics_toggle: CheckButton = get_node_or_null("%HapticsCheckButton")
 @onready var quality_option: OptionButton = get_node_or_null("%QualityOptionButton")
+@onready var privacy_options_button: Button = get_node_or_null("%PrivacyOptionsButton")
 
 var _dragging_slider: bool = false
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 			slider.drag_ended.connect(_on_slider_drag_ended)
 	_init_haptics_toggle()
 	_init_quality_option()
+	_init_privacy_options()
 	if is_instance_valid(close_button):
 		close_button.pressed.connect(_on_close_pressed)
 
@@ -54,6 +56,9 @@ func _apply_mobile_layout() -> void:
 		quality_option.add_theme_font_override("font", font)
 		quality_option.add_theme_font_size_override("font_size", 20)
 		quality_option.custom_minimum_size = Vector2(150.0, MobileLayout.TOUCH_MIN)
+	if is_instance_valid(privacy_options_button):
+		privacy_options_button.custom_minimum_size.y = MobileLayout.TOUCH_MIN
+		privacy_options_button.add_theme_font_size_override("font_size", 18)
 	close_button.custom_minimum_size = Vector2(240.0, MobileLayout.TOUCH_MIN)
 	close_button.add_theme_font_size_override("font_size", 24)
 
@@ -143,6 +148,26 @@ func _on_quality_selected(idx: int) -> void:
 		qm.set_mode(idx)
 	else:
 		SaveManager.set_quality_mode(idx)
+
+func _init_privacy_options() -> void:
+	if not is_instance_valid(privacy_options_button):
+		return
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	var required: bool = ad_svc != null and ad_svc.has_method("is_privacy_options_required") and ad_svc.is_privacy_options_required()
+	privacy_options_button.visible = required
+	if not privacy_options_button.pressed.is_connected(_on_privacy_options_pressed):
+		privacy_options_button.pressed.connect(_on_privacy_options_pressed)
+	if ad_svc != null and ad_svc.has_signal("consent_updated") and not ad_svc.consent_updated.is_connected(_on_consent_updated):
+		ad_svc.consent_updated.connect(_on_consent_updated)
+
+func _on_consent_updated(_can_req: bool, privacy_req: bool) -> void:
+	if is_instance_valid(privacy_options_button):
+		privacy_options_button.visible = privacy_req
+
+func _on_privacy_options_pressed() -> void:
+	var ad_svc := get_node_or_null("/root/AdMobService")
+	if ad_svc != null and ad_svc.has_method("show_privacy_options_form"):
+		ad_svc.show_privacy_options_form()
 
 func _update_music_label(val: float) -> void:
 	if is_instance_valid(music_value_label):

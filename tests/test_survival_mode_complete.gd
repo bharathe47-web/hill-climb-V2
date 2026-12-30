@@ -193,6 +193,7 @@ func _test_reward_seam_and_single_extra_life(root: Window) -> void:
 	assert(surv.current_lives == 0, "Lives depleted to 0")
 
 	# Case A: Failed ad reward
+	mock_provider.allow_test_mock = true
 	mock_provider.mock_should_succeed = false
 	surv.request_ad_extra_life()
 	assert(surv.current_lives == 0, "Failed ad must not grant lives")

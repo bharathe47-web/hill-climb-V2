@@ -23,6 +23,13 @@ const DEFAULT_SAVE_DATA: Dictionary = {
 	"unlocked_routes": ["tamil_nadu", "goa", "kerala", "rajasthan", "gujarat", "telangana"],
 	"completed_routes": [],
 	"discovered_landmarks": [],
+	"ad_state": {
+		"sessions_since_interstitial": 0,
+		"last_interstitial_unix": 0,
+		"claimed_reward_ids": [],
+		"hub_claims_date": "",
+		"hub_claims_today": 0
+	},
 	"upgrades": {
 		"engine": 1,
 		"tires": 1,
@@ -394,4 +401,74 @@ static func record_indian_road_finish(
 		"best_time_s": entry["best_time_s"],
 		"is_new_best_time": time_s < prev_time,
 	}
+
+# --- AD STATE, FREQUENCY & REWARD CLAIM PERSISTENCE (HC-004) ---
+
+const MAX_CLAIMED_REWARD_IDS: int = 200
+
+static func get_ad_state() -> Dictionary:
+	var data := load_save()
+	var raw = data.get("ad_state", {})
+	var defaults := (DEFAULT_SAVE_DATA["ad_state"] as Dictionary).duplicate(true)
+	if not (raw is Dictionary):
+		return defaults
+	var out := defaults
+	out["sessions_since_interstitial"] = maxi(0, int(raw.get("sessions_since_interstitial", 0)))
+	out["last_interstitial_unix"] = maxi(0, int(raw.get("last_interstitial_unix", 0)))
+	var raw_claims = raw.get("claimed_reward_ids", [])
+	var claims: Array = []
+	if raw_claims is Array:
+		for item in raw_claims:
+			var s := str(item)
+			if not s.is_empty():
+				claims.append(s)
+	out["claimed_reward_ids"] = claims
+	out["hub_claims_date"] = str(raw.get("hub_claims_date", ""))
+	out["hub_claims_today"] = maxi(0, int(raw.get("hub_claims_today", 0)))
+	return out
+
+static func update_ad_state(ad_state: Dictionary) -> bool:
+	var data := load_save()
+	data["ad_state"] = ad_state
+	return save_game(data)
+
+static func is_reward_claimed(claim_id: String) -> bool:
+	if claim_id.is_empty():
+		return false
+	var st := get_ad_state()
+	var claims: Array = st.get("claimed_reward_ids", [])
+	return claim_id in claims
+
+static func mark_reward_claimed(claim_id: String) -> bool:
+	if claim_id.is_empty():
+		return false
+	var st := get_ad_state()
+	var claims: Array = st.get("claimed_reward_ids", [])
+	if claim_id in claims:
+		return false
+	claims.append(claim_id)
+	while claims.size() > MAX_CLAIMED_REWARD_IDS:
+		claims.pop_front()
+	st["claimed_reward_ids"] = claims
+	return update_ad_state(st)
+
+static func _today_utc_key() -> String:
+	var d := Time.get_date_dict_from_system(true)
+	return "%04d-%02d-%02d" % [int(d.get("year", 0)), int(d.get("month", 0)), int(d.get("day", 0))]
+
+static func get_hub_claims_remaining(daily_limit: int) -> int:
+	var st := get_ad_state()
+	var today := _today_utc_key()
+	var used := int(st.get("hub_claims_today", 0)) if str(st.get("hub_claims_date", "")) == today else 0
+	return maxi(0, daily_limit - used)
+
+static func record_hub_claim(daily_limit: int) -> bool:
+	var st := get_ad_state()
+	var today := _today_utc_key()
+	var used := int(st.get("hub_claims_today", 0)) if str(st.get("hub_claims_date", "")) == today else 0
+	if used >= daily_limit:
+		return false
+	st["hub_claims_date"] = today
+	st["hub_claims_today"] = used + 1
+	return update_ad_state(st)
 
