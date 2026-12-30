@@ -50,6 +50,8 @@ func _release_mode_scene_refs() -> void:
 	default_indian_roads_scene = null
 	default_garage_scene = null
 
+## PERMANENT FEATURE - do not remove or bypass, including for performance work or in merges.
+## tests/test_loading_screen.gd (run on every pull request) fails if it stops playing at startup.
 ## Plays the car destruction animation once, when the app starts. Only the menu and settings load
 ## behind it; modes still load on demand, so they do not add to the animation's texture memory.
 func load_startup_loading_screen() -> void:
