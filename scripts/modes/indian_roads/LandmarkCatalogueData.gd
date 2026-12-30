@@ -103,15 +103,6 @@ static func _get_master_catalog() -> Dictionary:
 			"why_famous": "Masterpiece of gabled teakwood roofs and rosewood ceilings.",
 			"fact": "Constructed without a single iron nail using antique joinery."
 		},
-		"LOC-TN-04": {
-			"id": "LOC-TN-04",
-			"name": "Thirparappu Waterfalls",
-			"state": "Tamil Nadu",
-			"location": "Kodayar River Basin",
-			"description": "Scenic 50-ft cascading waterfall plunging over a natural rocky bed.",
-			"why_famous": "Perennial forest waters flowing beside an ancient Shiva temple.",
-			"fact": "Flows uninterrupted for seven months fed by monsoons."
-		},
 		"tn_03_tirunelveli": {
 			"id": "tn_03_tirunelveli",
 			"name": "Tirunelveli Checkpoint",
@@ -129,15 +120,6 @@ static func _get_master_catalog() -> Dictionary:
 			"description": "Colossal 8th-century Dravidian temple sanctum with towering Rajagopurams.",
 			"why_famous": "Mani Mandapam musical pillars produce musical swaras when tapped.",
 			"fact": "Spans 14 acres built across centuries by Pandyan and Nayak kings."
-		},
-		"LOC-TN-06": {
-			"id": "LOC-TN-06",
-			"name": "Courtallam Waterfalls",
-			"state": "Tamil Nadu",
-			"location": "Western Ghats, Tenkasi",
-			"description": "Celebrated 'Spa of South India' cascading over mineral-rich rocks.",
-			"why_famous": "Forest waters pass through dense medicinal herbs with therapeutic qualities.",
-			"fact": "Praised in ancient Sangam literature as Honey Falls."
 		},
 		"tn_04_kovilpatti": {
 			"id": "tn_04_kovilpatti",

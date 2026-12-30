@@ -36,7 +36,6 @@
 [ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_glow_beacon.png" id="34_finish_glow_beacon.png"]
 [ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_glow_lamp.png" id="35_finish_glow_lamp.png"]
 [ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_line_marker.png" id="36_finish_line_marker.png"]
-[ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_dust_burst.png" id="37_finish_dust_burst.png"]
 [ext_resource type="Texture2D" path="res://assets/environment/survival/finish_line/finish_sparks.png" id="38_finish_sparks.png"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
@@ -265,12 +264,10 @@ position = Vector2(0, 10)
 scale = Vector2(0.46, 0.46)
 
 [node name="DustBurstLeft" type="Sprite2D" parent="Effects"]
-texture = ExtResource("37_finish_dust_burst.png")
 position = Vector2(-392, -66)
 visible = false
 
 [node name="DustBurstRight" type="Sprite2D" parent="Effects"]
-texture = ExtResource("37_finish_dust_burst.png")
 position = Vector2(386, -66)
 visible = false
 flip_h = true

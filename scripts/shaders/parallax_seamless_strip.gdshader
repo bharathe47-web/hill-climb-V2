@@ -4,7 +4,7 @@ render_mode blend_mix;
 // Eliminates horizontal wrap seams on mirrored ParallaxLayer landscape strips (x=0 <-> x=1)
 // and feathers the top rectangular alpha edge cleanly into sky/haze without touching painted art.
 
-uniform float seam_blend_width : hint_range(0.01, 0.16) = 0.095;
+uniform float seam_blend_width : hint_range(0.01, 0.16) = 0.025;
 uniform float sun_crest_boost : hint_range(0.0, 0.25) = 0.045;
 
 void fragment() {

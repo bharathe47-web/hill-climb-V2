@@ -39,6 +39,8 @@ const HARD_FEATURES: Array[int] = [
 	FeatureType.WASHOUT_DIP,
 ]
 
+const NO_POTHOLE_STATES: Array[String] = ["tamil_nadu", "kerala", "telangana"]
+
 const TAMIL_NADU_PROFILE: Dictionary = {
 	"state_id": "tamil_nadu",
 	"max_slope_deg": 32.0,
@@ -72,7 +74,7 @@ const TAMIL_NADU_PROFILE: Dictionary = {
 			"pothole_lip_m": 1.6,
 			"feature_weights": {
 				FeatureType.ROLLER_TRAIN: 35,
-				FeatureType.POTHOLE_HOP: 45,
+				FeatureType.POTHOLE_HOP: 0,
 				FeatureType.WHOOPS: 20,
 				FeatureType.CREST_AND_DROP: 0,
 				FeatureType.POTHOLE_CLUSTER: 0,
@@ -109,8 +111,8 @@ const TAMIL_NADU_PROFILE: Dictionary = {
 				FeatureType.ROLLER_TRAIN: 30,
 				FeatureType.CREST_AND_DROP: 22,
 				FeatureType.WHOOPS: 18,
-				FeatureType.POTHOLE_HOP: 22,
-				FeatureType.POTHOLE_CLUSTER: 8,
+				FeatureType.POTHOLE_HOP: 0,
+				FeatureType.POTHOLE_CLUSTER: 0,
 				FeatureType.WASHOUT_DIP: 0,
 			},
 			"patch_style": "wet_sand",
@@ -144,8 +146,8 @@ const TAMIL_NADU_PROFILE: Dictionary = {
 				FeatureType.ROLLER_TRAIN: 30,
 				FeatureType.CREST_AND_DROP: 20,
 				FeatureType.WHOOPS: 14,
-				FeatureType.POTHOLE_HOP: 22,
-				FeatureType.POTHOLE_CLUSTER: 14,
+				FeatureType.POTHOLE_HOP: 0,
+				FeatureType.POTHOLE_CLUSTER: 0,
 				FeatureType.WASHOUT_DIP: 0,
 			},
 			"patch_style": "cracked_rim",
@@ -179,8 +181,8 @@ const TAMIL_NADU_PROFILE: Dictionary = {
 				FeatureType.ROLLER_TRAIN: 32,
 				FeatureType.CREST_AND_DROP: 18,
 				FeatureType.WHOOPS: 14,
-				FeatureType.POTHOLE_HOP: 22,
-				FeatureType.POTHOLE_CLUSTER: 14,
+				FeatureType.POTHOLE_HOP: 0,
+				FeatureType.POTHOLE_CLUSTER: 0,
 				FeatureType.WASHOUT_DIP: 0,
 			},
 			"patch_style": "clay_rim",
@@ -214,9 +216,9 @@ const TAMIL_NADU_PROFILE: Dictionary = {
 				FeatureType.ROLLER_TRAIN: 22,
 				FeatureType.CREST_AND_DROP: 18,
 				FeatureType.WHOOPS: 16,
-				FeatureType.POTHOLE_HOP: 18,
-				FeatureType.POTHOLE_CLUSTER: 14,
-				FeatureType.WASHOUT_DIP: 12,
+				FeatureType.POTHOLE_HOP: 0,
+				FeatureType.POTHOLE_CLUSTER: 0,
+				FeatureType.WASHOUT_DIP: 0,
 			},
 			"patch_style": "patched_tar",
 			"palette": {
@@ -249,8 +251,8 @@ const TAMIL_NADU_PROFILE: Dictionary = {
 				FeatureType.ROLLER_TRAIN: 18,
 				FeatureType.CREST_AND_DROP: 14,
 				FeatureType.WHOOPS: 24,
-				FeatureType.POTHOLE_HOP: 24,
-				FeatureType.POTHOLE_CLUSTER: 20,
+				FeatureType.POTHOLE_HOP: 0,
+				FeatureType.POTHOLE_CLUSTER: 0,
 				FeatureType.WASHOUT_DIP: 0,
 			},
 			"patch_style": "city_patch",
@@ -436,7 +438,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.2, 2.7),
 			"pothole_bottom_m": Vector2(1.3, 1.7),
 			"pothole_lip_m": 1.6,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 35, FeatureType.CREST_AND_DROP: 12, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 30, FeatureType.POTHOLE_CLUSTER: 5, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 35, FeatureType.CREST_AND_DROP: 12, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "sand_edge",
 			"palette": {
 				"soil_top": Color(0.84, 0.72, 0.48, 1.0),
@@ -464,7 +466,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.1, 2.6),
 			"pothole_bottom_m": Vector2(1.3, 1.6),
 			"pothole_lip_m": 1.55,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 30, FeatureType.CREST_AND_DROP: 20, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 22, FeatureType.POTHOLE_CLUSTER: 10, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 30, FeatureType.CREST_AND_DROP: 20, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "wet_sand",
 			"palette": {
 				"soil_top": Color(0.54, 0.34, 0.19, 1.0),
@@ -492,7 +494,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.1, 2.6),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.55,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 28, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 16, FeatureType.POTHOLE_HOP: 20, FeatureType.POTHOLE_CLUSTER: 14, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 28, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 16, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "clay_rim",
 			"palette": {
 				"soil_top": Color(0.45, 0.29, 0.16, 1.0),
@@ -520,7 +522,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.1, 2.6),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.55,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 26, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 22, FeatureType.POTHOLE_CLUSTER: 12, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 26, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "clay_rim",
 			"palette": {
 				"soil_top": Color(0.41, 0.27, 0.15, 1.0),
@@ -548,7 +550,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 16, FeatureType.POTHOLE_HOP: 18, FeatureType.POTHOLE_CLUSTER: 10, FeatureType.WASHOUT_DIP: 12},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 16, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "cracked_rim",
 			"palette": {
 				"soil_top": Color(0.36, 0.25, 0.16, 1.0),
@@ -576,7 +578,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 20, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 18, FeatureType.POTHOLE_CLUSTER: 12, FeatureType.WASHOUT_DIP: 10},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 20, FeatureType.CREST_AND_DROP: 22, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "cracked_rim",
 			"palette": {
 				"soil_top": Color(0.35, 0.24, 0.16, 1.0),
@@ -604,7 +606,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 26, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 20, FeatureType.POTHOLE_CLUSTER: 12, FeatureType.WASHOUT_DIP: 6},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 26, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "patched_tar",
 			"palette": {
 				"soil_top": Color(0.48, 0.30, 0.16, 1.0),
@@ -632,7 +634,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 20, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 18, FeatureType.POTHOLE_CLUSTER: 12, FeatureType.WASHOUT_DIP: 10},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 20, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "patched_tar",
 			"palette": {
 				"soil_top": Color(0.43, 0.29, 0.17, 1.0),
@@ -660,7 +662,7 @@ const KERALA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 22, FeatureType.POTHOLE_HOP: 22, FeatureType.POTHOLE_CLUSTER: 16, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 22, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "city_patch",
 			"palette": {
 				"soil_top": Color(0.38, 0.27, 0.17, 1.0),
@@ -1062,7 +1064,7 @@ const TELANGANA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.2, 2.7),
 			"pothole_bottom_m": Vector2(1.3, 1.7),
 			"pothole_lip_m": 1.6,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 32, FeatureType.CREST_AND_DROP: 16, FeatureType.WHOOPS: 20, FeatureType.POTHOLE_HOP: 26, FeatureType.POTHOLE_CLUSTER: 6, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 32, FeatureType.CREST_AND_DROP: 16, FeatureType.WHOOPS: 20, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "cracked_rim",
 			"palette": {
 				"soil_top": Color(0.58, 0.50, 0.43, 1.0),
@@ -1090,7 +1092,7 @@ const TELANGANA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.1, 2.6),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.55,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 26, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 22, FeatureType.POTHOLE_HOP: 22, FeatureType.POTHOLE_CLUSTER: 12, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 26, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 22, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "patched_tar",
 			"palette": {
 				"soil_top": Color(0.54, 0.48, 0.44, 1.0),
@@ -1118,7 +1120,7 @@ const TELANGANA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.1, 2.6),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.55,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 30, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 20, FeatureType.POTHOLE_HOP: 20, FeatureType.POTHOLE_CLUSTER: 12, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 30, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 20, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "city_patch",
 			"palette": {
 				"soil_top": Color(0.50, 0.52, 0.54, 1.0),
@@ -1146,7 +1148,7 @@ const TELANGANA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 24, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 20, FeatureType.POTHOLE_CLUSTER: 16, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 24, FeatureType.WHOOPS: 18, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "clay_rim",
 			"palette": {
 				"soil_top": Color(0.56, 0.46, 0.39, 1.0),
@@ -1174,7 +1176,7 @@ const TELANGANA_PROFILE: Dictionary = {
 			"pothole_down_m": Vector2(2.0, 2.5),
 			"pothole_bottom_m": Vector2(1.2, 1.6),
 			"pothole_lip_m": 1.5,
-			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 22, FeatureType.POTHOLE_HOP: 22, FeatureType.POTHOLE_CLUSTER: 16, FeatureType.WASHOUT_DIP: 0},
+			"feature_weights": {FeatureType.ROLLER_TRAIN: 22, FeatureType.CREST_AND_DROP: 18, FeatureType.WHOOPS: 22, FeatureType.POTHOLE_HOP: 0, FeatureType.POTHOLE_CLUSTER: 0, FeatureType.WASHOUT_DIP: 0},
 			"patch_style": "city_patch",
 			"palette": {
 				"soil_top": Color(0.52, 0.43, 0.36, 1.0),
@@ -1464,8 +1466,9 @@ static func generate_rhythm_plan(
 			calm_len = 8.0
 			rest_len = 9.0
 
-		# Choose feature type honoring "never two hard features in a row" and >= 3 pothole sections per route
-		var need_pothole := (pothole_sec_cnt == 0 and progress > 0.25) or (pothole_sec_cnt < 3 and remaining < 320.0)
+		# Choose feature type honoring "never two hard features in a row" and >= 3 pothole sections per route (except NO_POTHOLE_STATES)
+		var allow_potholes := not (String(profile.get("state_id", "")) in NO_POTHOLE_STATES)
+		var need_pothole := allow_potholes and ((pothole_sec_cnt == 0 and progress > 0.25) or (pothole_sec_cnt < 3 and remaining < 320.0))
 		var feat_type := FeatureType.POTHOLE_HOP if need_pothole else _pick_feature(rng, zone.get("feature_weights", {}), last_hard, last_feat)
 
 		# Find best open gap >= 16m inside [sec_start + calm_len, sec_end - rest_len] (or whole section)
@@ -1492,9 +1495,12 @@ static func generate_rhythm_plan(
 		if gap_len >= 15.0:
 			# Adapt feature if gap is tight for a huge roller train or cluster
 			if feat_type == FeatureType.POTHOLE_CLUSTER and gap_len < 24.0:
-				feat_type = FeatureType.POTHOLE_HOP
+				feat_type = FeatureType.POTHOLE_HOP if allow_potholes else FeatureType.WHOOPS
 			elif feat_type == FeatureType.ROLLER_TRAIN and gap_len < 22.0:
-				feat_type = FeatureType.WHOOPS if progress > 0.35 else FeatureType.POTHOLE_HOP
+				if allow_potholes:
+					feat_type = FeatureType.WHOOPS if progress > 0.35 else FeatureType.POTHOLE_HOP
+				else:
+					feat_type = FeatureType.WHOOPS
 			var desired_len := _desired_feature_len_m(rng, feat_type, gap_len)
 			var slack := maxf(0.0, gap_len - desired_len)
 			feat_start = chosen_gap.x + slack * rng.randf_range(0.20, 0.55)

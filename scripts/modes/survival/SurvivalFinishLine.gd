@@ -202,6 +202,8 @@ func play_celebration() -> void:
 
 	for dust in [dust_left, dust_right]:
 		var d: Sprite2D = dust
+		if d.texture == null:
+			continue
 		var base := d.scale
 		d.visible = true
 		d.modulate.a = 0.95

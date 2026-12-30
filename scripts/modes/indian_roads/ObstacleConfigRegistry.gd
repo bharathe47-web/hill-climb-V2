@@ -443,24 +443,19 @@ static func get_map_weighted_pool(state_id: String, diff_tier: int, dist_m: floa
 			match diff_tier:
 				Difficulty.EASY:
 					return [
-						[HazardId.SPEED_BREAKER_SMALL, 34],
-						[HazardId.POTHOLE_SMALL, 28],
-						[HazardId.GRAVEL_PATCH, 22],
-						[HazardId.TRAFFIC_CONE, 16],
+						[HazardId.SPEED_BREAKER_SMALL, 60],
+						[HazardId.GRAVEL_PATCH, 40],
 					]
 				Difficulty.MEDIUM:
 					return [
-						[HazardId.FALLEN_BRANCH, 28],
-						[HazardId.ROADWORK_BARRICADE, 22],
-						[HazardId.POTHOLE_MEDIUM, 26],
-						[HazardId.SPEED_BREAKER_MEDIUM, 24],
+						[HazardId.FALLEN_BRANCH, 52],
+						[HazardId.SPEED_BREAKER_MEDIUM, 48],
 					]
 				Difficulty.HARD:
 					return [
-						[HazardId.WATERLOGGED_ROAD, 32],
-						[HazardId.FOG_MIST_BANK, 24],
-						[HazardId.FALLEN_BRANCH, 24],
-						[HazardId.ROADWORK_BARRICADE, 20],
+						[HazardId.WATERLOGGED_ROAD, 40],
+						[HazardId.FOG_MIST_BANK, 30],
+						[HazardId.FALLEN_BRANCH, 30],
 					]
 				_:
 					return [
@@ -473,39 +468,34 @@ static func get_map_weighted_pool(state_id: String, diff_tier: int, dist_m: floa
 			match diff_tier:
 				Difficulty.EASY:
 					return [
-						[HazardId.SPEED_BREAKER_SMALL, 34],
-						[HazardId.SAND_DRIFT, 26],
-						[HazardId.GRAVEL_PATCH, 22],
-						[HazardId.TRAFFIC_CONE, 18],
+						[HazardId.SPEED_BREAKER_SMALL, 42],
+						[HazardId.SAND_DRIFT, 32],
+						[HazardId.GRAVEL_PATCH, 26],
 					]
 				Difficulty.MEDIUM:
 					return [
-						[HazardId.ROADWORK_BARRICADE, 28],
-						[HazardId.SAND_DRIFT, 26],
-						[HazardId.SPEED_BREAKER_MEDIUM, 24],
-						[HazardId.POTHOLE_MEDIUM, 22],
+						[HazardId.SAND_DRIFT, 36],
+						[HazardId.SPEED_BREAKER_MEDIUM, 34],
+						[HazardId.POTHOLE_MEDIUM, 30],
 					]
 				Difficulty.HARD:
 					return [
-						[HazardId.TRAFFIC_DIVERSION, 38],
-						[HazardId.SAND_DRIFT, 34],
-						[HazardId.ROADWORK_BARRICADE, 28],
+						[HazardId.TRAFFIC_DIVERSION, 52],
+						[HazardId.SAND_DRIFT, 48],
 					]
 				_:
 					return [
-						[HazardId.TRAFFIC_DIVERSION, 36],
-						[HazardId.ROADWORK_BARRICADE, 34],
-						[HazardId.POTHOLE_MEDIUM, 30],
+						[HazardId.TRAFFIC_DIVERSION, 55],
+						[HazardId.POTHOLE_MEDIUM, 45],
 					]
 
 		"rajasthan":
 			match diff_tier:
 				Difficulty.EASY:
 					return [
-						[HazardId.SAND_DRIFT, 32],
-						[HazardId.SPEED_BREAKER_SMALL, 28],
-						[HazardId.GRAVEL_PATCH, 24],
-						[HazardId.TRAFFIC_CONE, 16],
+						[HazardId.SAND_DRIFT, 38],
+						[HazardId.SPEED_BREAKER_SMALL, 34],
+						[HazardId.GRAVEL_PATCH, 28],
 					]
 				Difficulty.MEDIUM:
 					return [
@@ -515,9 +505,8 @@ static func get_map_weighted_pool(state_id: String, diff_tier: int, dist_m: floa
 					]
 				Difficulty.HARD:
 					return [
-						[HazardId.DUST_STORM_GUST, 38],
-						[HazardId.ROADWORK_BARRICADE, 32],
-						[HazardId.SAND_DRIFT, 30],
+						[HazardId.DUST_STORM_GUST, 55],
+						[HazardId.SAND_DRIFT, 45],
 					]
 				_:
 					return [
@@ -531,17 +520,15 @@ static func get_map_weighted_pool(state_id: String, diff_tier: int, dist_m: floa
 			match diff_tier:
 				Difficulty.EASY:
 					return [
-						[HazardId.SPEED_BREAKER_SMALL, 34],
-						[HazardId.SAND_DRIFT, 30],
-						[HazardId.TRAFFIC_CONE, 18],
-						[HazardId.POTHOLE_SMALL, 18],
+						[HazardId.SPEED_BREAKER_SMALL, 42],
+						[HazardId.SAND_DRIFT, 36],
+						[HazardId.POTHOLE_SMALL, 22],
 					]
 				Difficulty.MEDIUM:
 					return [
-						[HazardId.ROADWORK_BARRICADE, 28],
-						[HazardId.SPEED_BREAKER_MEDIUM, 26],
-						[HazardId.POTHOLE_MEDIUM, 24],
-						[HazardId.GRAVEL_PATCH, 22],
+						[HazardId.SPEED_BREAKER_MEDIUM, 36],
+						[HazardId.POTHOLE_MEDIUM, 34],
+						[HazardId.GRAVEL_PATCH, 30],
 					]
 				Difficulty.HARD:
 					if dist_m >= 600.0 and dist_m <= 920.0:
@@ -567,22 +554,18 @@ static func get_map_weighted_pool(state_id: String, diff_tier: int, dist_m: floa
 			match diff_tier:
 				Difficulty.EASY:
 					return [
-						[HazardId.SPEED_BREAKER_SMALL, 34],
-						[HazardId.GRAVEL_PATCH, 24],
-						[HazardId.POTHOLE_SMALL, 22],
-						[HazardId.TRAFFIC_CONE, 20],
+						[HazardId.SPEED_BREAKER_SMALL, 58],
+						[HazardId.GRAVEL_PATCH, 42],
 					]
 				Difficulty.MEDIUM:
 					return [
-						[HazardId.ROADWORK_BARRICADE, 36],
-						[HazardId.SPEED_BREAKER_MEDIUM, 34],
-						[HazardId.GRAVEL_PATCH, 30],
+						[HazardId.SPEED_BREAKER_MEDIUM, 54],
+						[HazardId.GRAVEL_PATCH, 46],
 					]
 				Difficulty.HARD:
 					return [
 						[HazardId.WATER_TANKER, 36],
 						[HazardId.TRAFFIC_DIVERSION, 34],
-						[HazardId.POTHOLE_MEDIUM, 30],
 					]
 				_:
 					return [

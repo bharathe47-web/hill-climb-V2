@@ -159,15 +159,8 @@ func _create_mist_texture() -> Texture2D:
 
 
 func _draw_backdrop() -> void:
-	# Soft mountain valley haze behind cliff edges so cliffs blend naturally into gorge parallax
-	if not is_instance_valid(_backdrop_layer):
-		return
-	var haze := Color(0.54, 0.66, 0.68, 0.22)
-	var zero := Color(0.54, 0.66, 0.68, 0.0)
-	_backdrop_layer.draw_polygon(
-		PackedVector2Array([Vector2(-280, -305), Vector2(280, -305), Vector2(280, 18), Vector2(-280, 18)]),
-		PackedColorArray([zero, zero, haze, haze])
-	)
+	# Removed rectangular gray haze box that showed behind banyan trees against the mountain sky.
+	pass
 
 
 func _draw_midground() -> void:

@@ -110,16 +110,12 @@ static func _pick_weighted_type(rng: RandomNumberGenerator, region: String) -> O
 	match region:
 		"north_goa":
 			table = [
-				[ObstacleType.SPEED_BREAKER, 50],
-				[ObstacleType.TRAFFIC_CONE, 25],
-				[ObstacleType.ROADWORK_BARRICADE, 25]
+				[ObstacleType.SPEED_BREAKER, 100],
 			]
 		"central_goa":
 			table = [
-				[ObstacleType.SPEED_BREAKER, 36],
-				[ObstacleType.TRAFFIC_CONE, 24],
-				[ObstacleType.POTHOLE, 24],
-				[ObstacleType.ROADWORK_BARRICADE, 16]
+				[ObstacleType.SPEED_BREAKER, 60],
+				[ObstacleType.POTHOLE, 40],
 			]
 		"east_goa":
 			table = [
@@ -129,9 +125,8 @@ static func _pick_weighted_type(rng: RandomNumberGenerator, region: String) -> O
 			]
 		_: # south_goa
 			table = [
-				[ObstacleType.SPEED_BREAKER, 40],
-				[ObstacleType.POTHOLE, 30],
-				[ObstacleType.TRAFFIC_CONE, 30]
+				[ObstacleType.SPEED_BREAKER, 55],
+				[ObstacleType.POTHOLE, 45],
 			]
 
 	var total := 0
@@ -169,16 +164,9 @@ static func spawn_obstacles(terrain: Node2D, layout: Array[Dictionary], get_chun
 				_spawn_pothole_visual(parent, ox, oy)
 			ObstacleType.FALLEN_BRANCH:
 				_spawn_branch(parent, ox, oy)
-			ObstacleType.ROADWORK_BARRICADE:
-				if tex_barricade:
-					_add_prop(parent, tex_barricade, 48.0, ox, oy, -1)
-				if tex_cone:
-					_add_prop(parent, tex_cone, 28.0, ox - 85.0, terrain.call("get_height_at", ox - 85.0), -1)
-					_add_prop(parent, tex_cone, 28.0, ox + 85.0, terrain.call("get_height_at", ox + 85.0), -1)
-			ObstacleType.TRAFFIC_CONE:
-				if tex_cone:
-					_add_prop(parent, tex_cone, 30.0, ox - 35.0, terrain.call("get_height_at", ox - 35.0), -1)
-					_add_prop(parent, tex_cone, 30.0, ox + 35.0, terrain.call("get_height_at", ox + 35.0), -1)
+			ObstacleType.ROADWORK_BARRICADE, ObstacleType.TRAFFIC_CONE:
+				# Small sawhorse barricades & traffic cones removed per gameplay update
+				continue
 
 static func _spawn_speed_breaker(parent: Node2D, x: float, y: float) -> void:
 	var body := StaticBody2D.new()

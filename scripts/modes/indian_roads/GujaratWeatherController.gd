@@ -8,7 +8,7 @@ extends CanvasLayer
 
 const MOTE_COUNT := 65
 const RAIN_COUNT := 84
-const VIEW_W := 1280.0
+const VIEW_W := 2200.0
 const VIEW_H := 720.0
 
 var cloud_intensity: float = 0.0

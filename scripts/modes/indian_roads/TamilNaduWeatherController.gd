@@ -5,7 +5,7 @@ extends CanvasLayer
 ## - 0-160m (Kanyakumari Coast): Bright tropical marine sunlight, ocean haze shimmer
 ## - 160-420m (Tirunelveli Countryside): Warm bright daylight over palmyra red-earth plains
 ## - 420-625m (Madurai Heritage): Warm golden afternoon glow over granite ridges & gopurams
-## - 625-1035m (Trichy & Central Plains): Passing tropical cloud deck + gentle refreshing rain shower (780-950m)
+## - 625-1035m (Trichy & Central Plains): Passing tropical cloud deck (second rain shower removed)
 ## - 1035-1200m (Coromandel & Chennai): Golden-coral coastal evening glow along Marina Beach
 
 const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
@@ -129,7 +129,8 @@ func update_weather(
 
 	var coast_w := 1.0 - smoothstep(140.0, 210.0, dist_m)
 	var madurai_w := smoothstep(400.0, 470.0, dist_m) * (1.0 - smoothstep(590.0, 650.0, dist_m))
-	var shower_w := smoothstep(760.0, 815.0, dist_m) * (1.0 - smoothstep(935.0, 995.0, dist_m))
+	# Second rain shower (Trichy 760-995m) removed; keep only the main storm wave (_storm_blend).
+	var shower_w := 0.0
 	var chennai_w := smoothstep(1020.0, 1085.0, dist_m)
 
 	_sunlight_intensity = lerpf(_sunlight_intensity, clampf(coast_w * 0.30 + (1.0 - shower_w) * 0.14, 0.05, 0.34), minf(1.0, delta * 3.0))

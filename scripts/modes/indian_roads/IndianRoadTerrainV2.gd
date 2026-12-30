@@ -1150,16 +1150,7 @@ func _spawn_roadside_props() -> void:
 	var tex_guardrail := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_guardrail_concrete.png")
 	var tex_milestone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_milestone_km.png")
 
-	# 3. Road Work / Hazard zone markers
-	for hz_x in hazard_zone_x_positions:
-		if is_clear.call(hz_x):
-			if tex_cone:
-				for cone_off: float in [-1800.0, -900.0, 900.0, 1800.0]:
-					var cx: float = hz_x + cone_off
-					if is_clear.call(cx, 300.0):
-						_add_roadside_sprite(tex_cone, 32.0, cx, get_height_at(cx), -1)
-			if tex_barricade:
-				_add_roadside_sprite(tex_barricade, 55.0, hz_x, get_height_at(hz_x), -1)
+	# 3. Small roadwork barricades & traffic cones removed per gameplay update
 
 	# 4. Load State-Specific Asset Palettes for Supporting Scenery
 	var state_loc_base := _get_state_locations_base(state_id)
@@ -1807,20 +1798,27 @@ func commit_prepared_storm_pothole(prepared: Dictionary) -> bool:
 		if idx < road_normals.size() and k < patched_nrm.size():
 			road_normals[idx] = patched_nrm[k]
 
-	# Re-seat any non-structural props/pickups inside the lifted ramp span so zero coins/bushes clip or float
+	# Re-seat any non-structural props/pickups inside the lifted ramp span (including chunked pickups)
 	var r0 := float(hole_cfg.get("ramp_start_x", 0.0))
 	var x0 := float(hole_cfg.get("x_start", 0.0))
 	if is_instance_valid(props_container) and orig_h.size() == patched_h.size():
+		var targets: Array[Node2D] = []
 		for ch in props_container.get_children():
-			if ch is Node2D:
-				var cx := (ch as Node2D).position.x
-				if cx >= r0 - 10.0 and cx <= x0 + 10.0:
-					var f_off := clampf((cx - _height_cache_min_x) / _height_cache_step - float(patch_lo), 0.0, float(orig_h.size() - 1))
-					var oi := int(floorf(f_off))
-					var ot := f_off - float(oi)
-					var old_y := lerpf(orig_h[oi], orig_h[mini(oi + 1, orig_h.size() - 1)], ot)
-					var new_y := get_height_at(cx)
-					(ch as Node2D).position.y += (new_y - old_y)
+			if ch.name.contains("PropChunk"):
+				for sub in ch.get_children():
+					if sub is Coin or sub is FuelPickup:
+						targets.append(sub as Node2D)
+			elif ch is Node2D:
+				targets.append(ch as Node2D)
+		for ch in targets:
+			var cx := ch.position.x
+			if cx >= r0 - 10.0 and cx <= x0 + 10.0:
+				var f_off := clampf((cx - _height_cache_min_x) / _height_cache_step - float(patch_lo), 0.0, float(orig_h.size() - 1))
+				var oi := int(floorf(f_off))
+				var ot := f_off - float(oi)
+				var old_y := lerpf(orig_h[oi], orig_h[mini(oi + 1, orig_h.size() - 1)], ot)
+				var new_y := get_height_at(cx)
+				ch.position.y += (new_y - old_y)
 
 	_storm_gaps.append(hole_cfg)
 	set_meta("storm_gaps", _storm_gaps)

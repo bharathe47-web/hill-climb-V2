@@ -12,6 +12,7 @@ signal storm_gap_crashed(hole_cfg: Dictionary)
 enum StormPhase { IDLE, WARNING, ACTIVE, CLEARING, DONE }
 
 const SUPPORTED_STATES: Array[String] = ["tamil_nadu"]
+const STORM_GAPS_ENABLED := false
 const STORM_TRIGGER_MIN_FRAC := 0.25
 const STORM_TRIGGER_MAX_FRAC := 0.35
 const STORM_WARNING_LEAD_M := 22.0
@@ -93,15 +94,16 @@ func reset_for_route(
 	_storm_trigger_m = _rng.randf_range(STORM_TRIGGER_MIN_FRAC, STORM_TRIGGER_MAX_FRAC) * _total_distance_m
 	_storm_end_m = _storm_trigger_m + STORM_DURATION_M
 
-	var strike_count := _rng.randi_range(1, 3)
-	for si in range(strike_count):
-		var tm := _storm_trigger_m + 2.0 + float(si) * 65.0
-		# Avoid scheduling a strike commit right on a zone texture transition boundary (420m / 625m)
-		for zb: float in [420.0, 625.0]:
-			if absf(tm - zb) < 6.0:
-				tm = zb + 8.0
-		_strike_trigger_ms.append(tm)
-		_prepared_strikes.append({})
+	if STORM_GAPS_ENABLED:
+		var strike_count := _rng.randi_range(1, 3)
+		for si in range(strike_count):
+			var tm := _storm_trigger_m + 2.0 + float(si) * 65.0
+			# Avoid scheduling a strike commit right on a zone texture transition boundary (420m / 625m)
+			for zb: float in [420.0, 625.0]:
+				if absf(tm - zb) < 6.0:
+					tm = zb + 8.0
+			_strike_trigger_ms.append(tm)
+			_prepared_strikes.append({})
 
 	if is_instance_valid(_weather) and _weather.has_method("set_storm_active"):
 		_weather.set_storm_active(false)
@@ -232,7 +234,7 @@ func _get_lookahead_m() -> float:
 			return 140.0
 
 func _prepare_strike_for_index(idx: int, scan_start_hint: float) -> void:
-	if idx < 0 or idx >= _prepared_strikes.size():
+	if not STORM_GAPS_ENABLED or idx < 0 or idx >= _prepared_strikes.size():
 		return
 	var scan_start_x := maxf(18000.0, scan_start_hint)
 	# Reserve >= 25m beyond any already-prepared/spawned crater so multi-strike batches never collide
@@ -256,6 +258,8 @@ func _prepare_strike_for_index(idx: int, scan_start_hint: float) -> void:
 	_prepared_strikes[idx] = _terrain.prepare_storm_pothole(hole_cfg)
 
 func _attempt_storm_strike(strike_idx: int, player_x: float, camera: Node) -> bool:
+	if not STORM_GAPS_ENABLED:
+		return false
 	var lookahead_px := (_get_lookahead_m() + 6.0) * 100.0
 	var min_required_x := maxf(18000.0, player_x + lookahead_px)
 	var prep: Dictionary = _prepared_strikes[strike_idx] if strike_idx >= 0 and strike_idx < _prepared_strikes.size() else {}

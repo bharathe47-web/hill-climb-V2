@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qex7judaxn55"
-path="res://.godot/imported/courtallam_waterfalls.png-a07b73b67894f6943db693b651794f2d.ctex"
+uid="uid://bb7luugt8bgxj"
+path="res://.godot/imported/indian_checkpoint_checkpost_2d.png-c70af57295e89ace34fb73a038ede2ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/courtallam_waterfalls.png"
-dest_files=["res://.godot/imported/courtallam_waterfalls.png-a07b73b67894f6943db693b651794f2d.ctex"]
+source_file="res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_checkpost_2d.png"
+dest_files=["res://.godot/imported/indian_checkpoint_checkpost_2d.png-c70af57295e89ace34fb73a038ede2ac.ctex"]
 
 [params]
 

@@ -380,20 +380,7 @@ static func spawn_chunked_world(
 
 	# Pothole advance warning signboards removed per gameplay update
 
-	# Road work / construction zones (exclusion-checked against potholes, obstacles & buildings, slope-grounded)
-	var tex_barricade := load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
-	var tex_cone := load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png")
-	for hz_x in terrain.hazard_zone_x_positions:
-		if is_clear.call(hz_x, 950.0):
-			if tex_cone:
-				for off: float in [-1300.0, -650.0, 650.0, 1300.0]:
-					var cx: float = hz_x + off
-					if is_clear.call(cx, 300.0):
-						var cy := maxf(terrain.get_height_at(cx), maxf(terrain.get_height_at(cx - 12.0), terrain.get_height_at(cx + 12.0)))
-						add_sprite(get_prop_chunk.call(cx), tex_cone, 30.0, cx, cy, -1)
-			if tex_barricade:
-				var by := maxf(terrain.get_height_at(hz_x), maxf(terrain.get_height_at(hz_x - 24.0), terrain.get_height_at(hz_x + 24.0)))
-				add_sprite(get_prop_chunk.call(hz_x), tex_barricade, 50.0, hz_x, by, -1)
+	# Small roadwork barricades & traffic cones removed per gameplay update
 
 	# Instantiate pre-planned scenery slots on calm level pads (footprint-grounded to lowest corner height)
 	for sl_raw in slots:
@@ -572,6 +559,7 @@ static func build_road_chunk(
 	var b_max := float(opts.get("bridge_max_x", -1.0))
 	var has_bridge := b_max > b_min
 	var storm_gaps: Array = opts.get("storm_gaps_override", terrain.get_meta("storm_gaps", []))
+	var bridge_cutouts: Array = terrain.get_meta("bridge_cutout_spans", [])
 
 	var step_px := maxf(10.0, rpts[1].x - rpts[0].x)
 	var min_x := rpts[0].x
@@ -589,6 +577,13 @@ static func build_road_chunk(
 				if px > float(g.get("x_start", 0.0)) + 0.5 and px < float(g.get("x_end", 0.0)) - 0.5:
 					on_road = false
 					break
+		if on_road:
+			for bc_raw in bridge_cutouts:
+				if bc_raw is Vector2:
+					var bc: Vector2 = bc_raw
+					if px > bc.x + 2.0 and px < bc.y - 2.0:
+						on_road = false
+						break
 		if on_road:
 			if cur_start == -1:
 				cur_start = i
@@ -616,6 +611,13 @@ static func build_road_chunk(
 				if rx >= float(g.get("x_start", 0.0)) - 60.0 and rx <= float(g.get("x_end", 0.0)) + 60.0:
 					skip_rock = true
 					break
+		if not skip_rock:
+			for bc_raw in bridge_cutouts:
+				if bc_raw is Vector2:
+					var bc: Vector2 = bc_raw
+					if rx >= bc.x - 40.0 and rx <= bc.y + 40.0:
+						skip_rock = true
+						break
 		if not skip_rock:
 			var base_ry := terrain.get_height_at(rx)
 			var sv := absf(sin(rx * 0.0173))

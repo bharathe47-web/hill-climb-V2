@@ -101,19 +101,16 @@ static func _get_goa_region_weights(dist_m: float, tier: int) -> Array:
 	if dist_m < 310.0:
 		# North Goa coastal forts & Sinquerim
 		return [
-			[ObstacleType.SPEED_BREAKER_SMALL, 36],
-			[ObstacleType.SAND_DRIFT, 30],
-			[ObstacleType.TRAFFIC_CONE, 18],
-			[ObstacleType.POTHOLE_SMALL, 16],
+			[ObstacleType.SPEED_BREAKER_SMALL, 44],
+			[ObstacleType.SAND_DRIFT, 36],
+			[ObstacleType.POTHOLE_SMALL, 20],
 		]
 	elif dist_m < 620.0:
 		# Central Goa urban Panaji & Old Goa heritage
 		return [
-			[ObstacleType.SPEED_BREAKER_SMALL, 20],
-			[ObstacleType.SPEED_BREAKER_MEDIUM, 24],
-			[ObstacleType.ROADWORK_BARRICADE, 20],
-			[ObstacleType.TRAFFIC_CONE, 16],
-			[ObstacleType.POTHOLE_SMALL if tier == 0 else ObstacleType.POTHOLE_MEDIUM, 20],
+			[ObstacleType.SPEED_BREAKER_SMALL, 30],
+			[ObstacleType.SPEED_BREAKER_MEDIUM, 38],
+			[ObstacleType.POTHOLE_SMALL if tier == 0 else ObstacleType.POTHOLE_MEDIUM, 32],
 		]
 	elif dist_m < 900.0:
 		# East Goa Western Ghats forest & Dudhsagar waterfall region
@@ -126,10 +123,9 @@ static func _get_goa_region_weights(dist_m: float, tier: int) -> Array:
 	else:
 		# South Goa Palolem Beach coastal stretch
 		return [
-			[ObstacleType.SAND_DRIFT, 34],
-			[ObstacleType.SPEED_BREAKER_MEDIUM, 28],
-			[ObstacleType.GRAVEL_PATCH, 24],
-			[ObstacleType.ROADWORK_BARRICADE, 14],
+			[ObstacleType.SAND_DRIFT, 40],
+			[ObstacleType.SPEED_BREAKER_MEDIUM, 32],
+			[ObstacleType.GRAVEL_PATCH, 28],
 		]
 
 
@@ -140,26 +136,23 @@ static func _get_state_weights(state_id: String, tier: int, dist_m: float = 0.0)
 		"tamil_nadu":
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 38],
-					[ObstacleType.POTHOLE_SMALL, 24],
-					[ObstacleType.GRAVEL_PATCH, 18],
-					[ObstacleType.TRAFFIC_CONE, 20],
+					[ObstacleType.SPEED_BREAKER_SMALL, 48],
+					[ObstacleType.POTHOLE_SMALL, 30],
+					[ObstacleType.GRAVEL_PATCH, 22],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 24],
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 24],
+					[ObstacleType.SPEED_BREAKER_SMALL, 28],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 28],
 					[ObstacleType.POTHOLE_SMALL, 14],
 					[ObstacleType.POTHOLE_MEDIUM, 14],
-					[ObstacleType.FALLEN_BRANCH, 14],
-					[ObstacleType.ROADWORK_BARRICADE, 10],
+					[ObstacleType.FALLEN_BRANCH, 16],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 34],
-					[ObstacleType.POTHOLE_MEDIUM, 24],
-					[ObstacleType.FALLEN_BRANCH, 20],
-					[ObstacleType.ROADWORK_BARRICADE, 22],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 44],
+					[ObstacleType.POTHOLE_MEDIUM, 30],
+					[ObstacleType.FALLEN_BRANCH, 26],
 				]
 
 		"goa":
@@ -168,10 +161,9 @@ static func _get_state_weights(state_id: String, tier: int, dist_m: float = 0.0)
 		"kerala":
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 34],
-					[ObstacleType.POTHOLE_SMALL, 26],
-					[ObstacleType.FALLEN_BRANCH, 24],
-					[ObstacleType.TRAFFIC_CONE, 16],
+					[ObstacleType.SPEED_BREAKER_SMALL, 40],
+					[ObstacleType.POTHOLE_SMALL, 30],
+					[ObstacleType.FALLEN_BRANCH, 30],
 				]
 			elif tier == 1:
 				return [
@@ -183,83 +175,73 @@ static func _get_state_weights(state_id: String, tier: int, dist_m: float = 0.0)
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 28],
-					[ObstacleType.POTHOLE_MEDIUM, 28],
-					[ObstacleType.FALLEN_BRANCH, 26],
-					[ObstacleType.ROADWORK_BARRICADE, 18],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 34],
+					[ObstacleType.POTHOLE_MEDIUM, 34],
+					[ObstacleType.FALLEN_BRANCH, 32],
 				]
 
 		"rajasthan":
 			# Arid desert & fort highways: sand drifts, gravel, speed breakers, no stone obstacles
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 32],
-					[ObstacleType.SAND_DRIFT, 32],
-					[ObstacleType.GRAVEL_PATCH, 22],
-					[ObstacleType.TRAFFIC_CONE, 14],
+					[ObstacleType.SPEED_BREAKER_SMALL, 38],
+					[ObstacleType.SAND_DRIFT, 38],
+					[ObstacleType.GRAVEL_PATCH, 24],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 26],
-					[ObstacleType.SAND_DRIFT, 30],
-					[ObstacleType.GRAVEL_PATCH, 18],
-					[ObstacleType.POTHOLE_SMALL, 14],
-					[ObstacleType.ROADWORK_BARRICADE, 12],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 30],
+					[ObstacleType.SAND_DRIFT, 34],
+					[ObstacleType.GRAVEL_PATCH, 20],
+					[ObstacleType.POTHOLE_SMALL, 16],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 30],
-					[ObstacleType.SAND_DRIFT, 32],
-					[ObstacleType.POTHOLE_MEDIUM, 22],
-					[ObstacleType.ROADWORK_BARRICADE, 16],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 36],
+					[ObstacleType.SAND_DRIFT, 38],
+					[ObstacleType.POTHOLE_MEDIUM, 26],
 				]
 
 		"gujarat":
-			# Salt-flat / Saurashtra NH: speed breakers, sand/salt drifts, gravel, roadwork
+			# Salt-flat / Saurashtra NH: speed breakers, sand/salt drifts, gravel
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 36],
-					[ObstacleType.SAND_DRIFT, 26],
-					[ObstacleType.GRAVEL_PATCH, 20],
-					[ObstacleType.TRAFFIC_CONE, 18],
+					[ObstacleType.SPEED_BREAKER_SMALL, 44],
+					[ObstacleType.SAND_DRIFT, 32],
+					[ObstacleType.GRAVEL_PATCH, 24],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 20],
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 26],
-					[ObstacleType.SAND_DRIFT, 22],
-					[ObstacleType.POTHOLE_SMALL, 14],
-					[ObstacleType.ROADWORK_BARRICADE, 18],
+					[ObstacleType.SPEED_BREAKER_SMALL, 26],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 32],
+					[ObstacleType.SAND_DRIFT, 26],
+					[ObstacleType.POTHOLE_SMALL, 16],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 32],
-					[ObstacleType.SAND_DRIFT, 24],
-					[ObstacleType.POTHOLE_MEDIUM, 22],
-					[ObstacleType.ROADWORK_BARRICADE, 22],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 40],
+					[ObstacleType.SAND_DRIFT, 32],
+					[ObstacleType.POTHOLE_MEDIUM, 28],
 				]
 
 		"telangana":
-			# Deccan plateau: speed breakers, gravel, potholes, NH44 roadwork (no road stones)
+			# Deccan plateau: speed breakers, gravel, potholes (no road stones or small barricades)
 			if tier == 0:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 36],
-					[ObstacleType.GRAVEL_PATCH, 24],
-					[ObstacleType.POTHOLE_SMALL, 22],
-					[ObstacleType.TRAFFIC_CONE, 18],
+					[ObstacleType.SPEED_BREAKER_SMALL, 44],
+					[ObstacleType.GRAVEL_PATCH, 30],
+					[ObstacleType.POTHOLE_SMALL, 26],
 				]
 			elif tier == 1:
 				return [
-					[ObstacleType.SPEED_BREAKER_SMALL, 24],
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 30],
-					[ObstacleType.POTHOLE_MEDIUM, 22],
-					[ObstacleType.ROADWORK_BARRICADE, 24],
+					[ObstacleType.SPEED_BREAKER_SMALL, 32],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 40],
+					[ObstacleType.POTHOLE_MEDIUM, 28],
 				]
 			else:
 				return [
-					[ObstacleType.SPEED_BREAKER_MEDIUM, 38],
-					[ObstacleType.POTHOLE_MEDIUM, 32],
-					[ObstacleType.ROADWORK_BARRICADE, 30],
+					[ObstacleType.SPEED_BREAKER_MEDIUM, 55],
+					[ObstacleType.POTHOLE_MEDIUM, 45],
 				]
 
 		_:
@@ -378,14 +360,14 @@ static func generate_layout(
 				table = _get_state_weights(state_id, tier, cursor_x * 0.01)
 			var obs_type: int = _pick_weighted(rng, table)
 			if not allow_decal_potholes and (obs_type == ObstacleType.POTHOLE_SMALL or obs_type == ObstacleType.POTHOLE_MEDIUM):
-				obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.ROADWORK_BARRICADE
+				obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.SPEED_BREAKER_MEDIUM
 			# Avoid repeating identical non-speed-breaker obstacle twice in a row
 			if obs_type == last_type and rng.randf() < 0.7:
 				obs_type = _pick_weighted(rng, table)
 				if not allow_decal_potholes and (obs_type == ObstacleType.POTHOLE_SMALL or obs_type == ObstacleType.POTHOLE_MEDIUM):
-					obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.ROADWORK_BARRICADE
-			if obs_type in [ObstacleType.SMALL_STONE, ObstacleType.MEDIUM_ROCK, ObstacleType.ROCK_CLUSTER]:
-				obs_type = ObstacleType.SPEED_BREAKER_SMALL if tier == 0 else ObstacleType.ROADWORK_BARRICADE
+					obs_type = ObstacleType.GRAVEL_PATCH if tier == 0 else ObstacleType.SPEED_BREAKER_MEDIUM
+			if obs_type in [ObstacleType.SMALL_STONE, ObstacleType.MEDIUM_ROCK, ObstacleType.ROCK_CLUSTER, ObstacleType.ROADWORK_BARRICADE, ObstacleType.TRAFFIC_CONE]:
+				obs_type = ObstacleType.SPEED_BREAKER_SMALL if tier == 0 else ObstacleType.SPEED_BREAKER_MEDIUM
 			if sb_count == 0 and progress >= 0.42:
 				obs_type = ObstacleType.SPEED_BREAKER_MEDIUM if tier >= 1 else ObstacleType.SPEED_BREAKER_SMALL
 			if obs_type == ObstacleType.SPEED_BREAKER_SMALL or obs_type == ObstacleType.SPEED_BREAKER_MEDIUM:
@@ -502,10 +484,9 @@ static func spawn_obstacles(terrain: Node2D, state_id: String, layout: Array) ->
 			ObstacleType.SAND_DRIFT, ObstacleType.GRAVEL_PATCH:
 				var is_sand := (obs_type == ObstacleType.SAND_DRIFT)
 				parent_node.add_child(_build_surface_patch(obs_x, ground_y, slope_ang, is_sand, obs_scale, state_id))
-			ObstacleType.ROADWORK_BARRICADE:
-				parent_node.add_child(_build_roadwork_barricade(obs_x, ground_y, slope_ang, obs_scale))
-			ObstacleType.TRAFFIC_CONE:
-				parent_node.add_child(_build_traffic_cone(obs_x, ground_y, slope_ang, obs_scale))
+			ObstacleType.ROADWORK_BARRICADE, ObstacleType.TRAFFIC_CONE:
+				# Small sawhorse barricades & traffic cones removed per gameplay update
+				continue
 
 
 static func _build_speed_breaker_marking(x: float, y: float, slope: float, is_medium: bool) -> Node2D:
