@@ -18,6 +18,7 @@ func _init() -> void:
 	# 1. Instantiate Main scene
 	print("-> [Step 1] Loading Main.tscn (Root Boot Scene)...")
 	var main_node = MainScene.instantiate()
+	main_node.show_loading_screen_on_start = false
 	root.add_child(main_node)
 	await process_frame
 	

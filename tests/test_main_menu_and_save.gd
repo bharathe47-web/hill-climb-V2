@@ -76,6 +76,7 @@ func _init() -> void:
 	var main_packed = load("res://scenes/main/Main.tscn")
 	assert(main_packed != null, "Main.tscn must load successfully")
 	var main_node = main_packed.instantiate()
+	main_node.show_loading_screen_on_start = false
 	root.add_child(main_node)
 	
 	for i in range(10):

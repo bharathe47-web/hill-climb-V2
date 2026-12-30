@@ -1,0 +1,51 @@
+name: Loading animation
+
+# The startup loading animation is a permanent part of the game.
+# This check fails if a change removes or breaks it.
+on:
+  pull_request:
+  push:
+    branches: [main, llooaaddiinngg]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: loading-animation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  loading-animation:
+    name: Startup loading animation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          name="Godot_v${GODOT_VERSION}_linux.x86_64"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${name}.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/$name" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+
+      - name: Cache imported assets
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import', 'project.godot') }}
+          restore-keys: godot-${{ env.GODOT_VERSION }}-
+
+      - name: Import assets
+        run: timeout 2100 godot --headless --path . --import
+
+      - name: Check the loading animation
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 300 godot --headless --path . -s tests/test_loading_screen.gd 2>&1 | tee "$RUNNER_TEMP/test.log"
+          grep -q "LOADING SCREEN TEST: PASSED" "$RUNNER_TEMP/test.log"
