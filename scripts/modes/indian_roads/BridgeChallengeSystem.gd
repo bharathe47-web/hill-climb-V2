@@ -97,6 +97,7 @@ func reset_for_route(terrain: IndianRoadTerrainV2, state_id: String, total_dista
 	var total_px := total_distance_m * 100.0
 	var plans: Array[Dictionary] = _build_route_bridge_plans(state_id, total_px)
 
+	var cutout_spans: Array[Vector2] = []
 	for p in plans:
 		var target_center: float = float(p["center_x"])
 		var deck_len: float = float(p["deck_len"])
@@ -107,11 +108,89 @@ func reset_for_route(terrain: IndianRoadTerrainV2, state_id: String, total_dista
 		var bi := _build_bridge(str(p["id"]), int(p["kind"]), resolved_cx, deck_len)
 		if bi != null:
 			_bridges.append(bi)
+			cutout_spans.append(Vector2(bi.deck_start_x, bi.deck_end_x))
 			reserved.append(Vector2(bi.start_x - 350.0, bi.end_x + 350.0))
+	_lift_pickups_onto_bridges()
 
 	if is_instance_valid(_terrain):
 		_terrain.set_meta("bridge_challenges_count", _bridges.size())
 		_terrain.set_meta("bridge_challenges_meta", get_bridge_summaries())
+		_terrain.set_meta("bridge_cutout_spans", cutout_spans)
+		var meta_prefix := String(_terrain.get_meta("_active_rhythm_meta_prefix", ""))
+		if meta_prefix != "" and not cutout_spans.is_empty():
+			var renderer := load("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
+			if renderer != null:
+				for sp in cutout_spans:
+					renderer.rebuild_overlapping_chunks(_terrain, state_id, meta_prefix, sp.x - 80.0, sp.y + 80.0)
+		_reseat_pickups_above_surfaces()
+
+func _sample_bridge_surface_y(bi: BridgeInstance, x: float) -> float:
+	var ground_y := _terrain.get_height_at(x)
+	if x < bi.deck_start_x:
+		var u := clampf((x - bi.start_x) / maxf(1.0, bi.deck_start_x - bi.start_x), 0.0, 1.0)
+		return lerpf(ground_y, bi.deck_y_l, u * u * (3.0 - 2.0 * u))
+	if x <= bi.deck_end_x:
+		var u := clampf((x - bi.deck_start_x) / maxf(1.0, bi.deck_end_x - bi.deck_start_x), 0.0, 1.0)
+		return lerpf(bi.deck_y_l, bi.deck_y_r, u)
+	var u_r := clampf((x - bi.deck_end_x) / maxf(1.0, bi.end_x - bi.deck_end_x), 0.0, 1.0)
+	return lerpf(bi.deck_y_r, ground_y, u_r * u_r * (3.0 - 2.0 * u_r))
+
+# Pickups spawn before bridges and are reparented into PropChunk nodes, so lift them onto ramps/decks here.
+func _reseat_pickups_above_surfaces() -> void:
+	if not is_instance_valid(_terrain) or not is_instance_valid(_terrain.props_container):
+		return
+	var stack: Array[Node] = [_terrain.props_container]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Coin or node is FuelPickup:
+			var item := node as Node2D
+			var px := item.position.x
+			var ground_y := _terrain.get_height_at(px)
+			var surf_y := ground_y
+			for bi in _bridges:
+				if px >= bi.start_x and px <= bi.end_x:
+					surf_y = minf(surf_y, _sample_bridge_surface_y(bi, px))
+			var hover := maxf(26.0, ground_y - item.position.y)
+			var max_y := surf_y - hover if surf_y < ground_y - 0.1 else ground_y - 26.0
+			if item.position.y > max_y:
+				item.position.y = max_y
+			continue
+		for child in node.get_children():
+			stack.append(child)
+
+## Road surface y of the bridge (ramps + deck) at world x.
+func _get_surface_y(bi: BridgeInstance, x: float) -> float:
+	if x < bi.deck_start_x:
+		var ul := clampf((x - bi.start_x) / (bi.deck_start_x - bi.start_x), 0.0, 1.0)
+		return lerpf(_terrain.get_height_at(x), bi.deck_y_l, ul * ul * (3.0 - 2.0 * ul))
+	if x > bi.deck_end_x:
+		var ur := clampf((x - bi.deck_end_x) / (bi.end_x - bi.deck_end_x), 0.0, 1.0)
+		return lerpf(bi.deck_y_r, _terrain.get_height_at(x), ur * ur * (3.0 - 2.0 * ur))
+	return lerpf(bi.deck_y_l, bi.deck_y_r, (x - bi.deck_start_x) / (bi.deck_end_x - bi.deck_start_x))
+
+## True when a world position is on or above a bridge, not on the road underneath it.
+func is_above_bridge(pos: Vector2) -> bool:
+	if not is_instance_valid(_terrain):
+		return false
+	for bi in _bridges:
+		if pos.x >= bi.start_x and pos.x <= bi.end_x:
+			return pos.y <= _get_surface_y(bi, pos.x)
+	return false
+
+## Pickups are placed on the road before the bridges exist. Raise the ones a bridge covers onto
+## its surface (same height above it), otherwise the player drives over them and cannot reach them.
+func _lift_pickups_onto_bridges() -> void:
+	if _bridges.is_empty() or not is_instance_valid(_terrain.props_container):
+		return
+	for pickup in _terrain.props_container.find_children("*", "Area2D", true, false):
+		if not (pickup is Coin or pickup is FuelPickup):
+			continue
+		var item := pickup as Node2D
+		var px := item.global_position.x
+		for bi in _bridges:
+			if px >= bi.start_x and px <= bi.end_x:
+				item.global_position.y += _get_surface_y(bi, px) - _terrain.get_height_at(px)
+				break
 
 func clear_bridges() -> void:
 	for b in _bridges:
@@ -166,17 +245,16 @@ func _gather_reserved_spans(state_id: String) -> Array[Vector2]:
 	return spans
 
 func _build_route_bridge_plans(state_id: String, total_px: float) -> Array[Dictionary]:
-	# Progressive difficulty across all 6 states: stable wooden -> concrete -> damaged -> collapsing/broken
+	# All bridges across all 6 maps act as collapsing wooden trestle bridges (planks shake, crack & fall as you cross)
 	var plans: Array[Dictionary] = [
-		{"id": "%s_bridge_wooden_01" % state_id, "kind": BridgeKind.STABLE_WOODEN, "center_x": total_px * 0.22, "deck_len": 960.0},
-		{"id": "%s_bridge_concrete_02" % state_id, "kind": BridgeKind.STABLE_CONCRETE, "center_x": total_px * 0.44, "deck_len": 1120.0},
-		{"id": "%s_bridge_damaged_03" % state_id, "kind": BridgeKind.PARTIAL_DAMAGED, "center_x": total_px * 0.66, "deck_len": 1020.0},
+		{"id": "%s_bridge_wooden_01" % state_id, "kind": BridgeKind.COLLAPSING, "center_x": total_px * 0.22, "deck_len": 980.0},
+		{"id": "%s_bridge_wooden_02" % state_id, "kind": BridgeKind.COLLAPSING, "center_x": total_px * 0.44, "deck_len": 1120.0},
+		{"id": "%s_bridge_wooden_03" % state_id, "kind": BridgeKind.COLLAPSING, "center_x": total_px * 0.66, "deck_len": 1020.0},
 	]
 	if total_px >= 95000.0:
-		var last_kind := BridgeKind.COLLAPSING if state_id in ["kerala", "tamil_nadu", "goa", "telangana"] else BridgeKind.BROKEN_SECTION
-		plans.append({"id": "%s_bridge_challenge_04" % state_id, "kind": last_kind, "center_x": total_px * 0.83, "deck_len": 1080.0})
+		plans.append({"id": "%s_bridge_wooden_04" % state_id, "kind": BridgeKind.COLLAPSING, "center_x": total_px * 0.83, "deck_len": 1080.0})
 	if total_px >= 150000.0:
-		plans.append({"id": "%s_bridge_broken_05" % state_id, "kind": BridgeKind.BROKEN_SECTION, "center_x": total_px * 0.90, "deck_len": 1020.0})
+		plans.append({"id": "%s_bridge_wooden_05" % state_id, "kind": BridgeKind.COLLAPSING, "center_x": total_px * 0.90, "deck_len": 1020.0})
 	return plans
 
 func _find_clear_center(preferred_x: float, half_total: float, total_px: float, reserved: Array[Vector2]) -> float:
@@ -211,7 +289,7 @@ func _build_bridge(b_id: String, kind: int, center_x: float, deck_len: float) ->
 	var bi := BridgeInstance.new()
 	bi.id = b_id
 	bi.kind = kind
-	bi.is_wood = (kind != BridgeKind.STABLE_CONCRETE)
+	bi.is_wood = true
 	bi.deck_start_x = center_x - deck_len * 0.5
 	bi.deck_end_x = center_x + deck_len * 0.5
 	bi.start_x = bi.deck_start_x - RAMP_LEN_PX
@@ -428,20 +506,87 @@ func _draw_bridge(bi: BridgeInstance) -> void:
 	if not is_instance_valid(vis) or not is_instance_valid(_terrain):
 		return
 
-	# 1. Supporting water/gorge dip shadow beneath bridge span
-	var floor_l := _terrain.get_height_at(bi.deck_start_x)
-	var floor_r := _terrain.get_height_at(bi.deck_end_x)
-	var creek_poly := PackedVector2Array([
-		Vector2(bi.deck_start_x - 20.0, floor_l),
-		Vector2(bi.deck_end_x + 20.0, floor_r),
-		Vector2(bi.deck_end_x + 20.0, floor_r + 12.0),
-		Vector2(bi.deck_start_x - 20.0, floor_l + 12.0),
-	])
-	vis.draw_colored_polygon(creek_poly, Color(0.16, 0.36, 0.44, 0.46) if bi.is_wood else Color(0.18, 0.32, 0.38, 0.42))
+	var bottom_y := maxf(_terrain.get_height_at(bi.deck_start_x), _terrain.get_height_at(bi.deck_end_x)) + 520.0
+	var deck_len := bi.deck_end_x - bi.deck_start_x
+	var step_w := 40.0
 
-	# 2. Approach & Exit Ramps
-	var ramp_col := Color(0.42, 0.28, 0.17, 1.0) if bi.is_wood else Color(0.54, 0.54, 0.52, 1.0)
-	var ramp_top_col := Color(0.58, 0.40, 0.24, 1.0) if bi.is_wood else Color(0.32, 0.34, 0.36, 1.0)
+	# 1. Realistic river valley / canyon riverbed replacing the cut-out road asphalt beneath the bridge
+	var bed_top := PackedVector2Array()
+	var bed_poly := PackedVector2Array()
+	var max_bed_y := -99999.0
+	var sx := bi.deck_start_x - 24.0
+	while sx <= bi.deck_end_x + 24.0:
+		var gy := _terrain.get_height_at(sx)
+		bed_top.append(Vector2(sx, gy))
+		bed_poly.append(Vector2(sx, gy))
+		max_bed_y = maxf(max_bed_y, gy)
+		sx += step_w
+	if bed_top[bed_top.size() - 1].x < bi.deck_end_x + 24.0:
+		var end_gy := _terrain.get_height_at(bi.deck_end_x + 24.0)
+		bed_top.append(Vector2(bi.deck_end_x + 24.0, end_gy))
+		bed_poly.append(Vector2(bi.deck_end_x + 24.0, end_gy))
+		max_bed_y = maxf(max_bed_y, end_gy)
+	bed_poly.append(Vector2(bi.deck_end_x + 24.0, bottom_y))
+	bed_poly.append(Vector2(bi.deck_start_x - 24.0, bottom_y))
+
+	# Calm FLAT horizontal river water sitting strictly in the valley below the bridge deck
+	var water_y := maxf(maxf(bi.deck_y_l, bi.deck_y_r) + 54.0, max_bed_y - 26.0)
+	var water_rect := Rect2(bi.deck_start_x - 8.0, water_y, deck_len + 16.0, maxf(80.0, bottom_y - water_y))
+	vis.draw_rect(water_rect, Color(0.08, 0.30, 0.42, 0.90) if bi.is_wood else Color(0.07, 0.25, 0.36, 0.92))
+	# Lighter sunlit top surface band + soft foam shimmer lines across the horizontal water
+	vis.draw_rect(Rect2(water_rect.position.x, water_y, water_rect.size.x, 12.0), Color(0.18, 0.50, 0.62, 0.78))
+	vis.draw_line(Vector2(water_rect.position.x, water_y + 1.0), Vector2(water_rect.end.x, water_y + 1.0), Color(0.76, 0.92, 0.97, 0.58), 2.2)
+	for ri in range(6):
+		var rx_rip := bi.deck_start_x + 55.0 + float(ri) * (deck_len / 6.2)
+		var ry_rip := water_y + 18.0 + float((ri * 17) % 36)
+		vis.draw_line(Vector2(rx_rip, ry_rip), Vector2(rx_rip + 56.0, ry_rip), Color(0.68, 0.88, 0.95, 0.28), 2.0)
+
+	# Layered riverbank earth strata matching this state's soil palette (no asphalt, no yellow dashes, no black dome!)
+	var prof := IndianRoadProfileData.get_state_profile(_state_id)
+	var pal := IndianRoadProfileData.eval_palette_at(prof, ((bi.deck_start_x + bi.deck_end_x) * 0.5) * 0.01)
+	var s_top: Color = pal.get("soil_top", Color(0.55, 0.39, 0.25, 1.0))
+	var s_mid: Color = pal.get("soil_mid", Color(0.42, 0.29, 0.18, 1.0))
+	var s_deep: Color = pal.get("soil_deep", Color(0.28, 0.19, 0.12, 1.0))
+	vis.draw_colored_polygon(bed_poly, s_mid.darkened(0.08))
+	var mid_strata := PackedVector2Array()
+	for pt in bed_top:
+		mid_strata.append(pt + Vector2(0.0, 32.0))
+	mid_strata.append(Vector2(bi.deck_end_x + 24.0, bottom_y))
+	mid_strata.append(Vector2(bi.deck_start_x - 24.0, bottom_y))
+	vis.draw_colored_polygon(mid_strata, s_deep.darkened(0.06))
+
+	# Natural grassy/pebble riverbank rim along the top of the riverbed
+	var gravel_poly := PackedVector2Array()
+	for pt in bed_top:
+		gravel_poly.append(pt)
+	for j in range(bed_top.size() - 1, -1, -1):
+		gravel_poly.append(bed_top[j] + Vector2(0.0, 18.0))
+	vis.draw_colored_polygon(gravel_poly, s_top.darkened(0.10))
+	vis.draw_polyline(bed_top, s_top.lightened(0.06), 3.0, true)
+
+	# Mossy wet river boulders seated solidly on the riverbed (zero floating!)
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = hash(bi.id + "_boulders")
+	var bx := bi.deck_start_x + 65.0
+	while bx < bi.deck_end_x - 65.0:
+		var by := _terrain.get_height_at(bx) + 4.0
+		var bw := rng_b.randf_range(20.0, 42.0)
+		var bh := rng_b.randf_range(9.0, 18.0)
+		var boulder := PackedVector2Array([
+			Vector2(bx - bw * 0.5, by + 5.0),
+			Vector2(bx - bw * 0.36, by - bh * 0.65),
+			Vector2(bx + bw * 0.05, by - bh),
+			Vector2(bx + bw * 0.42, by - bh * 0.45),
+			Vector2(bx + bw * 0.5, by + 5.0),
+		])
+		vis.draw_colored_polygon(boulder, Color(0.29, 0.27, 0.24, 0.98))
+		vis.draw_line(boulder[1], boulder[2], Color(0.47, 0.49, 0.41, 0.72), 2.2, true)
+		bx += rng_b.randf_range(75.0, 130.0)
+
+	# 2. Approach & Exit Ramps (smooth earth embankment + stone kerb top matching road bed)
+	var ramp_col := Color(0.36, 0.28, 0.20, 1.0) if bi.is_wood else Color(0.40, 0.41, 0.43, 1.0)
+	var ramp_top_col := Color(0.56, 0.39, 0.23, 1.0) if bi.is_wood else Color(0.23, 0.25, 0.28, 1.0)
+	var ramp_stripe := Color(0.76, 0.58, 0.36, 0.85) if bi.is_wood else Color(0.95, 0.86, 0.28, 0.88)
 	for ramp_info in [[bi.start_x, bi.deck_start_x, bi.deck_y_l, true], [bi.deck_end_x, bi.end_x, bi.deck_y_r, false]]:
 		var xa: float = ramp_info[0]
 		var xb: float = ramp_info[1]
@@ -452,42 +597,94 @@ func _draw_bridge(bi: BridgeInstance) -> void:
 		var top_line := PackedVector2Array()
 		for k in range(11):
 			top_line.append(pts[k])
-		vis.draw_polyline(top_line, ramp_top_col, 7.0, true)
+		vis.draw_polyline(top_line, ramp_top_col, 9.0, true)
+		vis.draw_polyline(top_line, ramp_stripe, 2.0, true)
 
-	# 3. Structural Abutments, Support Piers & X-Bracing
-	var pier_col := Color(0.30, 0.19, 0.11, 1.0) if bi.is_wood else Color(0.46, 0.46, 0.44, 1.0)
-	var pier_hi := Color(0.44, 0.30, 0.18, 1.0) if bi.is_wood else Color(0.64, 0.64, 0.61, 1.0)
+	# 3. Heavy Chiseled Stone Masonry Abutments sealing both bank ends down into the riverbed
+	for ab_info in [[bi.deck_start_x, -1.0, bi.deck_y_l], [bi.deck_end_x, 1.0, bi.deck_y_r]]:
+		var ax: float = ab_info[0]
+		var dir: float = ab_info[1]
+		var ay_top: float = ab_info[2]
+		var ay_bot := _terrain.get_height_at(ax) + 46.0
+		var ab_x0 := minf(ax - dir * 16.0, ax + dir * 42.0)
+		var ab_w := 58.0
+		vis.draw_rect(Rect2(ab_x0, ay_top + 6.0, ab_w, maxf(24.0, ay_bot - ay_top)), Color(0.35, 0.33, 0.30, 1.0))
+		vis.draw_rect(Rect2(ab_x0, ay_top + 6.0, ab_w * 0.28, maxf(24.0, ay_bot - ay_top)), Color(0.49, 0.46, 0.42, 0.90))
+		# Stone masonry mortar courses
+		var cy := ay_top + 22.0
+		var row_idx := 0
+		while cy < ay_bot - 6.0:
+			vis.draw_line(Vector2(ab_x0, cy), Vector2(ab_x0 + ab_w, cy), Color(0.20, 0.19, 0.17, 0.72), 1.6)
+			var vx_off := 16.0 if (row_idx % 2 == 0) else 28.0
+			vis.draw_line(Vector2(ab_x0 + vx_off, cy), Vector2(ab_x0 + vx_off, minf(ay_bot, cy + 16.0)), Color(0.20, 0.19, 0.17, 0.58), 1.3)
+			cy += 16.0
+			row_idx += 1
+		# Heavy concrete coping cap under deck hinge
+		vis.draw_rect(Rect2(ab_x0 - 4.0, ay_top + 4.0, ab_w + 8.0, 10.0), Color(0.55, 0.53, 0.49, 1.0))
+
+	# 4. Support Piers, Submerged Footings, Heavy Crossbeams & Diagonal Truss Bracing
+	var pier_col := Color(0.28, 0.18, 0.10, 1.0) if bi.is_wood else Color(0.42, 0.43, 0.44, 1.0)
+	var pier_hi := Color(0.45, 0.30, 0.17, 1.0) if bi.is_wood else Color(0.62, 0.63, 0.64, 1.0)
+	var truss_col := Color(0.24, 0.15, 0.09, 0.92) if bi.is_wood else Color(0.20, 0.23, 0.27, 0.94)
 	for bay_idx in range(bi.bays.size() + 1):
 		var u := float(bay_idx) / float(bi.bays.size())
 		var px := lerpf(bi.deck_start_x, bi.deck_end_x, u)
 		var py_top := lerpf(bi.deck_y_l, bi.deck_y_r, u)
-		var py_bot := _terrain.get_height_at(px) + 6.0
+		var py_bot := _terrain.get_height_at(px) + 12.0
 		var pw := 16.0 if bi.is_wood else 24.0
-		vis.draw_rect(Rect2(px - pw * 0.5, py_top + 10.0, pw, maxf(10.0, py_bot - py_top - 4.0)), pier_col)
-		vis.draw_rect(Rect2(px - pw * 0.5, py_top + 10.0, pw * 0.35, maxf(10.0, py_bot - py_top - 4.0)), pier_hi)
-		if bi.is_wood and bay_idx < bi.bays.size():
+		var ph := maxf(16.0, py_bot - py_top - 4.0)
+		# Submerged concrete pier footing seated right into the riverbed
+		if bay_idx > 0 and bay_idx < bi.bays.size():
+			vis.draw_rect(Rect2(px - pw * 0.85, py_bot - 14.0, pw * 1.7, 18.0), Color(0.32, 0.33, 0.34, 1.0))
+			# Water splash foam line wrapping pier base
+			vis.draw_line(Vector2(px - pw * 0.95, py_bot - 12.0), Vector2(px + pw * 0.95, py_bot - 12.0), Color(0.78, 0.93, 0.97, 0.58), 2.5)
+		vis.draw_rect(Rect2(px - pw * 0.5, py_top + 12.0, pw, ph), pier_col)
+		vis.draw_rect(Rect2(px - pw * 0.5, py_top + 12.0, pw * 0.32, ph), pier_hi)
+		# Pier crosshead cap beam
+		vis.draw_rect(Rect2(px - pw * 0.78, py_top + 12.0, pw * 1.56, 9.0), pier_col.darkened(0.18))
+		if bay_idx < bi.bays.size():
 			var bay_n := bi.bays[bay_idx]
 			if not bay_n.is_missing and not bay_n.collapsed:
 				var nx := lerpf(bi.deck_start_x, bi.deck_end_x, float(bay_idx + 1) / float(bi.bays.size()))
 				var ny := lerpf(bi.deck_y_l, bi.deck_y_r, float(bay_idx + 1) / float(bi.bays.size()))
-				vis.draw_line(Vector2(px, py_top + 16.0), Vector2(nx, _terrain.get_height_at(nx) - 2.0), Color(0.32, 0.21, 0.12, 0.72), 4.0, true)
-				vis.draw_line(Vector2(nx, ny + 16.0), Vector2(px, _terrain.get_height_at(px) - 2.0), Color(0.28, 0.18, 0.10, 0.65), 4.0, true)
+				var bot_l := py_top + 48.0 if not bi.is_wood else _terrain.get_height_at(px) - 2.0
+				var bot_r := ny + 48.0 if not bi.is_wood else _terrain.get_height_at(nx) - 2.0
+				# Horizontal lower chord / steel truss beam
+				vis.draw_line(Vector2(px, py_top + 22.0), Vector2(nx, ny + 22.0), truss_col, 4.5 if bi.is_wood else 5.5, true)
+				if not bi.is_wood:
+					vis.draw_line(Vector2(px, bot_l), Vector2(nx, bot_r), truss_col, 4.5, true)
+				# Diagonal Warren / X-bracing struts
+				vis.draw_line(Vector2(px, py_top + 18.0), Vector2(nx, bot_r), truss_col, 3.6 if bi.is_wood else 3.8, true)
+				vis.draw_line(Vector2(nx, ny + 18.0), Vector2(px, bot_l), truss_col, 3.2 if bi.is_wood else 3.4, true)
+				# Iron gusset bolt plate at center cross
+				var mid_x_pt := (Vector2(px, py_top + 18.0) + Vector2(nx, bot_r)) * 0.5
+				vis.draw_circle(mid_x_pt, 4.2, Color(0.16, 0.17, 0.19, 0.96))
 
-	# 4. Warning Timber Posts / Caution Stripes on Broken & Collapsing Bridge Ends (no popup UI!)
-	if bi.kind in [BridgeKind.PARTIAL_DAMAGED, BridgeKind.BROKEN_SECTION, BridgeKind.COLLAPSING]:
-		for wx in [bi.deck_start_x - 36.0, bi.deck_end_x + 36.0]:
-			var wy := _terrain.get_height_at(wx)
-			vis.draw_rect(Rect2(wx - 4.0, wy - 44.0, 8.0, 46.0), Color(0.28, 0.22, 0.16, 1.0))
-			vis.draw_rect(Rect2(wx - 12.0, wy - 42.0, 24.0, 10.0), Color(0.95, 0.72, 0.12, 1.0))
-			vis.draw_line(Vector2(wx - 10.0, wy - 33.0), Vector2(wx - 2.0, wy - 41.0), Color(0.12, 0.10, 0.08, 1.0), 3.0)
-			vis.draw_line(Vector2(wx + 2.0, wy - 33.0), Vector2(wx + 10.0, wy - 41.0), Color(0.12, 0.10, 0.08, 1.0), 3.0)
+	# 5. Yellow/Black Bridge-End Hazard Reflector Posts
+	for wx in [bi.deck_start_x - 32.0, bi.deck_end_x + 32.0]:
+		var wy := _terrain.get_height_at(wx)
+		vis.draw_rect(Rect2(wx - 4.0, wy - 48.0, 8.0, 50.0), Color(0.24, 0.22, 0.20, 1.0))
+		vis.draw_rect(Rect2(wx - 11.0, wy - 46.0, 22.0, 12.0), Color(0.96, 0.74, 0.12, 1.0))
+		vis.draw_line(Vector2(wx - 9.0, wy - 35.0), Vector2(wx - 2.0, wy - 45.0), Color(0.10, 0.10, 0.10, 1.0), 3.0)
+		vis.draw_line(Vector2(wx + 2.0, wy - 35.0), Vector2(wx + 9.0, wy - 45.0), Color(0.10, 0.10, 0.10, 1.0), 3.0)
 
-	# 5. Individual Deck Bays & Railings (exact 1:1 visual sync with colliders)
+	# 6. Individual Deck Bays & Guardrails (exact 1:1 visual sync with colliders)
 	for bay in bi.bays:
 		if bay.is_missing:
-			# Splintered stub edges framing the real physical gap
-			vis.draw_line(Vector2(bay.x0, bay.y0 + 4.0), Vector2(bay.x0 + 22.0, bay.y0 + 10.0), Color(0.46, 0.29, 0.15, 1.0), 5.0)
-			vis.draw_line(Vector2(bay.x1 - 24.0, bay.y1 + 10.0), Vector2(bay.x1, bay.y1 + 4.0), Color(0.46, 0.29, 0.15, 1.0), 5.0)
+			# Jagged splintered wood or broken concrete + bent dark steel rebar framing the open river gap
+			if bi.is_wood:
+				for sp_y in [4.0, 9.0, 14.0]:
+					vis.draw_line(Vector2(bay.x0 - 2.0, bay.y0 + sp_y), Vector2(bay.x0 + 18.0 + (sp_y * 0.8), bay.y0 + sp_y + 3.0), Color(0.46, 0.29, 0.14, 1.0), 4.0)
+					vis.draw_line(Vector2(bay.x1 - 20.0 - (sp_y * 0.6), bay.y1 + sp_y + 2.0), Vector2(bay.x1 + 2.0, bay.y1 + sp_y), Color(0.46, 0.29, 0.14, 1.0), 4.0)
+			else:
+				# Jagged concrete ledge + twisted protruding steel rebar rods
+				var stub_l := PackedVector2Array([Vector2(bay.x0, bay.y0), Vector2(bay.x0 + 20.0, bay.y0 + 3.0), Vector2(bay.x0 + 10.0, bay.y0 + 12.0), Vector2(bay.x0 + 16.0, bay.y0 + DECK_THICKNESS_PX), Vector2(bay.x0, bay.y0 + DECK_THICKNESS_PX)])
+				var stub_r := PackedVector2Array([Vector2(bay.x1, bay.y1), Vector2(bay.x1 - 18.0, bay.y1 + 2.0), Vector2(bay.x1 - 12.0, bay.y1 + 11.0), Vector2(bay.x1 - 22.0, bay.y1 + DECK_THICKNESS_PX), Vector2(bay.x1, bay.y1 + DECK_THICKNESS_PX)])
+				vis.draw_colored_polygon(stub_l, Color(0.50, 0.50, 0.49, 1.0))
+				vis.draw_colored_polygon(stub_r, Color(0.50, 0.50, 0.49, 1.0))
+				for rb_off in [5.0, 12.0]:
+					vis.draw_line(Vector2(bay.x0 + 12.0, bay.y0 + rb_off), Vector2(bay.x0 + 32.0, bay.y0 + rb_off + 5.0), Color(0.28, 0.18, 0.14, 0.95), 2.2)
+					vis.draw_line(Vector2(bay.x1 - 14.0, bay.y1 + rb_off), Vector2(bay.x1 - 34.0, bay.y1 + rb_off + 4.0), Color(0.28, 0.18, 0.14, 0.95), 2.2)
 			continue
 
 		var shake := Vector2.ZERO
@@ -509,36 +706,46 @@ func _draw_bridge(bi: BridgeInstance) -> void:
 		for pt in base_pts:
 			rot_pts.append(pivot + (pt - pivot).rotated(bay.drop_rot))
 
-		var deck_col := Color(0.56, 0.37, 0.21, 1.0) if bi.is_wood else Color(0.60, 0.60, 0.58, 1.0)
+		var deck_col := Color(0.50, 0.33, 0.19, 1.0) if bi.is_wood else Color(0.54, 0.55, 0.54, 1.0)
 		if bay.is_damaged:
-			deck_col = deck_col.darkened(0.16)
+			deck_col = deck_col.darkened(0.14)
 		vis.draw_colored_polygon(rot_pts, deck_col)
-		vis.draw_line(rot_pts[0], rot_pts[1], Color(0.76, 0.56, 0.34, 1.0) if bi.is_wood else Color(0.28, 0.30, 0.33, 1.0), 3.0, true)
+		# Top wear strip (warm timber highlight or dark tarmac strip on concrete bridge!)
+		vis.draw_line(rot_pts[0], rot_pts[1], Color(0.72, 0.52, 0.32, 1.0) if bi.is_wood else Color(0.22, 0.24, 0.27, 1.0), 4.5, true)
+		# Dark underside shadow flange
+		vis.draw_line(rot_pts[3], rot_pts[2], Color(0.18, 0.12, 0.07, 0.88) if bi.is_wood else Color(0.26, 0.28, 0.30, 0.90), 3.0, true)
 
-		# Transverse plank seams (wood) or expansion cracks (concrete / damaged)
-		var segs := 6
+		# Individual wood planks with varied grain & iron bolts OR concrete expansion joints
+		var segs := 8 if bi.is_wood else 4
 		for s in range(1, segs):
 			var su := float(s) / float(segs)
 			var p_top := rot_pts[0].lerp(rot_pts[1], su)
 			var p_bot := rot_pts[3].lerp(rot_pts[2], su)
-			var seam_col := Color(0.26, 0.16, 0.08, 0.85) if bi.is_wood else Color(0.42, 0.42, 0.40, 0.55)
-			vis.draw_line(p_top, p_bot, seam_col, 2.0 if bi.is_wood else 1.4, true)
+			var seam_col := Color(0.20, 0.12, 0.06, 0.90) if bi.is_wood else Color(0.36, 0.37, 0.36, 0.65)
+			vis.draw_line(p_top, p_bot, seam_col, 2.0 if bi.is_wood else 1.6, true)
+			if bi.is_wood:
+				vis.draw_circle(p_top.lerp(p_bot, 0.32) + Vector2(-4.0, 0.0), 1.6, Color(0.16, 0.14, 0.12, 0.85))
 		if bay.is_damaged:
 			var crack_mid := rot_pts[0].lerp(rot_pts[1], 0.5)
-			vis.draw_line(crack_mid + Vector2(-8, 0), crack_mid + Vector2(6, 12), Color(0.10, 0.06, 0.04, 0.92), 2.5, true)
-			vis.draw_line(crack_mid + Vector2(6, 12), crack_mid + Vector2(18, 5), Color(0.10, 0.06, 0.04, 0.85), 2.0, true)
+			vis.draw_line(crack_mid + Vector2(-10, 0), crack_mid + Vector2(5, 13), Color(0.08, 0.05, 0.03, 0.94), 2.5, true)
+			vis.draw_line(crack_mid + Vector2(5, 13), crack_mid + Vector2(20, 5), Color(0.08, 0.05, 0.03, 0.86), 2.0, true)
 
-		# Handrails (lower/broken on damaged & collapsing bays)
-		var rail_h := 24.0 if not bay.is_damaged else 16.0
-		var rail_col := Color(0.44, 0.28, 0.15, 0.92) if bi.is_wood else Color(0.72, 0.72, 0.70, 0.96)
+		# Double-bar Guardrails with vertical bolted posts
+		var rail_h := 26.0 if not bay.is_damaged else 19.0
+		var rail_col := Color(0.42, 0.27, 0.15, 0.95) if bi.is_wood else Color(0.64, 0.67, 0.70, 0.96)
 		var r0 := rot_pts[0] + Vector2(0, -rail_h).rotated(bay.drop_rot)
 		var r1 := rot_pts[1] + Vector2(0, -rail_h).rotated(bay.drop_rot)
-		vis.draw_line(rot_pts[0], r0, rail_col, 4.0)
-		vis.draw_line(rot_pts[1], r1, rail_col, 4.0)
+		var m0 := rot_pts[0] + Vector2(0, -rail_h * 0.52).rotated(bay.drop_rot)
+		var m1 := rot_pts[1] + Vector2(0, -rail_h * 0.52).rotated(bay.drop_rot)
+		vis.draw_line(rot_pts[0], r0, rail_col, 4.2)
+		vis.draw_line(rot_pts[1], r1, rail_col, 4.2)
+		var mid_base := rot_pts[0].lerp(rot_pts[1], 0.5)
+		vis.draw_line(mid_base, r0.lerp(r1, 0.5), rail_col, 3.2)
 		if not bay.collapsed:
-			vis.draw_line(r0, r1, rail_col, 4.5, true)
+			vis.draw_line(r0, r1, rail_col.lightened(0.08), 4.2, true)
+			vis.draw_line(m0, m1, rail_col, 2.8, true)
 
-	# 6. Dynamic Falling Plank/Concrete Debris
+	# 7. Dynamic Falling Plank/Concrete Debris
 	for d in bi.debris:
 		var a := clampf(d.life / d.max_life, 0.0, 1.0)
 		var dc := Color(d.col.r, d.col.g, d.col.b, d.col.a * a)

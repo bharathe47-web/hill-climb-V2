@@ -103,15 +103,6 @@ static func _get_master_catalog() -> Dictionary:
 			"why_famous": "Masterpiece of gabled teakwood roofs and rosewood ceilings.",
 			"fact": "Constructed without a single iron nail using antique joinery."
 		},
-		"LOC-TN-04": {
-			"id": "LOC-TN-04",
-			"name": "Thirparappu Waterfalls",
-			"state": "Tamil Nadu",
-			"location": "Kodayar River Basin",
-			"description": "Scenic 50-ft cascading waterfall plunging over a natural rocky bed.",
-			"why_famous": "Perennial forest waters flowing beside an ancient Shiva temple.",
-			"fact": "Flows uninterrupted for seven months fed by monsoons."
-		},
 		"tn_03_tirunelveli": {
 			"id": "tn_03_tirunelveli",
 			"name": "Tirunelveli Checkpoint",
@@ -129,15 +120,6 @@ static func _get_master_catalog() -> Dictionary:
 			"description": "Colossal 8th-century Dravidian temple sanctum with towering Rajagopurams.",
 			"why_famous": "Mani Mandapam musical pillars produce musical swaras when tapped.",
 			"fact": "Spans 14 acres built across centuries by Pandyan and Nayak kings."
-		},
-		"LOC-TN-06": {
-			"id": "LOC-TN-06",
-			"name": "Courtallam Waterfalls",
-			"state": "Tamil Nadu",
-			"location": "Western Ghats, Tenkasi",
-			"description": "Celebrated 'Spa of South India' cascading over mineral-rich rocks.",
-			"why_famous": "Forest waters pass through dense medicinal herbs with therapeutic qualities.",
-			"fact": "Praised in ancient Sangam literature as Honey Falls."
 		},
 		"tn_04_kovilpatti": {
 			"id": "tn_04_kovilpatti",
@@ -459,12 +441,12 @@ static func _get_master_catalog() -> Dictionary:
 		},
 		"GOA-10": {
 			"id": "GOA-10",
-			"name": "Dudhsagar Falls",
+			"name": "Mollem Forest Ridge",
 			"state": "Goa",
 			"location": "Mollem, Western Ghats, Goa",
-			"description": "A spectacular four-tiered waterfall cascading through lush Western Ghats forest, one of India's tallest and most dramatic natural attractions.",
-			"why_famous": "Its milky-white cascade, forest setting, and railway bridge backdrop make it one of Goa's most iconic scenic destinations.",
-			"fact": "The name 'Dudhsagar' means 'Sea of Milk', inspired by the waterfall's powerful white torrents."
+			"description": "A thickly forested ridge of the Western Ghats in the east of Goa.",
+			"why_famous": "Mollem National Park and the Bhagwan Mahaveer Sanctuary protect this forest and its wildlife.",
+			"fact": "The protected forest lies along Goa's border with Karnataka."
 		},
 		"GOA-11": {
 			"id": "GOA-11",
@@ -608,21 +590,21 @@ static func _get_master_catalog() -> Dictionary:
 		},
 		"LOC-KL-08": {
 			"id": "LOC-KL-08",
-			"name": "Valara Waterfalls",
+			"name": "Valara Ghats Ridge",
 			"state": "Kerala",
 			"location": "Neriamangalam — Adimali Forest, NH-85",
-			"description": "Roaring multi-tiered cascade plunging through dense evergreen shola forests along the Kochi–Munnar hill highway.",
-			"why_famous": "Fed by the Deviyar River between Neriamangalam and Adimali, famed for misty canyon spray and emerald cliffside foliage.",
-			"fact": "Valara tumbles down more than 1,000 feet through steep wooded rocky ledges bordering lush rainforest."
+			"description": "A steep forest ridge beside the Kochi–Munnar hill highway.",
+			"why_famous": "The road between Neriamangalam and Adimali climbs through dense Western Ghats forest here.",
+			"fact": "The climb starts near the Neriamangalam Bridge over the Periyar River, opened in 1935."
 		},
 		"LOC-KL-09": {
 			"id": "LOC-KL-09",
-			"name": "Cheeyappara Stepped Waterfalls",
+			"name": "Cheeyappara Forest Pass",
 			"state": "Kerala",
 			"location": "Between Neriamangalam & Adimali, Idukki",
-			"description": "Spectacular seven-step cascading waterfall tumbling cleanly across wide stepped dark granite shelves surrounded by Western Ghats forest.",
-			"why_famous": "One of Kerala's finest roadside natural wonders on the climb from Neriamangalam Bridge up toward Adimali and Munnar.",
-			"fact": "Its distinctive terraced basalt rock steps slow the roaring white water into seven shimmering veil tiers."
+			"description": "A winding forest stretch of the hill road that climbs toward Adimali and Munnar.",
+			"why_famous": "A favourite scenic stop for travellers driving from Kochi to the Munnar tea hills.",
+			"fact": "This road is part of National Highway 85, which links Kochi with Madurai and Dhanushkodi."
 		},
 		"LOC-KL-10": {
 			"id": "LOC-KL-10",
@@ -958,12 +940,12 @@ static func _get_master_catalog() -> Dictionary:
 		},
 		"LOC-GJ-16": {
 			"id": "LOC-GJ-16",
-			"name": "Statue of Unity Grand Colossus",
+			"name": "Statue of Peace Monument",
 			"state": "Gujarat",
-			"location": "Narmada Riverfront, Gujarat",
-			"description": "The world's tallest statue, standing at an astounding height of 182 metres (597 feet) facing the Narmada Dam.",
-			"why_famous": "Monumental tribute honouring Sardar Vallabhbhai Patel, the 'Iron Man of India' who unified 562 princely states into the Indian Republic.",
-			"fact": "Built using 210,000 cubic metres of cement, 18,500 tonnes of reinforced steel, and clad in 1,700 tonnes of external bronze plates."
+			"location": "Jetpura, Pali, Rajasthan",
+			"description": "A 151-inch statue of the Jain saint Acharya Vijay Vallabh Surishwar.",
+			"why_famous": "It honours a Jain teacher who worked for peace, education and social reform.",
+			"fact": "The saint was born in Vadodara, Gujarat, in 1870. The statue was unveiled in 2020."
 		},
 
 		# =========================================================================

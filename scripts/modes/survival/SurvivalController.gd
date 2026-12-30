@@ -189,6 +189,7 @@ var finish_world_x: float = -1.0
 var is_level_completed: bool = false
 var completed_distance_m: float = 0.0
 var finish_line: SurvivalFinishLine = null
+var _is_finish_pending: bool = false # Crossed the line in the same moment the last life was lost
 var level_complete_panel: SurvivalLevelCompletePanel = null
 ## Screen-space confetti celebration; plays once per successful finish.
 var victory_confetti: SurvivalVictoryConfetti = null
@@ -200,6 +201,12 @@ var _out_of_fuel_coast_timer: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# This controller keeps running while paused, but falling obstacles must freeze with the car.
+	if is_instance_valid(obstacle_container):
+		obstacle_container.process_mode = Node.PROCESS_MODE_PAUSABLE
+	# The car too: otherwise air time (stunt coins) and nitro keep counting under the pause menu.
+	if is_instance_valid(vehicle_slot):
+		vehicle_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_init_audio()
 	if reward_provider == null:
 		reward_provider = SurvivalRewardProvider.new()
@@ -323,6 +330,9 @@ func set_difficulty(diff: int) -> void:
 
 func _apply_difficulty_config() -> void:
 	difficulty_config = SurvivalDifficultyConfig.get_config(selected_difficulty)
+	# Obstacles start at the difficulty's slowest interval and speed up to its fastest one.
+	base_spawn_interval = float(difficulty_config.get("food_spawn_interval_max", base_spawn_interval))
+	min_spawn_interval = float(difficulty_config.get("food_spawn_interval_min", min_spawn_interval))
 	_schedule_next_unburned_asteroid()
 	_schedule_next_burning_asteroid()
 	if is_instance_valid(music_player):
@@ -518,8 +528,12 @@ func _setup_ui() -> void:
 	_update_heart_display()
 
 func start_run() -> void:
+	# Keep the coins of a run that is being restarted (no-op when they are already banked)
+	_bank_survival_coins_to_wallet()
+
 	# 1. Lock the old gameplay state
 	HapticsManager.reset_run_guard()
+	_is_finish_pending = false
 	current_state = RunState.READY
 	lock_vehicle()
 	_rollover_timer = 0.0
@@ -679,6 +693,9 @@ func unlock_vehicle() -> void:
 func pause_run(is_paused: bool) -> void:
 	if _is_nitro_offer_open:
 		return
+	# Out of lives: only the extra-life offer's own buttons may continue or end the run.
+	if is_instance_valid(ad_offer_panel) and ad_offer_panel.visible:
+		return
 	if current_state != RunState.PLAYING and current_state != RunState.PAUSED:
 		return
 	current_state = RunState.PAUSED if is_paused else RunState.PLAYING
@@ -712,7 +729,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		# Deferred so a screen opened by this press can't receive the same Back press.
 		_on_back_requested.call_deferred()
-	elif MobileSupport.is_going_to_background(what) and current_state == RunState.PLAYING:
+		return
+	var is_background: bool = MobileSupport.is_going_to_background(what)
+	# The app can be closed without another warning, so save this run's coins now.
+	if (is_background or what == NOTIFICATION_WM_CLOSE_REQUEST) \
+			and (current_state == RunState.PLAYING or current_state == RunState.PAUSED):
+		_bank_survival_coins_to_wallet()
+	if is_background and current_state == RunState.PLAYING:
 		pause_run(true)
 
 ## Android Back: driving = pause, paused = resume, an open offer = its "no" choice,
@@ -737,6 +760,8 @@ func restart_run() -> void:
 	start_run()
 
 func _process(delta: float) -> void:
+	if is_instance_valid(pause_menu) and pause_menu.handled_key_this_frame():
+		return
 	if Input.is_action_just_pressed("pause"):
 		if _is_nitro_offer_open:
 			return
@@ -1109,7 +1134,8 @@ func _trigger_burning_asteroid_spawn() -> Node2D:
 
 	b_ast.global_position = Vector2(target_x, spawn_y)
 	if "create_pothole_on_impact" in b_ast:
-		b_ast.create_pothole_on_impact = bool(difficulty_config.get("potholes", false))
+		# The pothole is created by _on_burning_asteroid_ground_impact(), so the asteroid must not add its own.
+		b_ast.create_pothole_on_impact = false
 
 	if is_instance_valid(obstacle_container):
 		obstacle_container.add_child(b_ast)
@@ -1190,7 +1216,7 @@ func register_obstacle_hit(_obstacle_id: String = "", obstacle_node: Node = null
 			shield.absorb_impact((obstacle_node as Node2D).global_position if obstacle_node is Node2D else (vehicle as Node2D).global_position)
 			return false
 		_damaged_obstacle_ids[obs_instance_id] = true
-	elif is_invulnerable:
+	if is_invulnerable:
 		return false
 
 	# Play collision impact SFX for confirmed hit
@@ -1284,6 +1310,8 @@ func _on_reward_result_received(result: Dictionary) -> void:
 		is_invulnerable = true
 		_invulnerability_timer = maxf(invulnerability_duration, 1.5)
 		_sync_survival_nitro_ui()
+		if _is_finish_pending:
+			_on_finish_line_crossed()
 	else:
 		if is_instance_valid(ad_offer_panel):
 			ad_offer_panel.visible = false
@@ -1530,8 +1558,7 @@ func buy_survival_nitro(charges: int = 1) -> bool:
 		return false
 	# Keep SaveManager wallet consistent if any of the spent coins had previously been banked.
 	if collectible_spawner.coins_collected < _run_coins_banked:
-		var banked_used: int = _run_coins_banked - collectible_spawner.coins_collected
-		SaveManager.spend_coins(banked_used)
+		SaveManager.spend_coins(_get_wallet_value(_run_coins_banked) - _get_wallet_value(collectible_spawner.coins_collected))
 		_run_coins_banked = collectible_spawner.coins_collected
 
 	var was_unlocked: bool = has_survival_nitro
@@ -1556,8 +1583,18 @@ func _bank_survival_coins_to_wallet() -> void:
 		return
 	var unbanked: int = collectible_spawner.coins_collected - _run_coins_banked
 	if unbanked > 0:
-		SaveManager.add_coins(unbanked)
+		var already_paid: int = _get_wallet_value(_run_coins_banked)
 		_run_coins_banked += unbanked
+		SaveManager.add_coins(_get_wallet_value(_run_coins_banked) - already_paid)
+
+## Wallet coins paid for `run_coins`, after the difficulty multiplier (Easy 1x, Medium 1.5x, Hard 2x).
+func _get_wallet_value(run_coins: int) -> int:
+	return int(float(run_coins) * float(difficulty_config.get("score_multiplier", 1.0)))
+
+## Adds stunt rewards (flips, big air, clean landings) to this run's coins.
+func add_coins(amount: int) -> void:
+	if current_state == RunState.PLAYING and is_instance_valid(collectible_spawner):
+		collectible_spawner.add_coins(amount)
 
 func _on_survival_coins_changed(total_coins: int) -> void:
 	_sync_survival_nitro_ui()
@@ -1730,8 +1767,13 @@ func _check_finish_ahead_toast() -> void:
 
 ## The car physically crossed the finish line (SurvivalFinishLine trigger). Fires once per run.
 func _on_finish_line_crossed() -> void:
-	if is_level_completed or current_state != RunState.PLAYING:
+	if is_level_completed:
 		return
+	if current_state != RunState.PLAYING:
+		# The gate fires only once, so remember it for when the extra life is accepted.
+		_is_finish_pending = current_state == RunState.PAUSED
+		return
+	_is_finish_pending = false
 	is_level_completed = true
 	current_state = RunState.FINISHED  # stops timers, spawning, damage, rollover and life loss
 	_run_generation += 1               # invalidates any delayed spawn callbacks

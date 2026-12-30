@@ -872,6 +872,8 @@ text = "CLOSE"
 [node name="AmbiencePlayer" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("28_ambience")
 volume_db = -8.0
+bus = &"Ambience"
 
 [node name="SFXPlayer" type="AudioStreamPlayer" parent="."]
 volume_db = -4.0
+bus = &"UI"

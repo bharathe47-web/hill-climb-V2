@@ -108,6 +108,7 @@ func _is_vehicle(body: Node) -> bool:
 func _play_collect_feedback() -> void:
 	var audio := AudioStreamPlayer2D.new()
 	audio.stream = COIN_SOUND if kind == Kind.COIN else FUEL_SOUND
+	audio.bus = &"SFX"
 	audio.volume_db = -4.0
 	add_child(audio)
 	audio.play()

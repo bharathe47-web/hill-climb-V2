@@ -29,6 +29,7 @@ func get_total_distance_m() -> float:
 func get_checkpoint_count() -> int:
 	var count := 0
 	for wp in waypoints:
-		if wp.waypoint_type == WaypointData.WaypointType.CHECKPOINT:
+		# Some checkpoint stops have no gate on the road, so they can never be cleared
+		if wp.waypoint_type == WaypointData.WaypointType.CHECKPOINT and not wp.get_meta("no_checkpoint_gate", false):
 			count += 1
 	return count

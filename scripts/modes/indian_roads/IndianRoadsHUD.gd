@@ -744,6 +744,9 @@ func update_nitro(current: float, max_val: float) -> void:
 			nitro_button.modulate = target_mod
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Hidden behind the route selection screen: leave Esc/P to that screen.
+	if not visible:
+		return
 	if is_instance_valid(_info_modal) and _info_modal.visible:
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
 			get_viewport().set_input_as_handled()

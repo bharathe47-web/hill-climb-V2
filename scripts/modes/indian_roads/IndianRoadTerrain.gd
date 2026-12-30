@@ -123,17 +123,15 @@ func _plan_road_features() -> void:
 	if total_length_px > 130000.0:
 		hazard_zone_x_positions.append(115000.0)
 
-	# Gentle asphalt potholes
-	if total_length_px > 40000.0:
-		var st := active_route.state_id if active_route != null else ""
-		if st == "tamil_nadu":
-			pothole_x_positions.append(24000.0)
-		else:
+	# Gentle asphalt potholes (disabled for tamil_nadu, kerala, telangana)
+	var st := active_route.state_id if active_route != null else ""
+	if not (st in ["tamil_nadu", "kerala", "telangana"]):
+		if total_length_px > 40000.0:
 			pothole_x_positions.append(34000.0)
-	if total_length_px > 90000.0:
-		pothole_x_positions.append(88000.0)
-	if total_length_px > 150000.0:
-		pothole_x_positions.append(142000.0)
+		if total_length_px > 90000.0:
+			pothole_x_positions.append(88000.0)
+		if total_length_px > 150000.0:
+			pothole_x_positions.append(142000.0)
 
 func _clear_existing() -> void:
 	road_points.clear()
@@ -332,16 +330,7 @@ func _spawn_roadside_props() -> void:
 
 	# Roadside direction/warning/milestone signboards removed per gameplay upgrade
 
-	# 2. Spawn Road Work / Construction Zone props
-	for hz_x in hazard_zone_x_positions:
-
-		if tex_cone:
-			for cone_off: float in [-1800.0, -900.0, 900.0, 1800.0]:
-				var cx: float = hz_x + cone_off
-				_add_roadside_sprite(tex_cone, 32.0, cx, _calculate_road_height(cx), -1)
-
-		if tex_barricade:
-			_add_roadside_sprite(tex_barricade, 55.0, hz_x, _calculate_road_height(hz_x), -1)
+	# 2. Small roadwork barricades & traffic cones removed per gameplay update
 
 	# 3. State-specific prop weighting along the highway (all roadside signboards removed)
 	var state_id := active_route.state_id if active_route != null else "tamil_nadu"

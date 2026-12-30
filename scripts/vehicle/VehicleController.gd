@@ -1090,6 +1090,8 @@ func _check_ground_contact() -> void:
 ## landing, with size/ring/opacity scaled continuously by impact severity: a light bounce
 ## gets a small poof, a hard slam gets a bigger cloud plus a ground ring.
 func _spawn_landing_dust(severity: float) -> void:
+	if _indian_roads_hill_climb_active:
+		return
 	var contact_point: Vector2 = global_position + Vector2(0, 26)
 	if is_instance_valid(rear_wheel) and is_instance_valid(front_wheel):
 		contact_point = (rear_wheel.global_position + front_wheel.global_position) * 0.5
@@ -1114,10 +1116,10 @@ func _track_stunts(delta: float) -> void:
 		# Check completed 360 degree flips (TAU radians)
 		if air_rotation_accum >= TAU * 0.95:
 			air_rotation_accum -= TAU
-			trick_performed.emit("Backflip", 20)
+			trick_performed.emit("Frontflip", 20)
 		elif air_rotation_accum <= -TAU * 0.95:
 			air_rotation_accum += TAU
-			trick_performed.emit("Frontflip", 20)
+			trick_performed.emit("Backflip", 20)
 		wheelie_time = 0.0
 	else:
 		# Vehicle just landed from airborne

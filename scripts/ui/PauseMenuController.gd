@@ -76,6 +76,8 @@ func _on_rewards_pressed() -> void:
 		add_child(_rewards_hub)
 	_rewards_hub.open_hub()
 
+var _handled_key_frame: int = -1
+
 func bind_game_manager(gm: Node) -> void:
 	game_manager_ref = gm
 	if not is_instance_valid(gm):
@@ -134,15 +136,22 @@ func _on_main_menu_pressed() -> void:
 	menu_requested.emit()
 	main_menu_pressed.emit()
 
+## True in the frame this menu acted on Esc/P/R. The game modes poll the same keys, so without this
+## one press would close the menu and open it again.
+func handled_key_this_frame() -> bool:
+	return _handled_key_frame == Engine.get_process_frames()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if is_instance_valid(_rewards_hub) and _rewards_hub.visible:
 		return
 	if event.is_action_pressed("pause"):
+		_handled_key_frame = Engine.get_process_frames()
 		get_viewport().set_input_as_handled()
 		_on_resume_pressed()
 	elif event.is_action_pressed("restart"):
+		_handled_key_frame = Engine.get_process_frames()
 		get_viewport().set_input_as_handled()
 		_on_retry_pressed()
 

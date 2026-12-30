@@ -791,15 +791,15 @@ func _update_recurring_900m_generation() -> void:
 func _on_portal_traversed(_portal: Node2D, cycle_idx: int, portal_type: String) -> void:
 	if portal_type == "heaven":
 		if is_instance_valid(progression_controller):
-			progression_controller.update_distance(float(cycle_idx) * 1000.0 + 300.0)
+			progression_controller.enter_portal(float(cycle_idx) * 1000.0 + 300.0)
 	elif portal_type == "hell":
 		cull_outgoing_decorations(2)
 		if is_instance_valid(progression_controller):
-			progression_controller.update_distance(float(cycle_idx) * 1000.0 + 700.0)
+			progression_controller.enter_portal(float(cycle_idx) * 1000.0 + 700.0)
 	elif portal_type == "return":
 		cull_outgoing_decorations(0)
 		if is_instance_valid(progression_controller):
-			progression_controller.update_distance(float(cycle_idx) * 1000.0 + 1000.0)
+			progression_controller.enter_portal(float(cycle_idx) * 1000.0 + 1000.0)
 
 func _update_culling(target_x: float) -> void:
 	var cull_threshold := target_x - despawn_behind_distance
@@ -948,6 +948,12 @@ func _generate_next_procedural_segment(custom_length: float = -1.0, profile_over
 		target_slope = 0.0
 	else:
 		amp = base_amplitude * clampf(current_difficulty, 1.0, 2.0) * rng.randf_range(0.9, 1.15)
+		# The last Hell piece before the Return Portal takes whatever length is left. Shrink its hill
+		# with its length, or a full-size hill is squeezed into a near-vertical wall.
+		var short_scale := 1.0
+		if custom_length > 0.0 and b_type == 2:
+			short_scale = clampf(seg_length / default_segment_length, 0.0, 1.0)
+		amp *= short_scale
 		# Height delta with spring bias towards comfortable baseline y = 380
 		height_change = rng.randf_range(-max_height_delta, max_height_delta)
 		var center_bias := (380.0 - next_attach_point.y) * 0.35
@@ -959,6 +965,7 @@ func _generate_next_procedural_segment(custom_length: float = -1.0, profile_over
 			height_change = absf(height_change) + 20.0
 		elif predicted_end_y > 500.0:
 			height_change = -absf(height_change) - 20.0
+		height_change *= short_scale
 		
 		# Target slope naturally aligns with height change, bounded for smooth drivability (-0.20 to +0.20)
 		target_slope = clampf((height_change / seg_length) * 0.85, -0.20, 0.20)
@@ -1038,6 +1045,7 @@ func _create_segment(
 	if not segment_pool.is_empty():
 		seg = segment_pool.pop_back()
 		_set_segment_active(seg, true)
+		seg.set_decorations_visible(true) # cull_outgoing_decorations() may have hidden them
 	elif terrain_segment_scene:
 		seg = terrain_segment_scene.instantiate() as TerrainSegment
 	else:
