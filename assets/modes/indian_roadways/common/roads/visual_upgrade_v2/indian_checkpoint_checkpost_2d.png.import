@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qex7judaxn55"
-path.s3tc="res://.godot/imported/courtallam_waterfalls.png-a07b73b67894f6943db693b651794f2d.s3tc.ctex"
-path.etc2="res://.godot/imported/courtallam_waterfalls.png-a07b73b67894f6943db693b651794f2d.etc2.ctex"
+uid="uid://bb7luugt8bgxj"
+path="res://.godot/imported/indian_checkpoint_checkpost_2d.png-c70af57295e89ace34fb73a038ede2ac.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/courtallam_waterfalls.png"
-dest_files=["res://.godot/imported/courtallam_waterfalls.png-a07b73b67894f6943db693b651794f2d.s3tc.ctex", "res://.godot/imported/courtallam_waterfalls.png-a07b73b67894f6943db693b651794f2d.etc2.ctex"]
+source_file="res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_checkpost_2d.png"
+dest_files=["res://.godot/imported/indian_checkpoint_checkpost_2d.png-c70af57295e89ace34fb73a038ede2ac.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

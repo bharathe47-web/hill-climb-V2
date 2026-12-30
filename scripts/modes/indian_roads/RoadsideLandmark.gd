@@ -9,6 +9,8 @@ const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/Indi
 const LandmarkShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 const GoaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/GoaLandmarkEnv.gd")
 const KeralaLandmarkEnvScript = preload("res://scripts/modes/indian_roads/KeralaLandmarkEnv.gd")
+const PLACE_MARK_FONT_BOLD: Font = preload("res://assets/fonts/NotoSans-Bold.ttf")
+const PLACE_MARK_FONT_REG: Font = preload("res://assets/fonts/NotoSans-Regular.ttf")
 
 const TN_LAYERED_SCENES: Dictionary = {
 	"LOC-TN-03": "res://scenes/modes/indian_roads/visual_upgrade_v2/tn_landmarks/PadmanabhapuramPalace.tscn",
@@ -80,6 +82,7 @@ func _setup_monument() -> void:
 		else:
 			goa_env.configure(GoaLandmarkEnvScript.EnvKind.DUDHSAGAR_FALLS)
 		add_child(goa_env)
+		_attach_place_mark(-225.0)
 		return
 
 	if landmark_id in ["LOC-KL-08", "LOC-KL-09"]:
@@ -97,6 +100,7 @@ func _setup_monument() -> void:
 		else:
 			ker_env.configure(KeralaLandmarkEnvScript.EnvKind.CHEEYAPPARA_WATERFALLS)
 		add_child(ker_env)
+		_attach_place_mark(-225.0)
 		return
 
 	var target_sprite: Sprite2D = monument_sprite
@@ -135,9 +139,15 @@ func _setup_monument() -> void:
 	var tw := float(tex.get_width())
 
 	if th > 0.0:
-		var s := target_height / th
+		# Cap monument height so tall landmarks stay fully visible beneath the top HUD bar on mobile & desktop.
+		var max_h := 285.0
+		if is_offshore:
+			var off_lift_cap := -38.0 if state_id == "telangana" else -30.0
+			max_h = maxf(210.0, 295.0 + off_lift_cap)
+		var eff_target_h := minf(target_height, max_h)
+		var s := eff_target_h / th
 		if target_width > 0.0 and tw > 0.0:
-			s = minf(target_height / th, target_width / tw)
+			s = minf(eff_target_h / th, target_width / tw)
 		target_sprite.scale = Vector2(s, s)
 		var effective_height := th * s
 		var alpha_thresh := 0.55 if state_id in ["goa", "kerala", "gujarat", "rajasthan"] else (0.05 if state_id in ["tamil_nadu", "telangana"] else 0.03)
@@ -145,7 +155,7 @@ func _setup_monument() -> void:
 
 		if is_offshore:
 			# Offshore monuments sit in the coastal/lake water layer, cleanly seated without floating sky gap
-			var off_lift := -144.0 if state_id == "telangana" else -30.0
+			var off_lift := -38.0 if state_id == "telangana" else -30.0
 			target_sprite.position = Vector2(0.0, ground_offset_y - (effective_height * 0.5) + off_lift + bottom_pad_px)
 			target_sprite.z_index = -3
 		else:
@@ -165,6 +175,10 @@ func _setup_monument() -> void:
 					target_sprite.z_index = -2
 			if state_id in ["goa", "kerala", "gujarat", "rajasthan", "tamil_nadu", "telangana"]:
 				_attach_goa_ground_plinth(tw * s, ground_offset_y, target_sprite.z_index - 1)
+
+		var top_pad_px := _get_top_alpha_pad(visual_asset_path, tex, alpha_thresh) * s
+		var sprite_top_y := target_sprite.position.y - (effective_height * 0.5) + top_pad_px
+		_attach_place_mark(maxf(sprite_top_y - 8.0, -292.0))
 
 
 func _attach_goa_ground_plinth(vis_w: float, ground_y: float, plinth_z: int) -> void:
@@ -228,6 +242,7 @@ class _GoaGroundPlinth extends Node2D:
 		draw_line(Vector2(-half_w * 1.02, -1.0), Vector2(half_w * 1.02, -1.0), rim_col, 2.0, true)
 
 static var _bottom_alpha_cache: Dictionary = {}
+static var _top_alpha_cache: Dictionary = {}
 
 static func _get_bottom_alpha_pad(path: String, tex: Texture2D, alpha_thresh: float = 0.03) -> float:
 	var cache_key := "%s|%.2f" % [path, alpha_thresh]
@@ -257,6 +272,124 @@ static func _get_bottom_alpha_pad(path: String, tex: Texture2D, alpha_thresh: fl
 		pad += 1
 	_bottom_alpha_cache[cache_key] = float(pad)
 	return float(pad)
+
+static func _get_top_alpha_pad(path: String, tex: Texture2D, alpha_thresh: float = 0.03) -> float:
+	var cache_key := "%s|%.2f" % [path, alpha_thresh]
+	if _top_alpha_cache.has(cache_key):
+		return float(_top_alpha_cache[cache_key])
+	if tex == null or DisplayServer.get_name() == "headless":
+		_top_alpha_cache[cache_key] = 0.0
+		return 0.0
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		_top_alpha_cache[cache_key] = 0.0
+		return 0.0
+	var w := img.get_width()
+	var h := img.get_height()
+	var pad := 0
+	var step_x := maxi(1, w / 48)
+	for y in range(0, h):
+		var has_opaque := false
+		for x in range(0, w, step_x):
+			if img.get_pixel(x, y).a > alpha_thresh:
+				has_opaque = true
+				break
+		if has_opaque:
+			break
+		pad += 1
+	_top_alpha_cache[cache_key] = float(pad)
+	return float(pad)
+
+func _attach_place_mark(tip_y: float) -> void:
+	var old_mark := get_node_or_null("PlaceMarkBadge")
+	if is_instance_valid(old_mark):
+		old_mark.queue_free()
+	var clean_name := place_name.strip_edges()
+	if clean_name == "":
+		return
+	var mark := _PlaceMarkBadge.new()
+	mark.name = "PlaceMarkBadge"
+	mark.title_text = clean_name
+	mark.subtitle_text = location_district.strip_edges()
+	mark.discovered = is_discovered
+	mark.position = Vector2(0.0, tip_y)
+	mark.z_index = 6
+	add_child(mark)
+
+
+class _PlaceMarkBadge extends Node2D:
+	var title_text: String = ""
+	var subtitle_text: String = ""
+	var discovered: bool = false
+
+	func _draw() -> void:
+		if title_text == "":
+			return
+		var title_sz := 14
+		var sub_sz := 10
+		var title_w := PLACE_MARK_FONT_BOLD.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_sz).x
+		var has_sub := subtitle_text != ""
+		var sub_w := PLACE_MARK_FONT_REG.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_sz).x if has_sub else 0.0
+		var icon_space := 22.0
+		var pad_x := 12.0
+		var pad_y := 6.0
+		var content_w := maxf(title_w, sub_w)
+		var pill_w := icon_space + content_w + pad_x * 2.0
+		var title_h := PLACE_MARK_FONT_BOLD.get_height(title_sz)
+		var sub_h := (PLACE_MARK_FONT_REG.get_height(sub_sz) - 2.0) if has_sub else 0.0
+		var pill_h := title_h + sub_h + pad_y * 2.0
+		var pointer_h := 8.0
+		var pill_rect := Rect2(-pill_w * 0.5, -(pill_h + pointer_h), pill_w, pill_h)
+
+		var accent := Color(0.99, 0.82, 0.24, 1.0) if discovered else Color(0.98, 0.72, 0.20, 0.96)
+		var bg_col := Color(0.06, 0.11, 0.18, 0.91) if not discovered else Color(0.11, 0.14, 0.08, 0.93)
+
+		# Soft drop shadow
+		var sh_style := StyleBoxFlat.new()
+		sh_style.bg_color = Color(0.0, 0.0, 0.0, 0.36)
+		sh_style.set_corner_radius_all(10)
+		draw_style_box(sh_style, Rect2(pill_rect.position + Vector2(0.0, 2.5), pill_rect.size))
+
+		# Pointer triangle pointing straight at the landmark top
+		var tri := PackedVector2Array([
+			Vector2(-7.0, -pointer_h - 1.0),
+			Vector2(7.0, -pointer_h - 1.0),
+			Vector2(0.0, 0.0),
+		])
+		draw_colored_polygon(tri, accent)
+		var inner_tri := PackedVector2Array([
+			Vector2(-5.2, -pointer_h - 1.0),
+			Vector2(5.2, -pointer_h - 1.0),
+			Vector2(0.0, -2.0),
+		])
+		draw_colored_polygon(inner_tri, bg_col)
+
+		# Main pill badge
+		var style := StyleBoxFlat.new()
+		style.bg_color = bg_col
+		style.border_color = accent
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(10)
+		draw_style_box(style, pill_rect)
+
+		# Map-pin teardrop icon on the left side
+		var pin_cx := pill_rect.position.x + pad_x + 7.5
+		var pin_cy := pill_rect.position.y + pill_h * 0.5 - 2.0
+		draw_circle(Vector2(pin_cx, pin_cy), 6.5, accent)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(pin_cx - 5.2, pin_cy + 2.5),
+			Vector2(pin_cx + 5.2, pin_cy + 2.5),
+			Vector2(pin_cx, pin_cy + 10.2),
+		]), accent)
+		draw_circle(Vector2(pin_cx, pin_cy), 2.7, bg_col)
+
+		# Place name + district subtitle
+		var text_x := pill_rect.position.x + pad_x + icon_space
+		var title_baseline := pill_rect.position.y + pad_y + PLACE_MARK_FONT_BOLD.get_ascent(title_sz)
+		draw_string(PLACE_MARK_FONT_BOLD, Vector2(text_x, title_baseline), title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_sz, Color(1.0, 0.97, 0.90, 1.0))
+		if has_sub:
+			var sub_baseline := title_baseline + PLACE_MARK_FONT_REG.get_descent(title_sz) + PLACE_MARK_FONT_REG.get_ascent(sub_sz) - 1.0
+			draw_string(PLACE_MARK_FONT_REG, Vector2(text_x, sub_baseline), subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_sz, Color(0.96, 0.84, 0.52, 0.95))
 
 func _setup_signboard() -> void:
 	if not is_instance_valid(signboard):
@@ -296,5 +429,14 @@ func discover_landmark() -> void:
 		if is_instance_valid(tw):
 			tw.tween_property(monument_sprite, "position:y", monument_sprite.position.y - 14.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(monument_sprite, "position:y", monument_sprite.position.y, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+	var mark := get_node_or_null("PlaceMarkBadge") as _PlaceMarkBadge
+	if is_instance_valid(mark):
+		mark.discovered = true
+		mark.queue_redraw()
+		var mtw := create_tween()
+		if is_instance_valid(mtw):
+			mtw.tween_property(mark, "scale", Vector2(1.12, 1.12), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			mtw.tween_property(mark, "scale", Vector2(1.0, 1.0), 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 	landmark_discovered.emit(landmark_id, place_name)

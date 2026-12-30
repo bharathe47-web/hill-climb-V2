@@ -34,6 +34,19 @@ var _bridge_system: BridgeChallengeSystemScript = null
 var _gameplay_director: IndianRoadsGameplayDirectorScript = null
 var _last_finish_record: Dictionary = {}
 var _pending_storm_crash_toast: bool = false
+var _last_prop_cull_x: float = -99999.0
+var _cached_clouds_spr: Sprite2D = null
+var _cached_plains_layer: Node = null
+var _cached_plains_fade_spr: Sprite2D = null
+var _cached_pf_layer: Node = null
+var _cached_pf_layer_spr: Sprite2D = null
+var _cached_mid_layer: Node = null
+var _cached_mid_spr: Sprite2D = null
+var _cached_mid_fade_spr: Sprite2D = null
+var _cached_mf_layer: Node = null
+var _cached_mf_layer_spr: Sprite2D = null
+var _cached_landmarks: Array[Node2D] = []
+var _cached_glass_bridge: Node2D = null
 
 static var _shared_strip_mat: ShaderMaterial = null
 static var _shared_sun_quad_tex: ImageTexture = null
@@ -62,8 +75,14 @@ func _exit_tree() -> void:
 
 func _setup_camera() -> void:
 	super._setup_camera()
-	# Camera was teleported onto the vehicle: don't interpolate from its old position
 	if is_instance_valid(follow_camera):
+		# Mobile-friendly framing (16:9 & 20:9 landscape): honor wider view so tall landmarks & checkposts fit fully below TopBar.
+		follow_camera.base_zoom = 0.94
+		follow_camera.target_vertical_offset = -68.0
+		follow_camera.follow_offset.y = -68.0
+		follow_camera.zoom = Vector2(0.94, 0.94)
+		follow_camera.snap_to_target()
+		# Camera was teleported onto the vehicle: don't interpolate from its old position
 		follow_camera.reset_physics_interpolation()
 
 func _on_vehicle_crashed() -> void:
@@ -219,6 +238,15 @@ func _ensure_gameplay_director() -> void:
 				active_vehicle.set_active(false)
 			_trigger_restart_from_start("CAR BROKE!", "Slow down over bumps & try again...")
 		)
+		_gameplay_director.vehicle_flipped.connect(func():
+			if current_state != ModeState.PLAYING:
+				return
+			if is_instance_valid(follow_camera) and follow_camera.has_method("add_trauma"):
+				follow_camera.add_trauma(0.65)
+			if is_instance_valid(active_vehicle):
+				active_vehicle.set_active(false)
+			_trigger_restart_from_start("CAR FLIPPED!", "Keep the wheels down & try again...", true)
+		)
 		add_child(_gameplay_director)
 
 func _on_veh_clean_landed(_bonus: int) -> void:
@@ -262,7 +290,23 @@ func _on_storm_crater_coin_penalty(coin_loss: int) -> void:
 func start_route(route: RouteData) -> void:
 	_pending_storm_crash_toast = false
 	_eye_landmark_id = ""
+	_last_prop_cull_x = -99999.0
+	_cached_clouds_spr = null
+	_cached_plains_layer = null
+	_cached_plains_fade_spr = null
+	_cached_pf_layer = null
+	_cached_pf_layer_spr = null
+	_cached_mid_layer = null
+	_cached_mid_spr = null
+	_cached_mid_fade_spr = null
+	_cached_mf_layer = null
+	_cached_mf_layer_spr = null
+	_cached_landmarks.clear()
+	_cached_glass_bridge = null
 	super.start_route(route)
+	_refresh_perf_node_caches()
+	if active_route != null:
+		_prewarm_bg_art_info(active_route.state_id)
 	_ensure_storm_controller()
 	_ensure_obstacle_runtime()
 	if is_instance_valid(_storm_controller) and active_route != null:
@@ -537,15 +581,17 @@ func _setup_parallax_textures() -> void:
 		parallax_sky_sprite.texture = sky_tex
 		var w: float = float(sky_tex.get_width())
 		var h: float = float(sky_tex.get_height())
-		parallax_sky_sprite.scale = Vector2.ONE
-		parallax_sky_sprite.position = Vector2(w * 0.5, h * 0.5)
+		# Stretch 1280px skies cleanly to >=1920px so 20:9 mobile viewports never show a gray right-edge bar.
+		var sky_w := maxf(w, 1920.0)
+		parallax_sky_sprite.scale = Vector2(sky_w / maxf(1.0, w), 1.0)
+		parallax_sky_sprite.position = Vector2(sky_w * 0.5, h * 0.5)
 		if is_instance_valid(sky_layer):
-			sky_layer.motion_mirroring = Vector2(w, 0)
+			sky_layer.motion_mirroring = Vector2(sky_w, 0)
 
-	# 2. Distant Horizon Plane
+	# 2. Distant Horizon Plane (locked vertically to horizon — zero vertical bounce on hills)
 	var plains_layer: ParallaxLayer = parallax_bg.get_node_or_null("PlainsLayer")
 	if is_instance_valid(plains_layer):
-		plains_layer.motion_scale = Vector2(0.11, 0.032) if is_scenic_v3 else Vector2(0.12, 0.032)
+		plains_layer.motion_scale = Vector2(0.11, 0.0) if is_scenic_v3 else Vector2(0.12, 0.0)
 	if is_instance_valid(parallax_plains_sprite) and ResourceLoader.exists(bg_path):
 		var bg_tex: Texture2D = load(bg_path)
 		parallax_plains_sprite.texture = bg_tex
@@ -718,7 +764,63 @@ func _process(delta: float) -> void:
 		_bridge_system.update_bridges(delta, active_vehicle, follow_camera)
 	_update_world_rain_fx(delta)
 	_layout_background_to_road(delta)
+	_cull_far_props()
 	_update_active_landmark_eye()
+
+func _refresh_perf_node_caches() -> void:
+	if is_instance_valid(parallax_bg):
+		_cached_clouds_spr = parallax_bg.get_node_or_null("CloudsLayer/CloudsSprite") as Sprite2D
+		_cached_plains_layer = parallax_bg.get_node_or_null("PlainsLayer")
+		_cached_plains_fade_spr = _cached_plains_layer.get_node_or_null("PlainsFadeSprite") as Sprite2D if is_instance_valid(_cached_plains_layer) else null
+		_cached_pf_layer = parallax_bg.get_node_or_null("PlainsFadeLayer")
+		_cached_pf_layer_spr = _cached_pf_layer.get_node_or_null("PlainsFadeLayerSprite") as Sprite2D if is_instance_valid(_cached_pf_layer) else null
+		_cached_mid_layer = parallax_bg.get_node_or_null("MidgroundLayer")
+		_cached_mid_spr = _cached_mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D if is_instance_valid(_cached_mid_layer) else null
+		_cached_mid_fade_spr = _cached_mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D if is_instance_valid(_cached_mid_layer) else null
+		_cached_mf_layer = parallax_bg.get_node_or_null("MidgroundFadeLayer")
+		_cached_mf_layer_spr = _cached_mf_layer.get_node_or_null("MidgroundFadeLayerSprite") as Sprite2D if is_instance_valid(_cached_mf_layer) else null
+	_cached_landmarks.clear()
+	_cached_glass_bridge = null
+	if is_instance_valid(active_terrain):
+		var props := active_terrain.get_node_or_null("PropsContainer")
+		if is_instance_valid(props):
+			for ch in props.get_children():
+				if ch is RoadsideLandmark:
+					_cached_landmarks.append(ch as Node2D)
+				elif ch.name == "KanyakumariGlassBridge":
+					_cached_glass_bridge = ch as Node2D
+
+func _cull_far_props() -> void:
+	if not is_instance_valid(active_vehicle):
+		return
+	var car_x: float = active_vehicle.global_position.x
+	if absf(car_x - _last_prop_cull_x) < 120.0:
+		return
+	_last_prop_cull_x = car_x
+	for lm in _cached_landmarks:
+		if is_instance_valid(lm):
+			lm.visible = absf(lm.position.x - car_x) <= 2000.0
+	if is_instance_valid(_cached_glass_bridge):
+		_cached_glass_bridge.visible = car_x <= 11000.0
+
+func _prewarm_bg_art_info(state_id: String) -> void:
+	var zones: Array = []
+	match state_id:
+		"tamil_nadu": zones = TamilNaduLocationManager.ZONES
+		"kerala": zones = KeralaLocationManager.ZONES
+		"goa": zones = GoaLocationManager.ZONES
+		"rajasthan": zones = RajasthanLocationManager.ZONES
+		"gujarat": zones = GujaratLocationManager.ZONES
+		"telangana": zones = TelanganaLocationManager.ZONES
+	for z_raw in zones:
+		var z: Dictionary = z_raw
+		for key in ["dist", "mid"]:
+			var p := str(z.get(key, ""))
+			if p == "" or _bg_art_info_cache.has(p) or not ResourceLoader.exists(p):
+				continue
+			var tex := load(p) as Texture2D
+			if tex != null:
+				_bg_art_info(tex)
 
 var _eye_landmark_id: String = ""
 var _cached_parallax_bg_ref: Node = null
@@ -854,25 +956,28 @@ func _layout_background_to_road(delta: float) -> void:
 		return
 	var vp_rect := get_viewport().get_visible_rect()
 	var screen_h := vp_rect.size.y
-	var cam_xf := follow_camera.get_canvas_transform()
-	var inv := cam_xf.affine_inverse()
-	# Average road height across the visible width = where the land starts on screen
-	var left_x: float = (inv * Vector2(0.0, 0.0)).x
-	var right_x: float = (inv * Vector2(vp_rect.size.x, 0.0)).x
-	var sum := 0.0
-	for i in 5:
-		sum += float(active_terrain.get_height_at(lerpf(left_x, right_x, (float(i) + 0.5) / 5.0)))
-	var target_y := sum / 5.0
-	if _bg_horizon_world_y == INF or absf(target_y - _bg_horizon_world_y) > 400.0:
-		_bg_horizon_world_y = target_y
-	else:
-		_bg_horizon_world_y = lerpf(_bg_horizon_world_y, target_y, clampf(BG_HORIZON_FOLLOW * delta, 0.0, 1.0))
-	var center_x: float = (inv * (vp_rect.size * 0.5)).x
-	var road_screen_y: float = (cam_xf * Vector2(center_x, _bg_horizon_world_y)).y
+	# PC: keep distant & midground horizons locked to a steady screen baseline so ups/downs never bounce the background.
+	var road_screen_y: float = screen_h * 0.65
+	# Phones: the whole picture stands on the road instead (see PHONE_BG_* above).
 	if MobileSupport.is_mobile():
+		var cam_xf := follow_camera.get_canvas_transform()
+		var inv := cam_xf.affine_inverse()
+		# Average road height across the visible width = where the land starts on screen
+		var left_x: float = (inv * Vector2(0.0, 0.0)).x
+		var right_x: float = (inv * Vector2(vp_rect.size.x, 0.0)).x
+		var sum := 0.0
+		for i in 5:
+			sum += float(active_terrain.get_height_at(lerpf(left_x, right_x, (float(i) + 0.5) / 5.0)))
+		var target_y := sum / 5.0
+		if _bg_horizon_world_y == INF or absf(target_y - _bg_horizon_world_y) > 400.0:
+			_bg_horizon_world_y = target_y
+		else:
+			_bg_horizon_world_y = lerpf(_bg_horizon_world_y, target_y, clampf(BG_HORIZON_FOLLOW * delta, 0.0, 1.0))
+		var center_x: float = (inv * (vp_rect.size * 0.5)).x
+		road_screen_y = (cam_xf * Vector2(center_x, _bg_horizon_world_y)).y
 		var lowest_y := (cam_xf * Vector2(center_x, _lowest_visible_road_y(left_x, right_x, delta))).y
 		road_screen_y = clampf(lowest_y, road_screen_y, road_screen_y + screen_h * PHONE_BG_MAX_DROP)
-	road_screen_y = clampf(road_screen_y, screen_h * 0.30, screen_h * 0.96)
+		road_screen_y = clampf(road_screen_y, screen_h * 0.30, screen_h * 0.96)
 
 	if is_instance_valid(_distant_ridge_layer):
 		_distant_ridge_layer.visible = false
@@ -881,33 +986,38 @@ func _layout_background_to_road(delta: float) -> void:
 		_sun_sprite.position.x = sun_x
 
 	_place_bg_sprite(parallax_plains_sprite, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
-	var plains_layer_node: Node = parallax_bg.get_node_or_null("PlainsLayer")
-	if is_instance_valid(plains_layer_node):
-		var pf := plains_layer_node.get_node_or_null("PlainsFadeSprite") as Sprite2D
-		if is_instance_valid(pf) and pf.visible:
-			_place_bg_sprite(pf, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
-	var pf_layer := parallax_bg.get_node_or_null("PlainsFadeLayer")
-	if is_instance_valid(pf_layer) and pf_layer.visible:
-		var pfs := pf_layer.get_node_or_null("PlainsFadeLayerSprite") as Sprite2D
-		if is_instance_valid(pfs) and pfs.visible:
-			_place_bg_sprite(pfs, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
+	if not is_instance_valid(_cached_plains_fade_spr) and is_instance_valid(_cached_plains_layer):
+		_cached_plains_fade_spr = _cached_plains_layer.get_node_or_null("PlainsFadeSprite") as Sprite2D
+	if is_instance_valid(_cached_plains_fade_spr) and _cached_plains_fade_spr.visible:
+		_place_bg_sprite(_cached_plains_fade_spr, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
+	# Created on the first zone crossfade, after the cache was filled
+	if not is_instance_valid(_cached_pf_layer):
+		_cached_pf_layer = parallax_bg.get_node_or_null("PlainsFadeLayer")
+	if is_instance_valid(_cached_pf_layer) and not is_instance_valid(_cached_pf_layer_spr):
+		_cached_pf_layer_spr = _cached_pf_layer.get_node_or_null("PlainsFadeLayerSprite") as Sprite2D
+	if is_instance_valid(_cached_pf_layer) and _cached_pf_layer.visible and is_instance_valid(_cached_pf_layer_spr) and _cached_pf_layer_spr.visible:
+		_place_bg_sprite(_cached_pf_layer_spr, road_screen_y, screen_h * BG_DIST_RISE_FRAC, PHONE_BG_DIST_SCALE)
 
 	# Keep HorizonHazeLayer node present without rendering the milky mid-screen horizontal band
 	if is_instance_valid(_horizon_haze_rect) and is_instance_valid(_horizon_haze_layer):
 		_horizon_haze_rect.visible = false
 		_horizon_haze_layer.visible = true
 
-	var mid_layer: Node = parallax_bg.get_node_or_null("MidgroundLayer")
-	if is_instance_valid(mid_layer):
-		_place_bg_sprite(mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
-		var mf := mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D
-		if is_instance_valid(mf) and mf.visible:
-			_place_bg_sprite(mf, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
-	var mf_layer := parallax_bg.get_node_or_null("MidgroundFadeLayer")
-	if is_instance_valid(mf_layer) and mf_layer.visible:
-		var mfs := mf_layer.get_node_or_null("MidgroundFadeLayerSprite") as Sprite2D
-		if is_instance_valid(mfs) and mfs.visible:
-			_place_bg_sprite(mfs, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
+	if is_instance_valid(_cached_mid_layer):
+		if not is_instance_valid(_cached_mid_spr):
+			_cached_mid_spr = _cached_mid_layer.get_node_or_null("MidgroundSprite") as Sprite2D
+		_place_bg_sprite(_cached_mid_spr, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
+		if not is_instance_valid(_cached_mid_fade_spr):
+			_cached_mid_fade_spr = _cached_mid_layer.get_node_or_null("MidgroundFadeSprite") as Sprite2D
+		if is_instance_valid(_cached_mid_fade_spr) and _cached_mid_fade_spr.visible:
+			_place_bg_sprite(_cached_mid_fade_spr, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
+	# Created on the first zone crossfade, after the cache was filled
+	if not is_instance_valid(_cached_mf_layer):
+		_cached_mf_layer = parallax_bg.get_node_or_null("MidgroundFadeLayer")
+	if is_instance_valid(_cached_mf_layer) and not is_instance_valid(_cached_mf_layer_spr):
+		_cached_mf_layer_spr = _cached_mf_layer.get_node_or_null("MidgroundFadeLayerSprite") as Sprite2D
+	if is_instance_valid(_cached_mf_layer) and _cached_mf_layer.visible and is_instance_valid(_cached_mf_layer_spr) and _cached_mf_layer_spr.visible:
+		_place_bg_sprite(_cached_mf_layer_spr, road_screen_y, screen_h * BG_MID_RISE_FRAC, PHONE_BG_MID_SCALE)
 
 ## Moves a parallax sprite vertically so its solid art starts `rise` px above the road (screen px).
 func _place_bg_sprite(spr: Sprite2D, road_screen_y: float, rise: float, phone_scale: float) -> void:
@@ -963,7 +1073,7 @@ func _place_whole_bg_sprite_on_phone(spr: Sprite2D, road_screen_y: float, art_sc
 	spr.position = Vector2(0.0, top) + (size * 0.5 if spr.centered else Vector2.ZERO)
 	_ensure_bg_skirt(spr, _bg_art_info(spr.texture))
 
-## Solid colour block under the image, so the art can be lifted without a gap above the land.
+## Textured ground continuation + solid backup skirt under parallax strips so deep valleys never show a flat cutoff line.
 func _ensure_bg_skirt(spr: Sprite2D, info: Dictionary) -> void:
 	var skirt := spr.get_node_or_null(BG_SKIRT_NAME) as Polygon2D
 	if skirt == null:
@@ -971,6 +1081,18 @@ func _ensure_bg_skirt(spr: Sprite2D, info: Dictionary) -> void:
 		skirt.name = BG_SKIRT_NAME
 		skirt.show_behind_parent = true
 		spr.add_child(skirt)
+	var ext := spr.get_node_or_null("BgGroundExt") as Sprite2D
+	if ext == null:
+		ext = Sprite2D.new()
+		ext.name = "BgGroundExt"
+		ext.show_behind_parent = false
+		ext.centered = false
+		ext.region_enabled = true
+		ext.flip_v = true
+		var sm := ShaderMaterial.new()
+		sm.shader = _get_ground_ext_shader()
+		ext.material = sm
+		spr.add_child(ext)
 	if skirt.has_meta("tex") and skirt.get_meta("tex") == spr.texture:
 		return
 	skirt.set_meta("tex", spr.texture)
@@ -985,17 +1107,54 @@ func _ensure_bg_skirt(spr: Sprite2D, info: Dictionary) -> void:
 	skirt.color = info["bottom_color"]
 	skirt.visible = info["bottom_opaque"]
 
+	# Seamless vertically-mirrored continuation of the lower ground band (only on opaque midground strips)
+	var is_mid := ("Midground" in spr.name)
+	ext.visible = is_mid and bool(info["bottom_opaque"])
+	if ext.visible:
+		var band_top := h * 0.66
+		var band_h := h * 0.24
+		ext.texture = spr.texture
+		ext.region_rect = Rect2(0.0, band_top, w, band_h)
+		ext.scale = Vector2(1.0, 2.55)
+		ext.position = Vector2(x0, bottom - 48.0)
+		var esm := ext.material as ShaderMaterial
+		if esm != null:
+			esm.set_shader_parameter("uv_y_top", band_top / maxf(1.0, h))
+			esm.set_shader_parameter("uv_y_bot", (band_top + band_h) / maxf(1.0, h))
+
+static var _ground_ext_shader: Shader = null
+static func _get_ground_ext_shader() -> Shader:
+	if _ground_ext_shader == null:
+		_ground_ext_shader = Shader.new()
+		_ground_ext_shader.code = """
+shader_type canvas_item;
+uniform float uv_y_top = 0.66;
+uniform float uv_y_bot = 0.90;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	// flip_v=true puts uv_y_bot at the top seam and uv_y_top at the bottom
+	float t = clamp((uv_y_bot - UV.y) / max(0.001, uv_y_bot - uv_y_top), 0.0, 1.0);
+	float top_fade = smoothstep(0.0, 0.26, t);
+	float shade = mix(1.0, 0.68, t);
+	COLOR = vec4(c.rgb * shade, c.a * top_fade) * COLOR;
+}
+"""
+	return _ground_ext_shader
+
 ## Where the image's solid art begins (first row >30% opaque) and its bottom colour, measured on
 ## a small downscaled copy (cheap, ~1ms) and cached per texture for the whole session.
 func _bg_art_info(tex: Texture2D) -> Dictionary:
-	if _bg_art_info_cache.has(tex):
-		return _bg_art_info_cache[tex]
+	var cache_key: Variant = tex.resource_path if tex.resource_path != "" else tex.get_instance_id()
+	if _bg_art_info_cache.has(cache_key):
+		return _bg_art_info_cache[cache_key]
 	var info := {"solid_top": 0, "bottom_color": Color(0, 0, 0, 0), "bottom_opaque": false}
 	var img := tex.get_image()
 	if img != null and not img.is_empty():
-		img = img.duplicate()
 		if img.is_compressed():
+			img = img.duplicate()
 			img.decompress()
+		else:
+			img = img.duplicate()
 		var sw := 160
 		var sh := maxi(8, int(round(float(img.get_height()) * float(sw) / float(img.get_width()))))
 		img.resize(sw, sh, Image.INTERPOLATE_BILINEAR)
@@ -1020,7 +1179,7 @@ func _bg_art_info(tex: Texture2D) -> Dictionary:
 			acc.a = 1.0
 			info["bottom_color"] = acc
 			info["bottom_opaque"] = true
-	_bg_art_info_cache[tex] = info
+	_bg_art_info_cache[cache_key] = info
 	return info
 
 var _tn_env_zone: String = ""
@@ -1193,9 +1352,10 @@ func _begin_tn_zone_crossfade(cfg: Dictionary, tn_dist_m: float) -> void:
 		else:
 			sf = _get_or_create_fade_layer("SkyFadeLayer", "SkyFadeLayerSprite", sky_layer, parallax_sky_sprite, sw)
 		if sf:
+			var sky_w_sf := maxf(sw, 1920.0)
 			sf.texture = sky_tex
-			sf.scale = Vector2.ONE
-			sf.position = Vector2(sw * 0.5, sh * 0.5)
+			sf.scale = Vector2(sky_w_sf / maxf(1.0, sw), 1.0)
+			sf.position = Vector2(sky_w_sf * 0.5, sh * 0.5)
 			sf.visible = true
 			sf.modulate = Color(parallax_sky_sprite.modulate.r, parallax_sky_sprite.modulate.g, parallax_sky_sprite.modulate.b, 0.0)
 
@@ -1619,9 +1779,10 @@ func _begin_multi_zone_crossfade(state_id: String, mgr: RefCounted, cfg: Diction
 		else:
 			sf = _get_or_create_fade_layer("SkyFadeLayer", "SkyFadeLayerSprite", sky_layer, parallax_sky_sprite, sw)
 		if sf:
+			var sky_w_sf := maxf(sw, 1920.0)
 			sf.texture = sky_tex
-			sf.scale = Vector2.ONE
-			sf.position = Vector2(sw * 0.5, sh * 0.5)
+			sf.scale = Vector2(sky_w_sf / maxf(1.0, sw), 1.0)
+			sf.position = Vector2(sky_w_sf * 0.5, sh * 0.5)
 			sf.visible = true
 			sf.modulate = Color(parallax_sky_sprite.modulate.r, parallax_sky_sprite.modulate.g, parallax_sky_sprite.modulate.b, 0.0)
 
@@ -1731,12 +1892,13 @@ func _commit_multi_zone_crossfade() -> void:
 		parallax_sky_sprite.texture = sky_tex
 		var sw := float(sky_tex.get_width())
 		var sh := float(sky_tex.get_height())
-		parallax_sky_sprite.scale = Vector2.ONE
-		parallax_sky_sprite.position = Vector2(sw * 0.5, sh * 0.5)
+		var sky_w := maxf(sw, 1920.0)
+		parallax_sky_sprite.scale = Vector2(sky_w / maxf(1.0, sw), 1.0)
+		parallax_sky_sprite.position = Vector2(sky_w * 0.5, sh * 0.5)
 		parallax_sky_sprite.modulate.a = 1.0
 		var sky_layer := parallax_bg.get_node_or_null("SkyLayer") as ParallaxLayer
 		if is_instance_valid(sky_layer):
-			sky_layer.motion_mirroring = Vector2(sw, 0)
+			sky_layer.motion_mirroring = Vector2(sky_w, 0)
 
 	var dist_tex: Texture2D = mgr.call("get_texture", str(cfg.get("dist", "")))
 	if is_instance_valid(parallax_plains_sprite) and dist_tex:
@@ -1840,15 +2002,18 @@ func _setup_clouds_layer(cloud_path: String) -> void:
 			far_layer.add_child(fspr)
 			parallax_bg.add_child(far_layer)
 		parallax_bg.move_child(far_layer, sky_idx + 1)
+		var cloud_w := maxf(w, 1920.0)
+		var cloud_sx := cloud_w / maxf(1.0, w)
 		far_layer.motion_scale = Vector2(0.025, 0.0)
-		far_layer.motion_mirroring = Vector2(w, 0.0)
-		far_layer.motion_offset = Vector2(-w * 0.43, 0.0)
+		far_layer.motion_mirroring = Vector2(cloud_w, 0.0)
+		far_layer.motion_offset = Vector2(-cloud_w * 0.43, 0.0)
 		var fspr := far_layer.get_node_or_null("FarCloudsSprite") as Sprite2D
 		if is_instance_valid(fspr):
 			fspr.texture = tex
 			fspr.flip_h = true
-			fspr.scale = Vector2(1.0, 0.68)
-			fspr.position = Vector2(w * 0.5, 16.0 + (h * 0.68) * 0.5)
+			fspr.scale = Vector2(cloud_sx, 0.68)
+			var far_y_off := 62.0 if (active_route != null and active_route.state_id == "kerala") else 16.0
+			fspr.position = Vector2(cloud_w * 0.5, far_y_off + (h * 0.68) * 0.5)
 			fspr.modulate = Color(0.92, 0.96, 1.0, 0.40)
 		far_layer.visible = true
 
@@ -1856,31 +2021,31 @@ func _setup_clouds_layer(cloud_path: String) -> void:
 			cloud_layer = ParallaxLayer.new()
 			cloud_layer.name = "CloudsLayer"
 			cloud_layer.motion_scale = Vector2(0.06, 0)
-			cloud_layer.motion_mirroring = Vector2(w, 0)
+			cloud_layer.motion_mirroring = Vector2(cloud_w, 0)
 
 			var spr := Sprite2D.new()
 			spr.name = "CloudsSprite"
-			spr.position = Vector2(w * 0.5, h * 0.5)
+			spr.position = Vector2(cloud_w * 0.5, h * 0.5)
 			cloud_layer.add_child(spr)
 			parallax_bg.add_child(cloud_layer)
 		parallax_bg.move_child(cloud_layer, far_layer.get_index() + 1)
 
 		var is_scenic_v3 := (active_route != null and active_route.state_id in ["goa", "kerala", "rajasthan", "gujarat", "telangana", "tamil_nadu"])
 		cloud_layer.motion_scale = Vector2(0.055, 0) if is_scenic_v3 else Vector2(0.06, 0)
-		cloud_layer.motion_mirroring = Vector2(w, 0)
+		cloud_layer.motion_mirroring = Vector2(cloud_w, 0)
 		var spr: Sprite2D = cloud_layer.get_node_or_null("CloudsSprite")
 		if is_instance_valid(spr):
 			spr.texture = tex
 			if is_scenic_v3:
-				# Position clouds high in the sky band so they never overlap cars, roads, or tall landmarks
-				var cy_off := 26.0 if (active_route != null and active_route.state_id in ["goa", "gujarat", "kerala", "rajasthan", "tamil_nadu"]) else 56.0
+				# Position clouds below the 88px TopBar so full cloud tops show cleanly in the sky band
+				var cy_off := 78.0 if (active_route != null and active_route.state_id == "kerala") else (26.0 if (active_route != null and active_route.state_id in ["goa", "gujarat", "rajasthan", "tamil_nadu"]) else 56.0)
 				var sy := clampf(210.0 / maxf(1.0, h), 0.72, 1.0)
-				spr.scale = Vector2(1.0, sy)
-				spr.position = Vector2(w * 0.5, cy_off + (h * sy) * 0.5)
+				spr.scale = Vector2(cloud_sx, sy)
+				spr.position = Vector2(cloud_w * 0.5, cy_off + (h * sy) * 0.5)
 				spr.modulate = Color(1.0, 1.0, 1.0, 0.94)
 			else:
-				spr.scale = Vector2.ONE
-				spr.position = Vector2(w * 0.5, h * 0.5)
+				spr.scale = Vector2(cloud_sx, 1.0)
+				spr.position = Vector2(cloud_w * 0.5, h * 0.5)
 				spr.modulate = Color(1.0, 1.0, 1.0, 0.85)
 		cloud_layer.visible = true
 	else:
@@ -1942,10 +2107,10 @@ func _setup_midground_layer(mid_path: String) -> void:
 			mid_layer.visible = false
 
 func _apply_goa_midground_layout(mid_layer: ParallaxLayer, spr: Sprite2D, tex: Texture2D, _mid_path: String) -> void:
-	# Natural 1:1 midground aligned to road horizon with seamless edge wrap & gentle vertical parallax.
+	# Natural 1:1 midground locked vertically to horizon (zero bounce on hills) with clean edge wrap.
 	var w: float = float(tex.get_width())
 	var h: float = float(tex.get_height())
-	mid_layer.motion_scale = Vector2(0.24, 0.062)
+	mid_layer.motion_scale = Vector2(0.24, 0.0)
 	mid_layer.motion_mirroring = Vector2(w, 0)
 	if is_instance_valid(spr):
 		spr.visible = true

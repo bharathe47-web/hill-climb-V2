@@ -7,9 +7,9 @@ extends CanvasLayer
 ## soft vertex-alpha mountain valley mist, and continuous diagonal rainfall streaks.
 
 const DROP_COUNT := 132
-const VIEW_W := 1280.0
+const VIEW_W := 2200.0
 const VIEW_H := 720.0
-const CLOUD_TILE_W := 1280.0
+const CLOUD_TILE_W := 1920.0
 const MONSOON_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_monsoon.png"
 
 var overcast_intensity: float = 0.0
@@ -83,9 +83,11 @@ func ensure_cloud_layer(parallax_bg: ParallaxBackground) -> void:
 	if tex:
 		var tw := float(tex.get_width())
 		var th := float(tex.get_height())
+		var cw := maxf(tw, 1920.0)
 		_monsoon_cloud_sprite.texture = tex
-		_monsoon_cloud_sprite.position = Vector2(tw * 0.5, 22.0 + th * 0.5)
-		_monsoon_cloud_layer.motion_mirroring = Vector2(tw, 0.0)
+		_monsoon_cloud_sprite.scale = Vector2(cw / maxf(1.0, tw), 1.0)
+		_monsoon_cloud_sprite.position = Vector2(cw * 0.5, 72.0 + th * 0.5)
+		_monsoon_cloud_layer.motion_mirroring = Vector2(cw, 0.0)
 	_monsoon_cloud_sprite.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_monsoon_cloud_layer.add_child(_monsoon_cloud_sprite)
 	_monsoon_cloud_layer.visible = false
