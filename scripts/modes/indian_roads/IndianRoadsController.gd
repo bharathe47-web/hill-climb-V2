@@ -67,12 +67,21 @@ var _rewarded_landmark_dists_m: Array[float] = []
 const FAIL_RESTART_DELAY_S: float = 0.85
 var _run_seq: int = 0
 var _is_restarting_run: bool = false
+const REVERSE_GUARD_PX: float = 1000.0
+const REVERSE_GUARD_COAST_S: float = 3.0
+var _is_run_banked: bool = false
+# What this run has already written to the save file (the app can be closed mid-run)
+var _saved_coins: int = 0
+var _is_run_counted: bool = false
 var _out_of_fuel_stop_timer: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if is_instance_valid(ui_layer):
 		ui_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	# This controller keeps running while paused, but the car must freeze (no free nitro).
+	if is_instance_valid(vehicle_slot):
+		vehicle_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
 	active_route = RouteRegistry.get_route(default_state_id)
 
 	if start_with_selection:
@@ -125,6 +134,9 @@ func start_route(route: RouteData) -> void:
 	get_tree().paused = false
 	_run_seq += 1
 	_is_restarting_run = false
+	_is_run_banked = false
+	_saved_coins = 0
+	_is_run_counted = false
 	_out_of_fuel_stop_timer = 0.0
 	active_route = route if route != null else RouteRegistry.get_tamil_nadu_route()
 	current_state = ModeState.PLAYING
@@ -254,8 +266,13 @@ func _setup_ui() -> void:
 
 	_update_next_waypoint_hud()
 
+## False while the landmark info popup is open: it pauses the tree, but this controller keeps
+## processing, so the run timer and fuel must be held here.
+func _is_run_live() -> bool:
+	return current_state == ModeState.PLAYING and not (is_instance_valid(hud) and hud.is_landmark_info_open())
+
 func _process(delta: float) -> void:
-	if current_state != ModeState.PLAYING:
+	if not _is_run_live():
 		return
 
 	session_time_s += delta
@@ -263,6 +280,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(active_vehicle) and not _is_restarting_run:
 		var dx: float = active_vehicle.global_position.x - _start_vehicle_x
 		session_distance_m = clampf(dx * 0.01, 0.0, active_route.total_distance_m)
+
+		# There is no road behind the start: no reversing in the first metres (same as Endless),
+		# and a car that still ends up past the edge restarts instead of falling forever.
+		# The guard starts earlier the faster the car rolls back, so it coasts to a stop on the road.
+		var rollback_speed: float = maxf(0.0, -active_vehicle.linear_velocity.x)
+		active_vehicle.is_reverse_blocked = dx < REVERSE_GUARD_PX + rollback_speed * REVERSE_GUARD_COAST_S
+		if is_instance_valid(active_terrain) and not active_terrain.road_points.is_empty() \
+				and active_vehicle.global_position.x < active_terrain.road_points[0].x:
+			_trigger_restart_from_start("OFF THE ROAD!", "Starting route again from 0 m...")
 
 		if active_vehicle.is_active and active_vehicle.current_fuel <= 0.0:
 			if active_vehicle.linear_velocity.length() < 18.0:
@@ -291,7 +317,9 @@ func _process(delta: float) -> void:
 				hud.get_node("%NitroButton").modulate = Color(0.5, 0.5, 0.5, 0.4)
 		else:
 			if is_instance_valid(hud) and hud.has_node("%NitroButton"):
-				hud.get_node("%NitroButton").modulate = Color(1.0, 1.0, 1.0, 1.0)
+				# Dimmed while there is too little nitro to start a boost
+				var can_boost: bool = active_vehicle.is_nitro_active or active_vehicle.current_nitro >= active_vehicle.nitro_min_activation_energy
+				hud.get_node("%NitroButton").modulate = Color(1.0, 1.0, 1.0, 1.0) if can_boost else Color(0.5, 0.5, 0.5, 0.5)
 
 	if is_instance_valid(hud):
 		hud.update_progress(session_distance_m, active_route.total_distance_m, session_coins)
@@ -387,7 +415,8 @@ func _mark_waypoint_reached(target_id: String, waypoint: WaypointData) -> void:
 				_cleared_waypoint_ids[wp.id] = true
 
 func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
-	if current_state == ModeState.COMPLETED:
+	# A car that already crashed or ran dry is restarting: rolling over the line does not count.
+	if current_state == ModeState.COMPLETED or _is_restarting_run:
 		return
 	current_state = ModeState.COMPLETED
 
@@ -398,7 +427,7 @@ func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
 	var next_unlocked: String = RouteRegistry.complete_route(active_route.state_id)
 
 	# Authoritatively record run and coins in SaveManager
-	SaveManager.record_run(session_distance_m, session_coins)
+	_save_new_progress()
 
 	if is_instance_valid(active_vehicle) and active_vehicle.has_method("set_active"):
 		active_vehicle.set_active(false)
@@ -445,6 +474,24 @@ func _on_vehicle_crashed() -> void:
 		follow_camera.add_trauma(0.7)
 	_trigger_restart_from_start("CRASHED!", "Starting route again from 0 m...", true)
 
+## Saves the coins of a run that ends before the destination, once per run.
+func _bank_unfinished_run() -> void:
+	if _is_run_banked or current_state == ModeState.COMPLETED:
+		return
+	_is_run_banked = true
+	_save_run_progress()
+
+## Saves what the run has earned so far and lets it continue. Also used when the app goes to the
+## background or its window closes, because the game may never get another chance to save.
+func _save_run_progress() -> void:
+	if session_coins > _saved_coins or session_distance_m >= 1.0:
+		_save_new_progress()
+
+func _save_new_progress() -> void:
+	SaveManager.record_run(session_distance_m, session_coins - _saved_coins, not _is_run_counted, false)
+	_saved_coins = maxi(_saved_coins, session_coins)
+	_is_run_counted = true
+
 func _trigger_restart_from_start(title: String, subtitle: String, is_fatal_death: bool = false) -> void:
 	# When the player crashes or runs out of fuel, restart the route from 0 m rather than recovering in place.
 	if current_state != ModeState.PLAYING or _is_restarting_run:
@@ -455,8 +502,7 @@ func _trigger_restart_from_start(title: String, subtitle: String, is_fatal_death
 	_out_of_fuel_stop_timer = 0.0
 	var expected_seq: int = _run_seq
 
-	if session_coins > 0 or session_distance_m >= 1.0:
-		SaveManager.record_run(session_distance_m, session_coins)
+	_bank_unfinished_run()
 
 	if is_instance_valid(active_vehicle):
 		if active_vehicle.get("is_nitro_active") != null:
@@ -479,7 +525,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		# Deferred so a screen opened by this press can't receive the same Back press.
 		_on_back_requested.call_deferred()
-	elif MobileSupport.is_going_to_background(what) and current_state == ModeState.PLAYING \
+		return
+	var is_background: bool = MobileSupport.is_going_to_background(what)
+	if (is_background or what == NOTIFICATION_WM_CLOSE_REQUEST) and not _is_run_banked \
+			and (current_state == ModeState.PLAYING or current_state == ModeState.PAUSED):
+		_save_run_progress()
+	if is_background and current_state == ModeState.PLAYING \
 			and is_inside_tree() and not get_tree().paused:
 		_on_pause_requested()
 
@@ -525,10 +576,8 @@ func _on_pause_requested() -> void:
 			pause_menu.menu_requested.connect(_on_main_menu_from_pause)
 		if pause_menu.has_signal("resume_pressed"):
 			pause_menu.resume_pressed.connect(_on_resume_requested)
-		if pause_menu.has_signal("restart_pressed"):
-			pause_menu.restart_pressed.connect(_on_restart_from_pause)
-		if pause_menu.has_signal("main_menu_pressed"):
-			pause_menu.main_menu_pressed.connect(_on_main_menu_from_pause)
+		# Retry already arrives through _pause_bridge and Main Menu through menu_requested. Connecting
+		# restart_pressed / main_menu_pressed as well would run each of them twice.
 
 	# Crucial: Unconditionally display pause menu so first pause never freezes
 	pause_menu.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -544,12 +593,14 @@ func _on_resume_requested() -> void:
 	current_state = ModeState.PLAYING
 
 func _on_restart_from_pause() -> void:
+	_bank_unfinished_run()
 	if is_instance_valid(pause_menu):
 		pause_menu.visible = false
 	get_tree().paused = false
 	start_route(active_route)
 
 func _on_main_menu_from_pause() -> void:
+	_bank_unfinished_run()
 	if is_instance_valid(pause_menu):
 		pause_menu.visible = false
 	get_tree().paused = false

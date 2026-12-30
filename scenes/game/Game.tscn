@@ -41,11 +41,13 @@ phone_framing = true
 stream = ExtResource("10_music")
 volume_db = -4.0
 autoplay = true
+bus = &"Music"
 
 [node name="AmbiencePlayer" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("11_ambience")
 volume_db = -16.0
 autoplay = true
+bus = &"Ambience"
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 

@@ -96,6 +96,8 @@ func _on_vehicle_crashed() -> void:
 	super._on_vehicle_crashed()
 
 func _on_destination_reached(dest_id: String, waypoint: WaypointData) -> void:
+	if current_state == ModeState.COMPLETED or _is_restarting_run:
+		return
 	_clear_obstacle_runtime_effects()
 	if is_instance_valid(_gameplay_director) and active_route != null:
 		var target_t := IndianRoadsGameplayDirectorScript.get_target_time_s(active_route.state_id, active_route.total_distance_m)
@@ -330,6 +332,7 @@ func start_route(route: RouteData) -> void:
 	_ensure_gameplay_director()
 	_last_finish_record = {}
 	if is_instance_valid(_gameplay_director) and active_route != null:
+		_gameplay_director.bridge_system = _bridge_system
 		_gameplay_director.reset_for_route(
 			active_route.state_id,
 			active_route.total_distance_m,
@@ -682,7 +685,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if current_state == ModeState.PLAYING and active_route != null:
+	if _is_run_live() and active_route != null:
 		if is_instance_valid(active_vehicle) and active_vehicle.is_active:
 			var rate := IndianRoadProfileDataScript.get_fuel_burn_rate(active_route.state_id)
 			if rate > 0.0:
@@ -741,7 +744,7 @@ func _process(delta: float) -> void:
 		_update_tamil_nadu_environment_zones(delta)
 		if is_instance_valid(active_terrain) and is_instance_valid(active_vehicle):
 			TamilNaduTerrainHelper.update_visible_chunks(active_terrain as IndianRoadTerrainV2, active_vehicle.global_position.x)
-		if current_state == ModeState.PLAYING and is_instance_valid(_storm_controller) and is_instance_valid(active_vehicle):
+		if _is_run_live() and is_instance_valid(_storm_controller) and is_instance_valid(active_vehicle):
 			_storm_controller.update(tn_dist_m, delta, active_vehicle, follow_camera, _on_storm_crater_coin_penalty)
 		if is_instance_valid(_tn_weather):
 			_tn_weather.update_weather(tn_dist_m, delta, parallax_bg, parallax_sky_sprite, c_spr_cached, parallax_plains_sprite, m_spr_cached)
@@ -757,10 +760,10 @@ func _process(delta: float) -> void:
 	_apply_multi_blend_modulates()
 	_update_clouds_parallax(delta)
 	if active_route != null and active_route.state_id != "tamil_nadu" and is_instance_valid(_obstacle_runtime):
-		_obstacle_runtime.update(delta, current_state == ModeState.PLAYING)
+		_obstacle_runtime.update(delta, _is_run_live())
 	if is_instance_valid(_gameplay_director):
-		_gameplay_director.update(delta, session_distance_m, current_state == ModeState.PLAYING)
-	if is_instance_valid(_bridge_system) and current_state == ModeState.PLAYING:
+		_gameplay_director.update(delta, session_distance_m, _is_run_live())
+	if is_instance_valid(_bridge_system) and _is_run_live():
 		_bridge_system.update_bridges(delta, active_vehicle, follow_camera)
 	_update_world_rain_fx(delta)
 	_layout_background_to_road(delta)

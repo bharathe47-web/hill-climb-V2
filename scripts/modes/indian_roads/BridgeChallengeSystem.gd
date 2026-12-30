@@ -110,6 +110,7 @@ func reset_for_route(terrain: IndianRoadTerrainV2, state_id: String, total_dista
 			_bridges.append(bi)
 			cutout_spans.append(Vector2(bi.deck_start_x, bi.deck_end_x))
 			reserved.append(Vector2(bi.start_x - 350.0, bi.end_x + 350.0))
+	_lift_pickups_onto_bridges()
 
 	if is_instance_valid(_terrain):
 		_terrain.set_meta("bridge_challenges_count", _bridges.size())
@@ -156,6 +157,40 @@ func _reseat_pickups_above_surfaces() -> void:
 			continue
 		for child in node.get_children():
 			stack.append(child)
+
+## Road surface y of the bridge (ramps + deck) at world x.
+func _get_surface_y(bi: BridgeInstance, x: float) -> float:
+	if x < bi.deck_start_x:
+		var ul := clampf((x - bi.start_x) / (bi.deck_start_x - bi.start_x), 0.0, 1.0)
+		return lerpf(_terrain.get_height_at(x), bi.deck_y_l, ul * ul * (3.0 - 2.0 * ul))
+	if x > bi.deck_end_x:
+		var ur := clampf((x - bi.deck_end_x) / (bi.end_x - bi.deck_end_x), 0.0, 1.0)
+		return lerpf(bi.deck_y_r, _terrain.get_height_at(x), ur * ur * (3.0 - 2.0 * ur))
+	return lerpf(bi.deck_y_l, bi.deck_y_r, (x - bi.deck_start_x) / (bi.deck_end_x - bi.deck_start_x))
+
+## True when a world position is on or above a bridge, not on the road underneath it.
+func is_above_bridge(pos: Vector2) -> bool:
+	if not is_instance_valid(_terrain):
+		return false
+	for bi in _bridges:
+		if pos.x >= bi.start_x and pos.x <= bi.end_x:
+			return pos.y <= _get_surface_y(bi, pos.x)
+	return false
+
+## Pickups are placed on the road before the bridges exist. Raise the ones a bridge covers onto
+## its surface (same height above it), otherwise the player drives over them and cannot reach them.
+func _lift_pickups_onto_bridges() -> void:
+	if _bridges.is_empty() or not is_instance_valid(_terrain.props_container):
+		return
+	for pickup in _terrain.props_container.find_children("*", "Area2D", true, false):
+		if not (pickup is Coin or pickup is FuelPickup):
+			continue
+		var item := pickup as Node2D
+		var px := item.global_position.x
+		for bi in _bridges:
+			if px >= bi.start_x and px <= bi.end_x:
+				item.global_position.y += _get_surface_y(bi, px) - _terrain.get_height_at(px)
+				break
 
 func clear_bridges() -> void:
 	for b in _bridges:

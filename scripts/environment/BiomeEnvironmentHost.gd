@@ -761,7 +761,7 @@ func _enter_transition_to_heaven() -> void:
 
 	# Heaven Ascent Golden Light presentation (Phase 5)
 	if is_instance_valid(_heaven_golden_flash):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_heaven_golden_flash, "color:a", 0.32, 0.35).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_heaven_golden_flash, "color:a", 0.0, 1.3).set_trans(Tween.TRANS_SINE)
 
@@ -857,7 +857,7 @@ func _execute_heaven_biome_swap() -> void:
 	# Secondary golden warmth highlight + chimes at the climb crest
 	play_stinger(STREAM_HEAVEN_STINGER, -7.0)
 	if is_instance_valid(_heaven_golden_flash):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_heaven_golden_flash, "color:a", 0.26, 0.25).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_heaven_golden_flash, "color:a", 0.0, 1.0).set_trans(Tween.TRANS_SINE)
 	var veh := _get_vehicle()
@@ -1133,7 +1133,7 @@ func _on_heaven_exit_break_entered(lip_world_pos: Vector2, _cycle_idx: int, drop
 		_sfx_player.volume_db = -3.0
 		_sfx_player.play()
 	if is_instance_valid(_heaven_golden_flash):
-		var tw_flash := create_tween()
+		var tw_flash := _create_overlay_tween()
 		tw_flash.set_ignore_time_scale(true)
 		tw_flash.tween_interval(0.055)
 		tw_flash.tween_property(_heaven_golden_flash, "color:a", 0.38, 0.04).set_trans(Tween.TRANS_EXPO)
@@ -1147,7 +1147,7 @@ func _execute_heaven_exit_normal_swap() -> void:
 	crossfade_music(STREAM_NORMAL_MUSIC, normal_music_volume_db, music_crossfade_duration)
 	crossfade_ambience(STREAM_NORMAL_AMBIENCE, normal_ambience_volume_db, ambience_crossfade_duration)
 	if is_instance_valid(_cloud_tunnel_overlay):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.24, 0.18).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
 
@@ -1208,7 +1208,7 @@ func _enter_transition_from_heaven() -> void:
 
 	# Cloud Tunnel presentation on return descent (Phase 5)
 	if is_instance_valid(_cloud_tunnel_overlay):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.28, 0.4).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.0, 1.2).set_trans(Tween.TRANS_SINE)
 
@@ -1229,7 +1229,7 @@ func _enter_transition_to_hell() -> void:
 
 	# Hell Descent Atmospheric Darkening & Rumble presentation (Phase 5)
 	if is_instance_valid(_hell_darkness_vignette):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_hell_darkness_vignette, "color:a", 0.38, 0.45).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_hell_darkness_vignette, "color:a", 0.16, 1.0).set_trans(Tween.TRANS_SINE)
 
@@ -1279,7 +1279,7 @@ func _begin_hell_landslide_sequence(cycle_idx: int) -> void:
 		_landslide_scrape_player.play()
 
 	if is_instance_valid(_hell_darkness_vignette):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_hell_darkness_vignette, "color:a", 0.22, 0.45).set_trans(Tween.TRANS_SINE)
 
 	biome_transition_started.emit(current_biome, WorldCycleSchedule.BiomeType.HELL, WorldCycleSchedule.WorldState.LANDSLIDE_TO_HELL)
@@ -1335,12 +1335,12 @@ func _enter_lava_melt_phase(veh: Node, hazard: LavaRiverHazardClass = null) -> v
 			mat.set_shader_parameter("distortion_strength", 0.032)
 
 	if is_instance_valid(_geyser_escape_flash):
-		var tw_f := create_tween()
+		var tw_f := _create_overlay_tween()
 		tw_f.tween_property(_geyser_escape_flash, "color:a", 0.44, 0.25).set_trans(Tween.TRANS_SINE)
 		tw_f.tween_property(_geyser_escape_flash, "color:a", 0.18, maxf(0.5, HELL_MELT_DURATION - 0.35)).set_trans(Tween.TRANS_SINE)
 
 	if is_instance_valid(_hell_darkness_vignette):
-		var tw_v := create_tween()
+		var tw_v := _create_overlay_tween()
 		tw_v.tween_property(_hell_darkness_vignette, "color:a", 0.56, maxf(0.8, HELL_MELT_DURATION * 0.82)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 func _enter_hell_black_hold_phase() -> void:
@@ -1512,12 +1512,12 @@ func _enter_transition_from_hell() -> void:
 
 	# Magma Geyser Escape Eruption Flash presentation (Phase 5)
 	if is_instance_valid(_geyser_escape_flash):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_geyser_escape_flash, "color:a", 0.38, 0.25).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_geyser_escape_flash, "color:a", 0.0, 1.4).set_trans(Tween.TRANS_SINE)
 
 	if is_instance_valid(_hell_darkness_vignette):
-		var tw2 := create_tween()
+		var tw2 := _create_overlay_tween()
 		tw2.tween_property(_hell_darkness_vignette, "color:a", 0.0, 0.8)
 
 ## Plays physical landing sound and tactile camera trauma
@@ -1536,6 +1536,15 @@ func play_landing_thud() -> void:
 func _on_cycle_completed(old_cycle: int, new_cycle: int) -> void:
 	# Cycle rollover verified; state smoothly loops back to Normal Land
 	pass
+
+## Full-screen colour fades. Tracked so a restart can stop them before they tint the new run.
+var _overlay_tweens: Array[Tween] = []
+
+func _create_overlay_tween() -> Tween:
+	_overlay_tweens = _overlay_tweens.filter(func(t: Tween) -> bool: return t.is_valid())
+	var tw := create_tween()
+	_overlay_tweens.append(tw)
+	return tw
 
 func _on_progression_reset() -> void:
 	_abort_heaven_ascent_transition()
@@ -1558,7 +1567,11 @@ func _on_progression_reset() -> void:
 	if hell_environment and hell_environment.has_method("reset_environment_state"):
 		hell_environment.reset_environment_state()
 
-	# Reset overlay alphas to 0.0
+	# Stop fades still running from the old run, then reset overlay alphas to 0.0
+	for tw in _overlay_tweens:
+		if tw.is_valid():
+			tw.kill()
+	_overlay_tweens.clear()
 	if is_instance_valid(_heaven_golden_flash):
 		_heaven_golden_flash.color.a = 0.0
 	if is_instance_valid(_hell_darkness_vignette):
@@ -1740,7 +1753,7 @@ func play_stinger(strm: AudioStream, vol_db: float = -7.0) -> void:
 
 func _on_nitro_launch_activated(_cycle_idx: int) -> void:
 	if is_instance_valid(_heaven_golden_flash):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_heaven_golden_flash, "color:a", 0.45, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_heaven_golden_flash, "color:a", 0.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	play_stinger(STREAM_HEAVEN_STINGER)
@@ -1757,11 +1770,11 @@ func _on_heaven_portal_entered(_portal_dist_m: float, _cycle_idx: int) -> void:
 
 func _on_hell_portal_entered(_portal_dist_m: float, _cycle_idx: int) -> void:
 	if is_instance_valid(_hell_darkness_vignette):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_hell_darkness_vignette, "color:a", 0.65, 0.15)
 		tw.tween_property(_hell_darkness_vignette, "color:a", 0.0, 0.65)
 	if is_instance_valid(_geyser_escape_flash):
-		var tw2 := create_tween()
+		var tw2 := _create_overlay_tween()
 		tw2.tween_property(_geyser_escape_flash, "color:a", 0.35, 0.1)
 		tw2.tween_property(_geyser_escape_flash, "color:a", 0.0, 0.5)
 	play_stinger(STREAM_HELL_RUMBLE)
@@ -1774,7 +1787,7 @@ func _on_hell_portal_entered(_portal_dist_m: float, _cycle_idx: int) -> void:
 func _on_return_portal_entered(_portal_dist_m: float, _cycle_idx: int) -> void:
 	_stop_lava_chase_warning()
 	if is_instance_valid(_cloud_tunnel_overlay):
-		var tw := create_tween()
+		var tw := _create_overlay_tween()
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.4, 0.2)
 		tw.tween_property(_cloud_tunnel_overlay, "color:a", 0.0, 0.6)
 	if is_instance_valid(follow_camera):

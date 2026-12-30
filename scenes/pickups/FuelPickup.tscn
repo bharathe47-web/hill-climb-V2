@@ -70,6 +70,7 @@ color_ramp = SubResource("Gradient_vapor")
 [node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("8_audio")
 volume_db = -3.0
+bus = &"SFX"
 
 [node name="PopupLabel" type="Label" parent="."]
 visible = false

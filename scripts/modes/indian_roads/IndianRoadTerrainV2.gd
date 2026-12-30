@@ -877,7 +877,7 @@ func _spawn_waypoints() -> void:
 		match wp.waypoint_type:
 			WaypointData.WaypointType.CHECKPOINT:
 				var is_tn: bool = active_route != null and active_route.state_id == "tamil_nadu"
-				if is_tn and wp.id == "tn_03_tirunelveli":
+				if wp.get_meta("no_checkpoint_gate", false):
 					# Removed incorrect Tirunelveli highway signboard from Tamil Nadu route
 					continue
 				var is_toll: bool = wp.get_meta("is_toll_plaza", false) if wp.has_meta("is_toll_plaza") else false
@@ -1810,8 +1810,12 @@ func commit_prepared_storm_pothole(prepared: Dictionary) -> bool:
 						targets.append(sub as Node2D)
 			elif ch is Node2D:
 				targets.append(ch as Node2D)
+		var x1 := float(hole_cfg.get("x_end", x0))
 		for ch in targets:
 			var cx := ch.position.x
+			# Pickups over the gap rise with the ramp lip, into the path of the jump
+			if (ch is Coin or ch is FuelPickup) and cx > x0 and cx < x1:
+				cx = x0
 			if cx >= r0 - 10.0 and cx <= x0 + 10.0:
 				var f_off := clampf((cx - _height_cache_min_x) / _height_cache_step - float(patch_lo), 0.0, float(orig_h.size() - 1))
 				var oi := int(floorf(f_off))

@@ -140,19 +140,23 @@ color = Color(0.8, 0.7, 0.55, 0.7)
 [node name="EngineAudio" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("4_engine")
 volume_db = -5.0
+bus = &"SFX"
 
 [node name="LandingAudio" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("5_landing")
 volume_db = -3.0
+bus = &"SFX"
 
 [node name="SkidAudio" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("6_skid")
 volume_db = -80.0
+bus = &"SFX"
 
 [node name="NitroAudio" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("11_turbo")
 volume_db = -2.0
 pitch_scale = 1.4
+bus = &"SFX"
 
 [node name="CrashDetector" type="Area2D" parent="."]
 position = Vector2(0, -34.0)

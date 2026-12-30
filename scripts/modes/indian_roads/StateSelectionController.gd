@@ -222,6 +222,7 @@ func _get_hero_tex(state_id: String, fallback_path: String = "") -> Texture2D:
 func _play_click_sfx() -> void:
 	if _click_sfx == null:
 		_click_sfx = AudioStreamPlayer.new()
+		_click_sfx.bus = &"UI"
 		if ResourceLoader.exists("res://assets/audio/sfx/ui/ui_button_click.wav"):
 			_click_sfx.stream = load("res://assets/audio/sfx/ui/ui_button_click.wav")
 		add_child(_click_sfx)

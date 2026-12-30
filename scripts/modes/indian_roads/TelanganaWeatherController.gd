@@ -8,8 +8,9 @@ extends CanvasLayer
 
 const RendererScript = preload("res://scripts/modes/indian_roads/RhythmRoadRenderer.gd")
 const DUST_COUNT := 64
-const VIEW_W := 1280.0
-const VIEW_H := 720.0
+## Real screen size: phones are wider than 1280 (stretch aspect "expand"). Updated every frame.
+var _view_w := 1280.0
+var _view_h := 720.0
 const CLOUD_TILE_W := 1280.0
 const SUNSET_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/clouds_hyd_sunset.png"
 
@@ -46,8 +47,8 @@ func _init_dust() -> void:
 	rng.seed = 20261204
 	for i in range(DUST_COUNT):
 		_dust_motes.append({
-			"x": rng.randf_range(0.0, VIEW_W),
-			"y": rng.randf_range(260.0, VIEW_H - 90.0),
+			"x": rng.randf_range(0.0, _view_w),
+			"y": rng.randf_range(260.0, _view_h - 90.0),
 			"vx": -rng.randf_range(24.0, 58.0),
 			"vy": rng.randf_range(-6.0, 6.0),
 			"rad": rng.randf_range(1.3, 2.8),
@@ -131,6 +132,10 @@ func update_weather(
 	dist_sprite: Sprite2D,
 	mid_sprite: Sprite2D
 ) -> void:
+	if is_inside_tree():
+		var screen_size := get_viewport().get_visible_rect().size
+		_view_w = maxf(1280.0, screen_size.x)
+		_view_h = maxf(720.0, screen_size.y)
 	_time += delta
 
 	# Distance-driven Hyderabad regional progression (purely reversible for driving in reverse)
@@ -185,9 +190,9 @@ func update_weather(
 			d["x"] = float(d["x"]) + float(d["vx"]) * delta
 			d["y"] = float(d["y"]) + (float(d["vy"]) + sin(_time * 1.6 + float(d["x"]) * 0.02) * 4.0) * delta
 			if float(d["x"]) < -12.0:
-				d["x"] = VIEW_W + 12.0
-			if float(d["y"]) < 240.0 or float(d["y"]) > VIEW_H - 70.0:
-				d["y"] = randf_range(280.0, VIEW_H - 95.0)
+				d["x"] = _view_w + 12.0
+			if float(d["y"]) < 240.0 or float(d["y"]) > _view_h - 70.0:
+				d["y"] = randf_range(280.0, _view_h - 95.0)
 
 	visible = true
 	if is_instance_valid(_overlay):
@@ -200,6 +205,8 @@ class _DeccanWeatherOverlay extends Node2D:
 	func _draw() -> void:
 		if not is_instance_valid(controller):
 			return
+		var view_w := controller._view_w
+		var view_h := controller._view_h
 		var si := controller.sun_intensity
 		var hi := controller.haze_intensity
 		var ov := controller.overcast_intensity
@@ -213,11 +220,11 @@ class _DeccanWeatherOverlay extends Node2D:
 			var mid_ov := Color(0.40, 0.46, 0.56, 0.14 * ov)
 			var bot_ov := Color(0.40, 0.46, 0.56, 0.0)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 0), Vector2(VIEW_W, 0), Vector2(VIEW_W, 250), Vector2(0, 250)]),
+				PackedVector2Array([Vector2(0, 0), Vector2(view_w, 0), Vector2(view_w, 250), Vector2(0, 250)]),
 				PackedColorArray([top_ov, top_ov, mid_ov, mid_ov])
 			)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 250), Vector2(VIEW_W, 250), Vector2(VIEW_W, 430), Vector2(0, 430)]),
+				PackedVector2Array([Vector2(0, 250), Vector2(view_w, 250), Vector2(view_w, 430), Vector2(0, 430)]),
 				PackedColorArray([mid_ov, mid_ov, bot_ov, bot_ov])
 			)
 
@@ -225,11 +232,11 @@ class _DeccanWeatherOverlay extends Node2D:
 			var z_col := Color(0.98, 0.62, 0.32, 0.0)
 			var m_col := Color(0.98, 0.64, 0.34, 0.16 * su)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 140), Vector2(VIEW_W, 140), Vector2(VIEW_W, 430), Vector2(0, 430)]),
+				PackedVector2Array([Vector2(0, 140), Vector2(view_w, 140), Vector2(view_w, 430), Vector2(0, 430)]),
 				PackedColorArray([z_col, z_col, m_col, m_col])
 			)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 430), Vector2(VIEW_W, 430), Vector2(VIEW_W, VIEW_H), Vector2(0, VIEW_H)]),
+				PackedVector2Array([Vector2(0, 430), Vector2(view_w, 430), Vector2(view_w, view_h), Vector2(0, view_h)]),
 				PackedColorArray([m_col, m_col, z_col, z_col])
 			)
 
@@ -238,11 +245,11 @@ class _DeccanWeatherOverlay extends Node2D:
 			var hz0 := Color(0.92, 0.85, 0.74, 0.0)
 			var hz1 := Color(0.92, 0.85, 0.74, 0.18 * hi)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 290), Vector2(VIEW_W, 290), Vector2(VIEW_W, 385), Vector2(0, 385)]),
+				PackedVector2Array([Vector2(0, 290), Vector2(view_w, 290), Vector2(view_w, 385), Vector2(0, 385)]),
 				PackedColorArray([hz0, hz0, hz1, hz1])
 			)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 385), Vector2(VIEW_W, 385), Vector2(VIEW_W, 480), Vector2(0, 480)]),
+				PackedVector2Array([Vector2(0, 385), Vector2(view_w, 385), Vector2(view_w, 480), Vector2(0, 480)]),
 				PackedColorArray([hz1, hz1, hz0, hz0])
 			)
 

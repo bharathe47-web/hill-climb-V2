@@ -76,6 +76,9 @@ var _vehicle: VehicleController = null
 var _hud: Node = null
 var _camera: Node = null
 var _potholes_checked: Dictionary = {}
+var _potholes_bridged: Dictionary = {}
+## Set by the controller; tells whether the car is on a bridge above the road's potholes.
+var bridge_system: BridgeChallengeSystem = null
 
 # Compact floating HUD elements (anchored beneath TopBar left, unobtrusive)
 var _ui_root: Control = null
@@ -150,6 +153,7 @@ func reset_for_route(
 	_guide_timer = START_GUIDE_DURATION_S
 	_guide_dismissed = false
 	_potholes_checked.clear()
+	_potholes_bridged.clear()
 	_restore_time_scale()
 
 	_ensure_ui()
@@ -351,14 +355,18 @@ func _check_pothole_risk_reward() -> void:
 		var hd: Dictionary = holes[i]
 		var x0 := float(hd.get("x_start", 0.0))
 		var x1 := float(hd.get("x_end", x0 + 250.0))
-		if vx >= x0 and vx <= x1 and _vehicle.is_grounded:
+		# Player entered pothole window -> track fastest speed through it once resolved
+		if vx >= x0 and vx <= x1 and is_instance_valid(bridge_system) and bridge_system.is_above_bridge(_vehicle.global_position):
+			_potholes_bridged[i] = true # The bridge carries the car over this part of the hole
+		elif vx >= x0 and vx <= x1 and _vehicle.is_grounded:
 			if kmh > 34.0:
 				_potholes_checked[i] = true
 				var pos := _get_bumper_contact(true)
 				apply_damage(6.0, "OUCH! BRAKE AT BUMPS", 0.28, false, pos["hit"], pos["ground_y"], "front")
 		elif vx > x1 + 40.0:
 			_potholes_checked[i] = true
-			reward_skill_event(25, "SAFE & SMOOTH")
+			if not _potholes_bridged.has(i):
+				reward_skill_event(25, "SAFE & SMOOTH")
 
 func _get_bumper_contact(prefer_front: bool) -> Dictionary:
 	if not is_instance_valid(_vehicle):

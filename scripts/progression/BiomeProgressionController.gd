@@ -176,11 +176,28 @@ func attempt_nitro_launch() -> bool:
 	return true
 
 ## Authoritative distance update function. Resolves cycle index, world state, and progress.
+## The front of the car touches a portal just before its centre reaches the boundary. Hold the
+## boundary distance until the car has caught up, so the biome switches once, not back and forth.
+const PORTAL_HOLD_M: float = 10.0
+var _portal_distance_m: float = -1.0
+
+func enter_portal(boundary_distance_m: float) -> void:
+	if is_paused or is_restart_in_progress:
+		return
+	_portal_distance_m = boundary_distance_m
+	update_distance(boundary_distance_m)
+	_portal_distance_m = boundary_distance_m
+
 func update_distance(new_distance_m: float) -> void:
 	if is_paused or is_restart_in_progress:
 		return
 
 	var safe_dist := maxf(0.0, new_distance_m)
+	if _portal_distance_m >= 0.0:
+		if safe_dist < _portal_distance_m and safe_dist >= _portal_distance_m - PORTAL_HOLD_M:
+			safe_dist = _portal_distance_m
+		else:
+			_portal_distance_m = -1.0
 	current_cumulative_distance = safe_dist
 
 	if is_branching_mode():
@@ -306,6 +323,7 @@ func handle_distance_jump(target_distance_m: float) -> void:
 	update_distance(target_distance_m)
 
 func reset_progression() -> void:
+	_portal_distance_m = -1.0
 	current_cumulative_distance = 0.0
 	current_cycle_index = 0
 	current_encounter_index = 0

@@ -8,8 +8,9 @@ extends CanvasLayer
 
 const MOTE_COUNT := 65
 const RAIN_COUNT := 84
-const VIEW_W := 2200.0
-const VIEW_H := 720.0
+## Real screen size: phones are wider than 1280 (stretch aspect "expand"). Updated every frame.
+var _view_w := 1280.0
+var _view_h := 720.0
 
 var cloud_intensity: float = 0.0
 var dust_intensity: float = 0.0
@@ -47,8 +48,8 @@ func _init_particles() -> void:
 	rng.seed = 20261202
 	for i in range(MOTE_COUNT):
 		_motes.append({
-			"x": rng.randf_range(0.0, VIEW_W),
-			"y": rng.randf_range(210.0, VIEW_H - 95.0),
+			"x": rng.randf_range(0.0, _view_w),
+			"y": rng.randf_range(210.0, _view_h - 95.0),
 			"vx": -rng.randf_range(120.0, 230.0),
 			"vy": rng.randf_range(-10.0, 14.0),
 			"r": rng.randf_range(1.4, 2.8),
@@ -57,8 +58,8 @@ func _init_particles() -> void:
 	for i in range(RAIN_COUNT):
 		var spd := rng.randf_range(540.0, 800.0)
 		_drops.append({
-			"x": rng.randf_range(0.0, VIEW_W + 140.0),
-			"y": rng.randf_range(0.0, VIEW_H),
+			"x": rng.randf_range(0.0, _view_w + 140.0),
+			"y": rng.randf_range(0.0, _view_h),
 			"len": rng.randf_range(15.0, 28.0),
 			"vy": spd,
 			"vx": -spd * rng.randf_range(0.15, 0.22),
@@ -105,6 +106,10 @@ func update_weather(
 	plains_spr: Sprite2D = null,
 	mid_spr: Sprite2D = null
 ) -> void:
+	if is_inside_tree():
+		var screen_size := get_viewport().get_visible_rect().size
+		_view_w = maxf(1280.0, screen_size.x)
+		_view_h = maxf(720.0, screen_size.y)
 	_time += delta
 	current_dist_m = distance_m
 
@@ -174,10 +179,10 @@ func update_weather(
 			var nx := float(m["x"]) + float(m["vx"]) * delta
 			var ny := float(m["y"]) + (float(m["vy"]) + sin(_time * 2.3 + float(i)) * 9.0) * delta
 			if nx < -20.0:
-				nx += VIEW_W + 40.0
+				nx += _view_w + 40.0
 			if ny < 180.0:
-				ny = VIEW_H - 120.0
-			elif ny > VIEW_H - 95.0:
+				ny = _view_h - 120.0
+			elif ny > _view_h - 95.0:
 				ny = 200.0
 			m["x"] = nx
 			m["y"] = ny
@@ -188,9 +193,9 @@ func update_weather(
 			var d: Dictionary = _drops[i]
 			var rx := float(d["x"]) + float(d["vx"]) * delta
 			var ry := float(d["y"]) + float(d["vy"]) * delta
-			if ry > VIEW_H + 30.0 or rx < -40.0:
+			if ry > _view_h + 30.0 or rx < -40.0:
 				ry = -20.0 - fmod(ry, 30.0)
-				rx = fmod(rx + VIEW_W + 180.0, VIEW_W + 140.0)
+				rx = fmod(rx + _view_w + 180.0, _view_w + 140.0)
 			d["x"] = rx
 			d["y"] = ry
 
@@ -204,6 +209,8 @@ class _GujaratAtmosphereOverlay extends Node2D:
 	func _draw() -> void:
 		if controller == null:
 			return
+		var view_w := controller._view_w
+		var view_h := controller._view_h
 		var ci := controller.cloud_intensity
 		var di := controller.dust_intensity
 		var ri := controller.light_rain_intensity
@@ -213,7 +220,7 @@ class _GujaratAtmosphereOverlay extends Node2D:
 		# Cloudy sky soft atmospheric veil (smooth gradient with zero hard bottom edge)
 		if ci > 0.01:
 			draw_polygon(
-				PackedVector2Array([Vector2(0.0, 0.0), Vector2(VIEW_W, 0.0), Vector2(VIEW_W, 280.0), Vector2(0.0, 280.0)]),
+				PackedVector2Array([Vector2(0.0, 0.0), Vector2(view_w, 0.0), Vector2(view_w, 280.0), Vector2(0.0, 280.0)]),
 				PackedColorArray([
 					Color(0.86, 0.90, 0.95, ci * 0.10), Color(0.86, 0.90, 0.95, ci * 0.10),
 					Color(0.86, 0.90, 0.95, 0.0), Color(0.86, 0.90, 0.95, 0.0)
@@ -224,9 +231,9 @@ class _GujaratAtmosphereOverlay extends Node2D:
 
 		# Overcast rainy weather: dark monsoon mist, crisp diagonal rain & road splash ticks
 		if ri > 0.01:
-			draw_rect(Rect2(0.0, 0.0, VIEW_W, VIEW_H), Color(0.20, 0.27, 0.36, ri * 0.16))
+			draw_rect(Rect2(0.0, 0.0, view_w, view_h), Color(0.20, 0.27, 0.36, ri * 0.16))
 			draw_polygon(
-				PackedVector2Array([Vector2(0.0, 190.0), Vector2(VIEW_W, 190.0), Vector2(VIEW_W, 430.0), Vector2(0.0, 430.0)]),
+				PackedVector2Array([Vector2(0.0, 190.0), Vector2(view_w, 190.0), Vector2(view_w, 430.0), Vector2(0.0, 430.0)]),
 				PackedColorArray([
 					Color(0.68, 0.74, 0.82, 0.0), Color(0.68, 0.74, 0.82, 0.0),
 					Color(0.68, 0.74, 0.82, ri * 0.08), Color(0.68, 0.74, 0.82, ri * 0.08)
@@ -244,14 +251,14 @@ class _GujaratAtmosphereOverlay extends Node2D:
 		# Golden-hour sunset glow over the White Rann salt flats (seamless smooth vertical falloff)
 		if si > 0.01:
 			draw_polygon(
-				PackedVector2Array([Vector2(0.0, 0.0), Vector2(VIEW_W, 0.0), Vector2(VIEW_W, 385.0), Vector2(0.0, 385.0)]),
+				PackedVector2Array([Vector2(0.0, 0.0), Vector2(view_w, 0.0), Vector2(view_w, 385.0), Vector2(0.0, 385.0)]),
 				PackedColorArray([
 					Color(0.98, 0.56, 0.24, si * 0.22), Color(0.98, 0.56, 0.24, si * 0.22),
 					Color(1.0, 0.78, 0.44, 0.0), Color(1.0, 0.78, 0.44, 0.0)
 				])
 			)
 			draw_polygon(
-				PackedVector2Array([Vector2(0.0, 160.0), Vector2(VIEW_W, 160.0), Vector2(VIEW_W, 420.0), Vector2(0.0, 420.0)]),
+				PackedVector2Array([Vector2(0.0, 160.0), Vector2(view_w, 160.0), Vector2(view_w, 420.0), Vector2(0.0, 420.0)]),
 				PackedColorArray([
 					Color(1.0, 0.76, 0.42, 0.0), Color(1.0, 0.76, 0.42, 0.0),
 					Color(1.0, 0.82, 0.50, si * 0.14), Color(1.0, 0.82, 0.50, si * 0.14)

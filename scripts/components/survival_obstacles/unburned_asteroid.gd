@@ -144,6 +144,7 @@ func _play_impact_sound() -> void:
 	if SFX_IMPACT:
 		var asp := AudioStreamPlayer2D.new()
 		asp.stream = SFX_IMPACT
+		asp.bus = &"SFX"
 		asp.volume_db = -4.0
 		asp.global_position = global_position
 		var parent_node := get_parent()

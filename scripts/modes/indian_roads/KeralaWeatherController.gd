@@ -7,8 +7,9 @@ extends CanvasLayer
 ## soft vertex-alpha mountain valley mist, and continuous diagonal rainfall streaks.
 
 const DROP_COUNT := 132
-const VIEW_W := 2200.0
-const VIEW_H := 720.0
+## Real screen size: phones are wider than 1280 (stretch aspect "expand"). Updated every frame.
+var _view_w := 1280.0
+var _view_h := 720.0
 const CLOUD_TILE_W := 1920.0
 const MONSOON_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_monsoon.png"
 
@@ -48,8 +49,8 @@ func _init_drops() -> void:
 	for i in range(DROP_COUNT):
 		var spd := rng.randf_range(640.0, 960.0)
 		_drops.append({
-			"x": rng.randf_range(0.0, VIEW_W + 180.0),
-			"y": rng.randf_range(0.0, VIEW_H),
+			"x": rng.randf_range(0.0, _view_w + 180.0),
+			"y": rng.randf_range(0.0, _view_h),
 			"len": rng.randf_range(16.0, 34.0),
 			"vy": spd,
 			"vx": -spd * rng.randf_range(0.16, 0.24),
@@ -134,6 +135,10 @@ func update_weather(
 	dist_sprite: Sprite2D,
 	mid_sprite: Sprite2D
 ) -> void:
+	if is_inside_tree():
+		var screen_size := get_viewport().get_visible_rect().size
+		_view_w = maxf(1280.0, screen_size.x)
+		_view_h = maxf(720.0, screen_size.y)
 	_time += delta
 	# Subtle forest/gorge humidity across 680-1260m, deepening into full Western Ghats monsoon (1260-1800m)
 	var pre_haze := smoothstep(680.0, 1260.0, distance_m) * 0.25
@@ -181,9 +186,9 @@ func update_weather(
 			var d := _drops[i]
 			d["x"] += d["vx"] * delta
 			d["y"] += d["vy"] * delta
-			if d["y"] > VIEW_H + 24.0 or d["x"] < -40.0:
+			if d["y"] > _view_h + 24.0 or d["x"] < -40.0:
 				d["y"] = -randf_range(6.0, 48.0)
-				d["x"] = randf_range(-20.0, VIEW_W + 180.0)
+				d["x"] = randf_range(-20.0, _view_w + 180.0)
 
 	visible = active
 	if active and is_instance_valid(_canvas):
@@ -196,6 +201,8 @@ class _MonsoonOverlay extends Node2D:
 	func _draw() -> void:
 		if not is_instance_valid(controller):
 			return
+		var view_w := controller._view_w
+		var view_h := controller._view_h
 		var ov := controller.overcast_intensity
 		var mi := controller.mist_intensity
 		var ri := controller.rain_intensity
@@ -206,11 +213,11 @@ class _MonsoonOverlay extends Node2D:
 			var mid_c := Color(0.16, 0.22, 0.30, 0.18 * ov)
 			var bot_c := Color(0.22, 0.28, 0.34, 0.06 * ov)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 0), Vector2(VIEW_W, 0), Vector2(VIEW_W, 340), Vector2(0, 340)]),
+				PackedVector2Array([Vector2(0, 0), Vector2(view_w, 0), Vector2(view_w, 340), Vector2(0, 340)]),
 				PackedColorArray([top_c, top_c, mid_c, mid_c])
 			)
 			draw_polygon(
-				PackedVector2Array([Vector2(0, 340), Vector2(VIEW_W, 340), Vector2(VIEW_W, VIEW_H), Vector2(0, VIEW_H)]),
+				PackedVector2Array([Vector2(0, 340), Vector2(view_w, 340), Vector2(view_w, view_h), Vector2(0, view_h)]),
 				PackedColorArray([mid_c, mid_c, bot_c, bot_c])
 			)
 
@@ -228,11 +235,11 @@ class _MonsoonOverlay extends Node2D:
 				var z_col := Color(0.76, 0.83, 0.88, 0.0)
 				var m_col := Color(0.76, 0.83, 0.88, b["a"])
 				draw_polygon(
-					PackedVector2Array([Vector2(0, yc - half_h), Vector2(VIEW_W, yc - half_h), Vector2(VIEW_W, yc), Vector2(0, yc)]),
+					PackedVector2Array([Vector2(0, yc - half_h), Vector2(view_w, yc - half_h), Vector2(view_w, yc), Vector2(0, yc)]),
 					PackedColorArray([z_col, z_col, m_col, m_col])
 				)
 				draw_polygon(
-					PackedVector2Array([Vector2(0, yc), Vector2(VIEW_W, yc), Vector2(VIEW_W, yc + half_h), Vector2(0, yc + half_h)]),
+					PackedVector2Array([Vector2(0, yc), Vector2(view_w, yc), Vector2(view_w, yc + half_h), Vector2(0, yc + half_h)]),
 					PackedColorArray([m_col, m_col, z_col, z_col])
 				)
 
