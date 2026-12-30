@@ -25,6 +25,7 @@ func _run_tests() -> void:
 	# -----------------------------------------------------------------
 	print("-> [1/5] Bootstrapping Main.tscn into Viewport...")
 	var main_inst: MainController = MainScene.instantiate() as MainController
+	main_inst.show_loading_screen_on_start = false
 	root.add_child(main_inst)
 
 	for f in range(5):

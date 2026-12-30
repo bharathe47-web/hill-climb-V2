@@ -26,6 +26,7 @@ func _run_all() -> void:
 
 	# 1. Boot Main scene -> MainMenu
 	var main := MainScene.instantiate() as MainController
+	main.show_loading_screen_on_start = false
 	root.add_child(main)
 	for i in range(3):
 		await process_frame

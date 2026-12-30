@@ -86,6 +86,12 @@ func _lift_all() -> void:
 	paused = false
 	await _frames(2)
 
+## Modes load in the background; wait until the requested one is on screen.
+func _loaded() -> void:
+	var t0 := Time.get_ticks_msec()
+	while not _main._pending_load_path.is_empty() and Time.get_ticks_msec() - t0 < 20000:
+		await process_frame
+
 func _open(mode: String) -> void:
 	await _lift_all()
 	match mode:
@@ -93,8 +99,10 @@ func _open(mode: String) -> void:
 		"survival": _main.load_survival(0)
 		"roads":
 			_main.load_indian_roads()
+			await _loaded()
 			await _frames(6)
 			_scene().start_route(_scene().active_route)
+	await _loaded()
 	await _frames(15)
 
 func _car() -> RigidBody2D:
@@ -182,6 +190,7 @@ func _test_menus() -> void:
 	_check(not is_instance_valid(_main._settings_instance), "settings: Back closes Settings")
 	_check(_is_menu() and not _scene().quit_dialog.visible, "settings: no quit question opens underneath")
 	_main.load_garage()
+	await _loaded()
 	await _frames(6)
 	_scene()._on_crown_pressed()
 	await _back()
@@ -189,6 +198,7 @@ func _test_menus() -> void:
 	await _back()
 	_check(_is_menu() and not _scene().quit_dialog.visible, "garage: Back returns to the main menu only")
 	_main.load_indian_roads()
+	await _loaded()
 	await _frames(8)
 	await _back()
 	_check(_is_menu() and not _scene().quit_dialog.visible, "route selection: Back returns to the main menu only")

@@ -12,8 +12,8 @@ const SURVIVAL_SCENE_PATH := "res://scenes/modes/survival/Survival.tscn"
 const INDIAN_ROADS_SCENE_PATH := "res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadsModeV2.tscn"
 const LOADING_SCENE_PATH := "res://scenes/loading/CarDestructionLoadingScreen.tscn"
 
-## Optional overrides. Left empty, each mode loads on demand via load_threaded_request behind
-## a lightweight loading overlay and is released when returning to the menu.
+## Optional overrides. Left empty, each mode loads on demand via load_threaded_request while
+## the menu stays on screen, and is released when returning to the menu.
 @export var default_game_scene: PackedScene
 @export var default_menu_scene: PackedScene
 @export var default_survival_scene: PackedScene
@@ -32,53 +32,16 @@ var _settings_instance: Node = null
 var _pending_load_path: String = ""
 var _pending_load_kind: String = ""
 var _pending_survival_diff: int = -1
-var _light_loader_layer: CanvasLayer = null
-var _light_loader_bar: ProgressBar = null
-var _light_loader_label: Label = null
 
 func _ready() -> void:
 	set_process(false)
 	_apply_startup_audio_settings()
-	if start_with_menu:
+	if start_with_menu and show_loading_screen_on_start:
+		load_startup_loading_screen()
+	elif start_with_menu:
 		load_menu()
 	else:
 		load_game()
-
-## Lightweight on-demand loading overlay (zero atlas textures, ~0 KB VRAM).
-func _show_light_loader(title: String = "LOADING...") -> void:
-	if not is_instance_valid(_light_loader_layer):
-		_light_loader_layer = CanvasLayer.new()
-		_light_loader_layer.name = "LightLoadingLayer"
-		_light_loader_layer.layer = 90
-		var bg := ColorRect.new()
-		bg.color = Color(0.08, 0.09, 0.12, 0.96)
-		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_light_loader_layer.add_child(bg)
-		var center := CenterContainer.new()
-		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg.add_child(center)
-		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 14)
-		center.add_child(box)
-		_light_loader_label = Label.new()
-		_light_loader_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_light_loader_label.add_theme_font_size_override("font_size", 24)
-		_light_loader_label.add_theme_color_override("font_color", Color(0.98, 0.9, 0.7))
-		box.add_child(_light_loader_label)
-		_light_loader_bar = ProgressBar.new()
-		_light_loader_bar.custom_minimum_size = Vector2(320.0, 22.0)
-		_light_loader_bar.max_value = 100.0
-		_light_loader_bar.show_percentage = true
-		box.add_child(_light_loader_bar)
-		add_child(_light_loader_layer)
-	_light_loader_label.text = title
-	_light_loader_bar.value = 0.0
-	_light_loader_layer.visible = true
-
-func _hide_light_loader() -> void:
-	if is_instance_valid(_light_loader_layer):
-		_light_loader_layer.visible = false
 
 ## Releases non-menu scene references so closed modes can be garbage-collected from RAM/VRAM.
 func _release_mode_scene_refs() -> void:
@@ -87,21 +50,38 @@ func _release_mode_scene_refs() -> void:
 	default_indian_roads_scene = null
 	default_garage_scene = null
 
-## Kept for callers referencing the old startup helper; now opens the menu directly without the 90 MB atlas.
+## Plays the car destruction animation once, when the app starts. Only the menu and settings load
+## behind it; modes still load on demand, so they do not add to the animation's texture memory.
 func load_startup_loading_screen() -> void:
-	load_menu()
+	# Loaded on demand and not kept, so its textures are freed again afterwards.
+	_switch_scene(load(LOADING_SCENE_PATH) as PackedScene)
+	var screen := current_scene_node as CarDestructionLoadingScreen
+	if screen == null:
+		load_menu()
+		return
+	screen.resources_ready.connect(func(scenes: Dictionary):
+		# The screen stays on top while the menu is built, then shows 100 % and frees itself.
+		current_scene_node = null
+		if default_menu_scene == null:
+			default_menu_scene = scenes[MENU_SCENE_PATH]
+		if default_settings_scene == null:
+			default_settings_scene = scenes[SETTINGS_SCENE_PATH]
+		load_menu()
+		screen.complete()
+	)
+	screen.loading_failed.connect(func(_path: String): load_menu())
+	screen.begin(PackedStringArray([MENU_SCENE_PATH, SETTINGS_SCENE_PATH]))
 
-func _begin_threaded_mode_load(path: String, kind: String, label: String) -> void:
+## No loading screen: the current scene stays until the mode is ready.
+func _begin_threaded_mode_load(path: String, kind: String) -> void:
+	if not _pending_load_path.is_empty():
+		return  # The menu is still usable while a mode loads; ignore further mode clicks.
 	if not is_instance_valid(scene_container):
 		scene_container = get_node_or_null("SceneContainer")
 	if not is_instance_valid(scene_container):
 		push_error("MainController: SceneContainer is missing!")
 		return
-	if is_instance_valid(current_scene_node):
-		current_scene_node.queue_free()
-		current_scene_node = null
 	_release_mode_scene_refs()
-	_show_light_loader(label)
 	_pending_load_path = path
 	_pending_load_kind = kind
 	var err := ResourceLoader.load_threaded_request(path, "PackedScene")
@@ -115,10 +95,7 @@ func _process(_delta: float) -> void:
 	if _pending_load_path.is_empty():
 		set_process(false)
 		return
-	var prog: Array = []
-	var status := ResourceLoader.load_threaded_get_status(_pending_load_path, prog)
-	if not prog.is_empty() and is_instance_valid(_light_loader_bar):
-		_light_loader_bar.value = clampf(float(prog[0]) * 100.0, 0.0, 100.0)
+	var status := ResourceLoader.load_threaded_get_status(_pending_load_path)
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
 		var packed := ResourceLoader.load_threaded_get(_pending_load_path) as PackedScene
 		_finish_mode_load(packed)
@@ -127,7 +104,6 @@ func _process(_delta: float) -> void:
 		_pending_load_path = ""
 		_pending_load_kind = ""
 		set_process(false)
-		_hide_light_loader()
 		load_menu()
 
 func _finish_mode_load(packed: PackedScene) -> void:
@@ -135,10 +111,10 @@ func _finish_mode_load(packed: PackedScene) -> void:
 	_pending_load_path = ""
 	_pending_load_kind = ""
 	set_process(false)
-	_hide_light_loader()
 	if packed == null:
 		load_menu()
 		return
+	_switch_scene(null)
 	match kind:
 		"game":
 			_instantiate_game(packed)
@@ -176,7 +152,6 @@ func load_menu() -> void:
 	_pending_load_path = ""
 	_pending_load_kind = ""
 	set_process(false)
-	_hide_light_loader()
 	_release_mode_scene_refs()
 	default_menu_scene = _scene_or_load(default_menu_scene, MENU_SCENE_PATH)
 	_switch_scene(default_menu_scene)
@@ -238,7 +213,7 @@ func load_game() -> void:
 		_switch_scene(null)
 		_instantiate_game(default_game_scene)
 		return
-	_begin_threaded_mode_load(GAME_SCENE_PATH, "game", "LOADING ENDLESS...")
+	_begin_threaded_mode_load(GAME_SCENE_PATH, "game")
 
 func load_survival(difficulty: int = -1) -> void:
 	_pending_survival_diff = difficulty
@@ -246,21 +221,21 @@ func load_survival(difficulty: int = -1) -> void:
 		_switch_scene(null)
 		_instantiate_survival(default_survival_scene, difficulty)
 		return
-	_begin_threaded_mode_load(SURVIVAL_SCENE_PATH, "survival", "LOADING SURVIVAL...")
+	_begin_threaded_mode_load(SURVIVAL_SCENE_PATH, "survival")
 
 func load_garage() -> void:
 	if default_garage_scene != null:
 		_switch_scene(null)
 		_instantiate_simple_mode(default_garage_scene)
 		return
-	_begin_threaded_mode_load(GARAGE_SCENE_PATH, "garage", "LOADING GARAGE...")
+	_begin_threaded_mode_load(GARAGE_SCENE_PATH, "garage")
 
 func load_indian_roads() -> void:
 	if default_indian_roads_scene != null:
 		_switch_scene(null)
 		_instantiate_simple_mode(default_indian_roads_scene)
 		return
-	_begin_threaded_mode_load(INDIAN_ROADS_SCENE_PATH, "indian_roads", "LOADING INDIAN ROADS...")
+	_begin_threaded_mode_load(INDIAN_ROADS_SCENE_PATH, "indian_roads")
 
 func _switch_scene(new_scene: PackedScene) -> void:
 	close_settings()
