@@ -395,7 +395,8 @@ func _on_crown_pressed() -> void:
 func _on_share_pressed() -> void:
 	_play_sfx("res://assets/garage/06_audio/ui/sfx_nav_feedback.wav")
 	var v_name: String = _vehicles[_current_index].get("display_name", "Vehicle")
-	_show_info_dialog("SHARE GARAGE", "Showcase: %s ready for driving!\nScreenshot and vehicle profile link copied." % v_name)
+	DisplayServer.clipboard_set("I'm driving the %s in Hill Climb! My best distance: %d m." % [v_name, int(SaveManager.get_best_distance())])
+	_show_info_dialog("SHARE GARAGE", "Showcase: %s ready for driving!\nMessage copied. Paste it in any chat to share." % v_name)
 
 func _show_info_dialog(title: String, body: String) -> void:
 	if is_instance_valid(info_dialog):

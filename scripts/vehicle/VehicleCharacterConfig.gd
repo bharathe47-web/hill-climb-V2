@@ -112,61 +112,66 @@ const VEHICLES: Dictionary = {
 		"height": 150.0
 	},
 	"ambulance": {
+		# Glass only: the mirror and the black corner panel stay in front of the driver.
 		"type": "car",
 		"layer": LAYER_WINDOW,
-		"center": Vector2(583, 140),
-		"height": 135.0,
-		"window": [Vector2(521, 68), Vector2(589, 68), Vector2(633, 138), Vector2(632, 148), Vector2(521, 148)],
+		"center": Vector2(543, 122),
+		"height": 95.0,
+		"window": [Vector2(498, 73), Vector2(550, 73), Vector2(558, 79), Vector2(586, 118), Vector2(586, 127), Vector2(571.5, 127), Vector2(571.5, 139), Vector2(498, 139), Vector2(494.5, 135), Vector2(494.5, 77)],
 		"glass_alpha": 0.28,
-		"frame_lum": Vector2(0.2, 0.45)
+		"frame_lum": Vector2(-1.0, -0.5)
 	},
 	"ice_cream_van": {
+		# Second and third panes; the bar between them stays in front of the driver.
 		"type": "car",
 		"layer": LAYER_WINDOW,
-		"center": Vector2(485, 520),
-		"height": 200.0,
-		"window": [Vector2(408, 418), Vector2(505, 418), Vector2(505, 560), Vector2(408, 560)],
+		"center": Vector2(498, 581),
+		"height": 172.0,
+		"window": [Vector2(411, 494), Vector2(501, 494), Vector2(501, 574), Vector2(412, 574), Vector2(412, 586), Vector2(501, 586), Vector2(501, 663), Vector2(411, 663)],
 		"glass_alpha": 0.28,
-		"frame_lum": Vector2(0.35, 0.55)
+		"frame_lum": Vector2(-1.0, -0.5)
 	},
 	"swat_van": {
+		# Glass only, inside the bolted frame.
 		"type": "car",
 		"layer": LAYER_WINDOW,
-		"center": Vector2(1070, 290),
-		"height": 250.0,
-		"window": [Vector2(912, 176), Vector2(1085, 176), Vector2(1150, 268), Vector2(1150, 330), Vector2(912, 330)],
+		"center": Vector2(1032, 278),
+		"height": 145.0,
+		"window": [Vector2(954, 204), Vector2(1072, 204), Vector2(1149, 308), Vector2(1149, 332), Vector2(1110, 332), Vector2(1063, 301), Vector2(954, 301)],
 		"glass_alpha": 0.3,
-		"frame_lum": Vector2(0.1, 0.22)
+		"frame_lum": Vector2(-1.0, -0.5)
 	},
 	"armored_humvee": {
+		# Glass only, inside the bolted frame.
 		"type": "car",
 		"layer": LAYER_WINDOW,
-		"center": Vector2(440, 190),
-		"height": 135.0,
-		"window": [Vector2(372, 121), Vector2(478, 121), Vector2(478, 196), Vector2(372, 196)],
+		"center": Vector2(427, 178),
+		"height": 100.0,
+		"window": [Vector2(379, 126), Vector2(469, 126), Vector2(471, 128), Vector2(471, 191), Vector2(469, 193), Vector2(379, 193), Vector2(377, 191), Vector2(377, 128)],
 		"glass_alpha": 0.15,
-		"frame_lum": Vector2(0.15, 0.4)
+		"frame_lum": Vector2(-1.0, -0.5)
 	},
 	"bigfoot_monster": {
+		# Glass only: stops at the roof line above and at the door mirror in front.
 		"type": "car",
 		"layer": LAYER_WINDOW,
-		"center": Vector2(1290, 350),
-		"height": 225.0,
-		"window": [Vector2(1078, 246), Vector2(1300, 240), Vector2(1467, 345), Vector2(1467, 380), Vector2(1078, 380)],
+		"center": Vector2(1200, 400),
+		"height": 190.0,
+		"window": [Vector2(1080, 305), Vector2(1090, 302), Vector2(1200, 302), Vector2(1240, 308), Vector2(1280, 321), Vector2(1320, 340), Vector2(1386, 376), Vector2(1386, 434), Vector2(1092, 434), Vector2(1086, 428)],
 		"glass_alpha": 0.3,
-		"frame_lum": Vector2(0.02, 0.07)
+		"frame_lum": Vector2(-1.0, -0.5)
 	},
 	"blue_flame_truck": {
 		"type": "car",
 		"layer": LAYER_BEHIND,
-		"center": Vector2(330, 100),
-		"height": 180.0
+		"center": Vector2(283, 58),
+		"height": 150.0
 	},
 	"hillclimb_monster": {
 		"type": "car",
 		"layer": LAYER_BEHIND,
-		"center": Vector2(330, 100),
-		"height": 180.0
+		"center": Vector2(283, 58),
+		"height": 150.0
 	},
 	"trophy_truck": {
 		"type": "car",
@@ -182,9 +187,16 @@ const VEHICLES: Dictionary = {
 	},
 	"dune_buggy": {
 		"type": "car",
-		"layer": LAYER_BEHIND,
-		"center": Vector2(300, 40),
-		"height": 160.0
+		# Open cockpit: the window follows the top edge of the FRONT rim, so the driver sits between the
+		# back rim (behind him) and the front rim (over his lap). No glass, so no tint and no redraw.
+		"layer": LAYER_WINDOW,
+		"center": Vector2(268, 18),
+		"height": 180.0,
+		"window": [Vector2(60, -260), Vector2(60, 30), Vector2(167, 40), Vector2(178, 46), Vector2(196, 49.6), Vector2(220, 53), Vector2(240, 54.4), Vector2(264, 55.4), Vector2(290, 54.4), Vector2(307, 53), Vector2(330, 49.6), Vector2(348, 46), Vector2(360, 41), Vector2(470, 30), Vector2(470, -260)],
+		"glass_alpha": 0.0,
+		"frame_lum": Vector2(-1.0, -0.5),
+		# Open top: keep the normal car head motion instead of the restrained closed-window one.
+		"motion_overrides": {"max_head_deg": 16.0, "max_bounce_px": 5.5, "accel_head_sens": 0.0125}
 	},
 	"racing_superbike": {
 		"type": "bike",

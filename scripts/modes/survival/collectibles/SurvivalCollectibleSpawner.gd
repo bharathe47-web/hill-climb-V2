@@ -107,6 +107,13 @@ func set_gems_suppressed(suppressed: bool) -> void:
 			if child is SurvivalGem and not (child as SurvivalGem).is_collected:
 				(child as SurvivalGem).set_shield_suppressed(suppressed)
 
+## Adds bonus run coins (e.g., stunt rewards) and notifies listeners.
+func add_coins(amount: int) -> void:
+	if amount <= 0:
+		return
+	coins_collected += amount
+	coins_changed.emit(coins_collected)
+
 ## Deducts collected run coins (e.g., buying optional Survival nitro) and notifies listeners.
 func spend_coins(amount: int) -> bool:
 	if amount < 0 or coins_collected < amount:

@@ -1636,19 +1636,23 @@ func _on_distance_updated(new_distance: float) -> void:
 			_milestones_reached.append(m)
 			show_toast("🏁 %d METERS REACHED! 🏁" % m, "Keep Climbing!", Color(0.25, 0.9, 0.55))
 
-func _on_trick_performed(trick_name: String, reward_coins: int) -> void:
+## Pays stunt coins to whichever mode is running (Endless or Survival).
+func _award_stunt_coins(amount: int) -> void:
 	if is_instance_valid(game_manager_ref) and game_manager_ref.has_method("add_coins"):
-		game_manager_ref.add_coins(reward_coins)
+		game_manager_ref.add_coins(amount)
+	elif is_instance_valid(_survival_controller_ref) and _survival_controller_ref.has_method("add_coins"):
+		_survival_controller_ref.add_coins(amount)
+
+func _on_trick_performed(trick_name: String, reward_coins: int) -> void:
+	_award_stunt_coins(reward_coins)
 	show_toast("★ %s! ★" % trick_name.to_upper(), "+%d Coins" % reward_coins, Color(1.0, 0.85, 0.2))
 
 func _on_airtime_landed(duration: float, reward_coins: int) -> void:
-	if is_instance_valid(game_manager_ref) and game_manager_ref.has_method("add_coins"):
-		game_manager_ref.add_coins(reward_coins)
+	_award_stunt_coins(reward_coins)
 	show_toast("★ BIG AIR! (%.1fs) ★" % duration, "+%d Coins" % reward_coins, Color(0.35, 0.85, 1.0))
 
 func _on_clean_landed(bonus_coins: int) -> void:
-	if is_instance_valid(game_manager_ref) and game_manager_ref.has_method("add_coins"):
-		game_manager_ref.add_coins(bonus_coins)
+	_award_stunt_coins(bonus_coins)
 	show_toast("CLEAN LANDING!", "+%d Coins" % bonus_coins, Color(0.35, 0.95, 0.45))
 
 func _on_fuel_updated(current: float, max_val: float) -> void:

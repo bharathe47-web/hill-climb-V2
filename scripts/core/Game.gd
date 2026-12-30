@@ -379,6 +379,8 @@ func _on_run_finished(_dist: float, _coins: int = 0, _reason: String = "") -> vo
 		music_player.volume_db = -22.0
 
 func _process(delta: float) -> void:
+	if is_instance_valid(pause_menu) and pause_menu.handled_key_this_frame():
+		return
 	if Input.is_action_just_pressed("restart"):
 		restart_game()
 		return
@@ -481,6 +483,7 @@ func execute_restart_transaction() -> void:
 	# PHASE 1: FREEZE
 	get_tree().paused = false
 	if is_instance_valid(game_manager):
+		game_manager.save_abandoned_run()
 		game_manager.set("is_restart_in_progress", true)
 		game_manager.current_state = GameManagerScript.RunState.READY
 	if is_instance_valid(prog_ctrl):
@@ -591,7 +594,11 @@ func _notification(what: int) -> void:
 		# Deferred so a screen opened by this press can't receive the same Back press.
 		_on_back_requested.call_deferred()
 	elif MobileSupport.is_going_to_background(what):
+		if is_instance_valid(game_manager):
+			game_manager.save_run_progress()
 		_pause_run_if_playing()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(game_manager):
+		game_manager.save_run_progress()
 
 ## Android Back: driving = pause, paused = resume, Game Over = main menu.
 func _on_back_requested() -> void:
@@ -618,6 +625,7 @@ func restart_game() -> void:
 
 func exit_to_main_menu() -> void:
 	if is_instance_valid(game_manager):
+		game_manager.save_abandoned_run()
 		game_manager.pause_run(false)
 	else:
 		get_tree().paused = false

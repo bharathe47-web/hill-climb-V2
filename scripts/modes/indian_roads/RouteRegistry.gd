@@ -77,13 +77,16 @@ static func get_required_state_for(state_id: String) -> String:
 		return STATE_NAMES.get(prev_id, prev_id)
 	return ""
 
+## Marks a route complete. Returns the next state only if this completion newly unlocked it, else "".
 static func complete_route(state_id: String) -> String:
 	var idx := STATE_ORDER.find(state_id)
 	var next_unlocked_id := ""
 
 	if idx >= 0 and idx + 1 < STATE_ORDER.size():
-		next_unlocked_id = STATE_ORDER[idx + 1]
-		unlock_state(next_unlocked_id)
+		var next_id := STATE_ORDER[idx + 1]
+		if not is_state_unlocked(next_id):
+			next_unlocked_id = next_id
+		unlock_state(next_id)
 
 	var data := SaveManager.load_save()
 	var completed: Array = data.get("completed_routes", [])
@@ -166,6 +169,7 @@ static func get_tamil_nadu_route() -> RouteData:
 	wp2.announcement_text = "CHECKPOINT 1 CLEARED: TIRUNELVELI (TN-03)"
 	wp2.coins_reward = 100
 	wp2.set_meta("is_toll_plaza", false)
+	wp2.set_meta("no_checkpoint_gate", true)
 	r.waypoints.append(wp2)
 
 	# 4. TN-04: Kovilpatti (300m - LANDMARK)

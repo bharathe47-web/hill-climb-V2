@@ -405,7 +405,6 @@ static func _resolve_parent_container(terrain: Node2D, state_id: String, world_x
 	match state_id:
 		"goa":
 			meta_key = "_goa_prop_chunks"
-			chunk_w = 1600.0
 		"kerala":
 			meta_key = "_kerala_prop_chunks"
 		"rajasthan":

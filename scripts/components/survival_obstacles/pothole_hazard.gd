@@ -76,12 +76,16 @@ func _on_area_entered(area: Area2D) -> void:
 
 func _handle_vehicle_interaction(node: Node2D) -> void:
 	var root_veh: Node2D = null
-	if node.is_in_group("vehicle") or node is VehicleController or node.name == "Vehicle":
+	# The wheels are in group "vehicle" too, so resolve them to their car before that group check;
+	# otherwise the chassis and each wheel count as separate vehicles.
+	if node is VehicleController:
 		root_veh = node
-	elif node.owner is VehicleController or (is_instance_valid(node.owner) and node.owner.is_in_group("vehicle")):
-		root_veh = node.owner as Node2D
 	elif is_instance_valid(node.get_parent()) and node.get_parent() is VehicleController:
 		root_veh = node.get_parent() as Node2D
+	elif node.owner is VehicleController or (is_instance_valid(node.owner) and node.owner.is_in_group("vehicle")):
+		root_veh = node.owner as Node2D
+	elif node.is_in_group("vehicle") or node.name == "Vehicle":
+		root_veh = node
 
 	if not is_instance_valid(root_veh):
 		return
@@ -104,6 +108,10 @@ func _handle_vehicle_interaction(node: Node2D) -> void:
 	# Apply speed reduction penalty
 	if "linear_velocity" in root_veh:
 		root_veh.linear_velocity.x *= speed_penalty_factor
+	# Slow the wheels with the chassis so they do not drag it back up to speed
+	for wheel in [root_veh.get("rear_wheel"), root_veh.get("front_wheel")]:
+		if wheel is RigidBody2D:
+			(wheel as RigidBody2D).linear_velocity.x *= speed_penalty_factor
 
 	# Apply chassis physical suspension bounce jolt
 	if root_veh is RigidBody2D:

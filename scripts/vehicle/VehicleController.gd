@@ -1116,10 +1116,10 @@ func _track_stunts(delta: float) -> void:
 		# Check completed 360 degree flips (TAU radians)
 		if air_rotation_accum >= TAU * 0.95:
 			air_rotation_accum -= TAU
-			trick_performed.emit("Backflip", 20)
+			trick_performed.emit("Frontflip", 20)
 		elif air_rotation_accum <= -TAU * 0.95:
 			air_rotation_accum += TAU
-			trick_performed.emit("Frontflip", 20)
+			trick_performed.emit("Backflip", 20)
 		wheelie_time = 0.0
 	else:
 		# Vehicle just landed from airborne

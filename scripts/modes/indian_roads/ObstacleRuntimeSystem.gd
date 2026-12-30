@@ -342,7 +342,12 @@ func _check_hazard_collision(h: Dictionary, spec: Dictionary, dx: float, veh_y: 
 
 	if behavior == Config.Behavior.MOVING:
 		var half_w := (spec.get("collision_extent", Vector2(40, 28)) as Vector2).x
-		if absf(dx) <= half_w + 30.0 and _impact_cooldown_s <= 0.0:
+		if absf(dx) > half_w + 30.0:
+			return
+		# Slow contact, or a truck coming from behind: it gives way instead of hitting the player.
+		if dx <= 0.0 or kmh <= limit_kmh:
+			h["yield_until_s"] = _elapsed_s + 2.6
+		elif _impact_cooldown_s <= 0.0:
 			h["hit"] = true
 			h["yield_until_s"] = _elapsed_s + 2.6
 			_trigger_hit(spec, float(eff.get("bump_dx", -190.0)), float(eff.get("bump_dy", -45.0)), HEAVY_HIT_SFX_PATH, 0.42)

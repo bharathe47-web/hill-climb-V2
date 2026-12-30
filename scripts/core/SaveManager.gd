@@ -219,14 +219,17 @@ static func set_survival_difficulty(diff: int) -> bool:
 	data["survival_difficulty"] = clampi(diff, 0, 2)
 	return save_game(data)
 
-static func record_run(distance: float, coins: int) -> Dictionary:
+## `count_run` is false when part of the same run was already saved (app sent to the background).
+## `is_endless` is false for Indian Roads: its fixed routes must not replace the Endless best distance.
+static func record_run(distance: float, coins: int, count_run: bool = true, is_endless: bool = true) -> Dictionary:
 	var data := load_save()
-	data["runs_played"] = int(data.get("runs_played", 0)) + 1
+	if count_run:
+		data["runs_played"] = int(data.get("runs_played", 0)) + 1
 	data["total_coins"] = int(data.get("total_coins", 0)) + maxi(0, coins)
 	
 	var prev_best: float = float(data.get("best_distance", 0.0))
 	var is_new_record: bool = false
-	if distance > prev_best:
+	if is_endless and distance > prev_best:
 		data["best_distance"] = distance
 		is_new_record = true
 	
