@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bopvb3ef2xu3i"
-path.s3tc="res://.godot/imported/countryside_hill_meadow_tex.webp-cb7c8900baa62ba0ad13b5c57948e30f.s3tc.ctex"
-path.etc2="res://.godot/imported/countryside_hill_meadow_tex.webp-cb7c8900baa62ba0ad13b5c57948e30f.etc2.ctex"
+path="res://.godot/imported/countryside_hill_meadow_tex.webp-cb7c8900baa62ba0ad13b5c57948e30f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/environment/parallax/countryside_hill_meadow_tex.webp"
-dest_files=["res://.godot/imported/countryside_hill_meadow_tex.webp-cb7c8900baa62ba0ad13b5c57948e30f.s3tc.ctex", "res://.godot/imported/countryside_hill_meadow_tex.webp-cb7c8900baa62ba0ad13b5c57948e30f.etc2.ctex"]
+dest_files=["res://.godot/imported/countryside_hill_meadow_tex.webp-cb7c8900baa62ba0ad13b5c57948e30f.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

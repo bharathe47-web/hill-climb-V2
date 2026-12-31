@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8v2ppy8s0hmr"
-path.s3tc="res://.godot/imported/tree_kerala_coconut_cluster.png-f2709cd41dff549c54f622356b97904a.s3tc.ctex"
-path.etc2="res://.godot/imported/tree_kerala_coconut_cluster.png-f2709cd41dff549c54f622356b97904a.etc2.ctex"
+path="res://.godot/imported/tree_kerala_coconut_cluster.png-f2709cd41dff549c54f622356b97904a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_03/locations/vegetation/tree_kerala_coconut_cluster.png"
-dest_files=["res://.godot/imported/tree_kerala_coconut_cluster.png-f2709cd41dff549c54f622356b97904a.s3tc.ctex", "res://.godot/imported/tree_kerala_coconut_cluster.png-f2709cd41dff549c54f622356b97904a.etc2.ctex"]
+dest_files=["res://.godot/imported/tree_kerala_coconut_cluster.png-f2709cd41dff549c54f622356b97904a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

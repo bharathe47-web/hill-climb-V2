@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb4x5gdi5gvx3"
-path.s3tc="res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.s3tc.ctex"
-path.etc2="res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.etc2.ctex"
+path="res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/vehicles/garage/car_04/car_04.png"
-dest_files=["res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.s3tc.ctex", "res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.etc2.ctex"]
+dest_files=["res://.godot/imported/car_04.png-101d3fdee9fe3d7f9f3d62a8d80a045e.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

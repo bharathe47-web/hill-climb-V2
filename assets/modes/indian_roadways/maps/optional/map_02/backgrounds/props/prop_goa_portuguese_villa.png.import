@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eg2amdevp7wu"
-path.s3tc="res://.godot/imported/prop_goa_portuguese_villa.png-8a184b6321cdb6dfc47cb6902e5170e9.s3tc.ctex"
-path.etc2="res://.godot/imported/prop_goa_portuguese_villa.png-8a184b6321cdb6dfc47cb6902e5170e9.etc2.ctex"
+path="res://.godot/imported/prop_goa_portuguese_villa.png-8a184b6321cdb6dfc47cb6902e5170e9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/props/prop_goa_portuguese_villa.png"
-dest_files=["res://.godot/imported/prop_goa_portuguese_villa.png-8a184b6321cdb6dfc47cb6902e5170e9.s3tc.ctex", "res://.godot/imported/prop_goa_portuguese_villa.png-8a184b6321cdb6dfc47cb6902e5170e9.etc2.ctex"]
+dest_files=["res://.godot/imported/prop_goa_portuguese_villa.png-8a184b6321cdb6dfc47cb6902e5170e9.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

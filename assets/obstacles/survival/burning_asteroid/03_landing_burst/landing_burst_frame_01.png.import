@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfwesmg3nsqy7"
-path.s3tc="res://.godot/imported/landing_burst_frame_01.png-5623e41a0ac331ec92c28af2f7ae53e9.s3tc.ctex"
-path.etc2="res://.godot/imported/landing_burst_frame_01.png-5623e41a0ac331ec92c28af2f7ae53e9.etc2.ctex"
+path="res://.godot/imported/landing_burst_frame_01.png-5623e41a0ac331ec92c28af2f7ae53e9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/burning_asteroid/03_landing_burst/landing_burst_frame_01.png"
-dest_files=["res://.godot/imported/landing_burst_frame_01.png-5623e41a0ac331ec92c28af2f7ae53e9.s3tc.ctex", "res://.godot/imported/landing_burst_frame_01.png-5623e41a0ac331ec92c28af2f7ae53e9.etc2.ctex"]
+dest_files=["res://.godot/imported/landing_burst_frame_01.png-5623e41a0ac331ec92c28af2f7ae53e9.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

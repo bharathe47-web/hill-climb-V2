@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxknnpt10ne6n"
-path.s3tc="res://.godot/imported/taragarh_fort.png-186fbbe491b47b333d52d03a3caf6f8e.s3tc.ctex"
-path.etc2="res://.godot/imported/taragarh_fort.png-186fbbe491b47b333d52d03a3caf6f8e.etc2.ctex"
+path="res://.godot/imported/taragarh_fort.png-186fbbe491b47b333d52d03a3caf6f8e.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/landmarks/taragarh_fort.png"
-dest_files=["res://.godot/imported/taragarh_fort.png-186fbbe491b47b333d52d03a3caf6f8e.s3tc.ctex", "res://.godot/imported/taragarh_fort.png-186fbbe491b47b333d52d03a3caf6f8e.etc2.ctex"]
+dest_files=["res://.godot/imported/taragarh_fort.png-186fbbe491b47b333d52d03a3caf6f8e.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

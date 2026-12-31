@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck78gx2ucjw0h"
-path.s3tc="res://.godot/imported/coin_pop_03.png-4634fc9379669e086b7ca30ab27fef89.s3tc.ctex"
-path.etc2="res://.godot/imported/coin_pop_03.png-4634fc9379669e086b7ca30ab27fef89.etc2.ctex"
+path="res://.godot/imported/coin_pop_03.png-4634fc9379669e086b7ca30ab27fef89.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/survival/collectibles/coins/coin_pop_03.png"
-dest_files=["res://.godot/imported/coin_pop_03.png-4634fc9379669e086b7ca30ab27fef89.s3tc.ctex", "res://.godot/imported/coin_pop_03.png-4634fc9379669e086b7ca30ab27fef89.etc2.ctex"]
+dest_files=["res://.godot/imported/coin_pop_03.png-4634fc9379669e086b7ca30ab27fef89.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

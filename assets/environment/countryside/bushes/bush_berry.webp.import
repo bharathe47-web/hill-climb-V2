@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnxfqe73u1jxt"
-path.s3tc="res://.godot/imported/bush_berry.webp-a5c7270412e883408a642f02a71d3101.s3tc.ctex"
-path.etc2="res://.godot/imported/bush_berry.webp-a5c7270412e883408a642f02a71d3101.etc2.ctex"
+path="res://.godot/imported/bush_berry.webp-a5c7270412e883408a642f02a71d3101.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/environment/countryside/bushes/bush_berry.webp"
-dest_files=["res://.godot/imported/bush_berry.webp-a5c7270412e883408a642f02a71d3101.s3tc.ctex", "res://.godot/imported/bush_berry.webp-a5c7270412e883408a642f02a71d3101.etc2.ctex"]
+dest_files=["res://.godot/imported/bush_berry.webp-a5c7270412e883408a642f02a71d3101.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

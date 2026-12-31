@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjov7d528p8x4"
-path.s3tc="res://.godot/imported/perambalur_gopuram.png-d715d70283bf8c79fc80269bb2b590f1.s3tc.ctex"
-path.etc2="res://.godot/imported/perambalur_gopuram.png-d715d70283bf8c79fc80269bb2b590f1.etc2.ctex"
+path="res://.godot/imported/perambalur_gopuram.png-d715d70283bf8c79fc80269bb2b590f1.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/perambalur_gopuram.png"
-dest_files=["res://.godot/imported/perambalur_gopuram.png-d715d70283bf8c79fc80269bb2b590f1.s3tc.ctex", "res://.godot/imported/perambalur_gopuram.png-d715d70283bf8c79fc80269bb2b590f1.etc2.ctex"]
+dest_files=["res://.godot/imported/perambalur_gopuram.png-d715d70283bf8c79fc80269bb2b590f1.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

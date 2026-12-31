@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cos5wlpo5tfqc"
-path.s3tc="res://.godot/imported/bridge_elevated_full.webp-9eb35e6629e819213b0b107810797c36.s3tc.ctex"
-path.etc2="res://.godot/imported/bridge_elevated_full.webp-9eb35e6629e819213b0b107810797c36.etc2.ctex"
+path="res://.godot/imported/bridge_elevated_full.webp-9eb35e6629e819213b0b107810797c36.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/survival/abandoned_city_v2/landmarks/bridge_elevated_full.webp"
-dest_files=["res://.godot/imported/bridge_elevated_full.webp-9eb35e6629e819213b0b107810797c36.s3tc.ctex", "res://.godot/imported/bridge_elevated_full.webp-9eb35e6629e819213b0b107810797c36.etc2.ctex"]
+dest_files=["res://.godot/imported/bridge_elevated_full.webp-9eb35e6629e819213b0b107810797c36.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

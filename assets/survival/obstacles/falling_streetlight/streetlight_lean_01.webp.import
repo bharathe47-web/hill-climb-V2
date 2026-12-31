@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cna6qja3wlj4k"
-path.s3tc="res://.godot/imported/streetlight_lean_01.webp-1eabf0c19b3dc4b5f95d07f5b71386ae.s3tc.ctex"
-path.etc2="res://.godot/imported/streetlight_lean_01.webp-1eabf0c19b3dc4b5f95d07f5b71386ae.etc2.ctex"
+path="res://.godot/imported/streetlight_lean_01.webp-1eabf0c19b3dc4b5f95d07f5b71386ae.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/survival/obstacles/falling_streetlight/streetlight_lean_01.webp"
-dest_files=["res://.godot/imported/streetlight_lean_01.webp-1eabf0c19b3dc4b5f95d07f5b71386ae.s3tc.ctex", "res://.godot/imported/streetlight_lean_01.webp-1eabf0c19b3dc4b5f95d07f5b71386ae.etc2.ctex"]
+dest_files=["res://.godot/imported/streetlight_lean_01.webp-1eabf0c19b3dc4b5f95d07f5b71386ae.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jr4sprqva8f"
-path.s3tc="res://.godot/imported/foreground_lava_river.webp-64b12e4b7e9c35ac81dba377f6186a29.s3tc.ctex"
-path.etc2="res://.godot/imported/foreground_lava_river.webp-64b12e4b7e9c35ac81dba377f6186a29.etc2.ctex"
+path="res://.godot/imported/foreground_lava_river.webp-64b12e4b7e9c35ac81dba377f6186a29.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/environments/hell/vfx/lava/foreground_lava_river.webp"
-dest_files=["res://.godot/imported/foreground_lava_river.webp-64b12e4b7e9c35ac81dba377f6186a29.s3tc.ctex", "res://.godot/imported/foreground_lava_river.webp-64b12e4b7e9c35ac81dba377f6186a29.etc2.ctex"]
+dest_files=["res://.godot/imported/foreground_lava_river.webp-64b12e4b7e9c35ac81dba377f6186a29.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

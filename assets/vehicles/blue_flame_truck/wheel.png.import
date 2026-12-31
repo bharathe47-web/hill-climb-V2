@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1xcngdddnpwa"
-path.s3tc="res://.godot/imported/wheel.png-11ba4761ddded8810825696f24e44891.s3tc.ctex"
-path.etc2="res://.godot/imported/wheel.png-11ba4761ddded8810825696f24e44891.etc2.ctex"
+path="res://.godot/imported/wheel.png-11ba4761ddded8810825696f24e44891.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/vehicles/blue_flame_truck/wheel.png"
-dest_files=["res://.godot/imported/wheel.png-11ba4761ddded8810825696f24e44891.s3tc.ctex", "res://.godot/imported/wheel.png-11ba4761ddded8810825696f24e44891.etc2.ctex"]
+dest_files=["res://.godot/imported/wheel.png-11ba4761ddded8810825696f24e44891.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

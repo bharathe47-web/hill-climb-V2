@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dob48rive6dth"
-path.s3tc="res://.godot/imported/mid_munnar.png-912ca54567315a5bcba59c04dcdb926c.s3tc.ctex"
-path.etc2="res://.godot/imported/mid_munnar.png-912ca54567315a5bcba59c04dcdb926c.etc2.ctex"
+path="res://.godot/imported/mid_munnar.png-912ca54567315a5bcba59c04dcdb926c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/munnar/mid_munnar.png"
-dest_files=["res://.godot/imported/mid_munnar.png-912ca54567315a5bcba59c04dcdb926c.s3tc.ctex", "res://.godot/imported/mid_munnar.png-912ca54567315a5bcba59c04dcdb926c.etc2.ctex"]
+dest_files=["res://.godot/imported/mid_munnar.png-912ca54567315a5bcba59c04dcdb926c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
