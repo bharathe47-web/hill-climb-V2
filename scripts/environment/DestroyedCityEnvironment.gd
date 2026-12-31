@@ -13,12 +13,30 @@ extends ParallaxBackground
 @onready var midground_layer: ParallaxLayer = get_node_or_null("MidgroundLayer")
 @onready var foreground_props_layer: ParallaxLayer = get_node_or_null("ForegroundPropsLayer")
 
+## Full-screen layers that weak phones cannot afford. SkyBackdropColor is fully covered by the sky
+## picture; the others are faint see-through haze.
+const LOW_HIDDEN_LAYERS: Array[NodePath] = [
+	^"SkyLayer/SkyBackdropColor",
+	^"DistantSkylineLayer/AtmosphericHaze",
+	^"MidgroundLayer/MidHorizonHaze",
+	^"AtmosphereOverlayLayer/SunbeamsOverlay",
+	^"AtmosphereOverlayLayer/DustFogOverlay",
+]
+
 var _last_vp_h: float = -1.0
 
 func _ready() -> void:
 	# Prevent camera zoom initialization / speed-zoom from shifting ParallaxLayers.
 	scroll_ignore_camera_zoom = true
 	_sync_viewport_layout()
+	var qm := get_node_or_null("/root/QualityManager")
+	if qm != null:
+		qm.tier_changed.connect(_apply_quality)
+		_apply_quality(qm.is_low())
+
+func _apply_quality(low: bool) -> void:
+	for path in LOW_HIDDEN_LAYERS:
+		(get_node(path) as CanvasItem).visible = not low
 
 ## Resets layout state cleanly on race start / restart.
 func reset_for_race_start() -> void:

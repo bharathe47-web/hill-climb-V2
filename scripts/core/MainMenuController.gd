@@ -62,12 +62,23 @@ func _ready() -> void:
 		_clouds = stage.get_node_or_null("Clouds")
 		_distant_mountains = stage.get_node_or_null("DistantMountains")
 		_hills_forest = stage.get_node_or_null("MidgroundHillsForest")
+		_setup_low_backdrop()
 	_parallax_time = randf() * TAU
 	if is_instance_valid(menu_music_player):
 		if not menu_music_player.finished.is_connected(_on_menu_music_finished):
 			menu_music_player.finished.connect(_on_menu_music_finished)
 		menu_music_player.play()
 	_sync_main_menu_banner()
+
+func _setup_low_backdrop() -> void:
+	var layers: Array[CanvasItem] = [$SkyBackdrop]
+	for layer_name in ["BackgroundCloudLayer", "DistantMountains", "MidgroundCloudLayer",
+			"MidgroundHillsForest", "SignFoliageBacking", "WoodenFence", "MainGrassTerrain", "ForegroundPlants"]:
+		layers.append(stage.get_node(layer_name))
+	var backdrop := HomeLowBackdrop.new()
+	backdrop.setup(layers)
+	add_child(backdrop)
+	move_child(backdrop, stage.get_index())
 
 func _sync_main_menu_banner() -> void:
 	var ad_svc := get_node_or_null("/root/AdMobService")

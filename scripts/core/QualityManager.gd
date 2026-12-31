@@ -13,6 +13,9 @@ const LOW_MAX_FPS := 30
 const HIGH_MAX_FPS := 60
 const LOW_PARTICLE_MULT := 0.4
 const HIGH_PARTICLE_MULT := 1.0
+## LOW draws Survival and Endless at this share of the screen resolution. Menus stay at full
+## resolution so small text is sharp.
+const LOW_GAMEPLAY_RENDER_SCALE := 0.75
 ## ~4 GiB physical RAM threshold (with small OS reserve slack so 4 GB phones pick LOW).
 const AUTO_LOW_RAM_BYTES := 4_300_000_000
 const AUTO_DROP_AVG_MS := 20.0
@@ -35,6 +38,7 @@ var _slow_accum_sec: float = 0.0
 var _frame_ms_sum: float = 0.0
 var _frame_count: int = 0
 var _last_tick_us: int = 0
+var _render_scale: float = 1.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,6 +46,8 @@ func _ready() -> void:
 	_recompute_tier(true)
 	get_tree().node_added.connect(_on_node_added)
 	_sweep_tree(get_tree().root)
+	# The window resets its drawing size when it changes, so set ours again afterwards.
+	get_tree().root.size_changed.connect(func(): _apply_render_scale.call_deferred(true))
 	_last_tick_us = Time.get_ticks_usec()
 
 func _sweep_tree(node: Node) -> void:
@@ -91,6 +97,7 @@ func set_mode(new_mode: int) -> void:
 func set_gameplay_active(active: bool) -> void:
 	_in_gameplay = active
 	_reset_auto_window()
+	_apply_render_scale()
 
 func scale_particle_amount(base_amount: int) -> int:
 	if not _effective_low:
@@ -127,8 +134,25 @@ func _recompute_tier(force_apply: bool = false) -> void:
 			Engine.max_fps = LOW_MAX_FPS if _effective_low else HIGH_MAX_FPS
 		# shortcut: content_scale_mode=VIEWPORT not flipped automatically until HUD sharpness is verified on a real phone.
 		_apply_tier_to_tree()
+		_apply_render_scale()
 		if changed:
 			tier_changed.emit(_effective_low)
+
+## Draws the game with fewer pixels and stretches it to the screen. Done on the RenderingServer so
+## layout and touch positions do not change.
+func _apply_render_scale(force: bool = false) -> void:
+	var want := LOW_GAMEPLAY_RENDER_SCALE if _effective_low and _in_gameplay else 1.0
+	if DisplayServer.get_name() == "headless" or (want == _render_scale and (want == 1.0 or not force)):
+		return
+	_render_scale = want
+	var window := get_tree().root
+	var rid := window.get_viewport_rid()
+	var screen := Vector2(window.size)
+	var target := (screen * want).round()
+	RenderingServer.viewport_set_size(rid, int(target.x), int(target.y))
+	RenderingServer.viewport_set_global_canvas_transform(rid,
+		Transform2D.IDENTITY.scaled(target / screen) * window.get_final_transform())
+	RenderingServer.viewport_attach_to_screen(rid, Rect2(Vector2.ZERO, screen), DisplayServer.MAIN_WINDOW_ID)
 
 func _detect_low_ram() -> bool:
 	var info: Dictionary = OS.get_memory_info()
