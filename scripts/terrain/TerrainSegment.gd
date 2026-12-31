@@ -507,55 +507,82 @@ func _generate_surface_points() -> void:
 # Preloaded ground and subsurface textures
 const SegmentShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 const HellLavaSeepBuilder = preload("res://scripts/terrain/HellLavaSeepBuilder.gd")
-const TEX_SOIL_SUBSURFACE: Texture2D = preload("res://assets/terrain/surfaces/countryside_soil_strata_rich.png")
-const TEX_GRASS_EDGE: Texture2D = preload("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
-const TEX_HELL_GROUND_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png")
-const TEX_HELL_SUBSOIL_DEFAULT: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_subsoil_v2.png")
-const TEX_HELL_DECK: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.webp")
-const TEX_HELL_SUBSOIL: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.webp")
+static var TEX_SOIL_SUBSURFACE: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/surfaces/countryside_soil_strata_rich.png")
+static var TEX_GRASS_EDGE: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/surfaces/countryside_grass_top_rich.png")
+static var TEX_HELL_GROUND_DEFAULT: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png")
+static var TEX_HELL_SUBSOIL_DEFAULT: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_subsoil_v2.png")
+static var TEX_HELL_DECK: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_brick_surface.webp")
+static var TEX_HELL_SUBSOIL: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/architecture/hell_bridge/stone_bridge_masonry.webp")
 
 # Survival (Destroyed City theme) terrain visuals come from AbandonedCityTerrainVisuals
 # (res://assets/modes/survival/abandoned_city/). Legacy wasteland/ and destroyed_city/ textures
 # are kept on disk untouched and no longer referenced by Survival Mode.
 
 # Preloaded countryside scenery textures
-const TEX_BUSHES: Array = [
-	preload("res://assets/environment/countryside/bushes/bush_berry.webp")
-]
-const TEX_FLOWERS: Array = [
-	preload("res://assets/environment/countryside/plants/fern_wild.webp"),
-	preload("res://assets/environment/countryside/plants/grass_clump_dense.webp")
-]
-const TEX_HEAVEN_FLOWERS: Array = [
-	preload("res://assets/environment/countryside/plants/fern_wild.webp"),
-	preload("res://assets/environment/countryside/plants/grass_clump_dense.webp")
-]
-const TEX_HEAVEN_GARDEN_BED: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.webp")
-const TEX_HEAVEN_PLANTER: Texture2D = preload("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.webp")
-const TEX_HEAVEN_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.webp")
-const TEX_HELL_BRIDGE_ARCH: Texture2D = preload("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.webp")
-const FRAMES_HELL_TORCH: SpriteFrames = preload("res://assets/environments/hell/architecture/torches/torch_burn.tres")
-const TEX_HEAVEN_GOLDEN_ARCHWAY: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
-const TEX_HEAVEN_PALACE_COLUMN: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
-const TEX_HEAVEN_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
-const TEX_HEAVEN_RAMP_DECK: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_deck.png")
-const TEX_HEAVEN_RAMP_SUPPORT: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_support_beam.webp")
-const TEX_HEAVEN_RAMP_SIGN: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_sign.webp")
-const TEX_HEAVEN_RAMP_POST: Texture2D = preload("res://assets/terrain/ramps/heaven_ramp_post.webp")
-const TEX_CRACKED_ASPHALT: Texture2D = preload("res://assets/terrain/landslide/cracked_asphalt_road.webp")
-const TEX_LANDSLIDE_SURFACE: Texture2D = preload("res://assets/terrain/landslide/landslide_collapse_surface.webp")
-const TEX_LANDSLIDE_ROCKS: Array = [
-	preload("res://assets/terrain/landslide/falling_rock_01.png"),
-	preload("res://assets/terrain/landslide/falling_rock_02.png")
-]
-const TEX_HELL_ROCKS: Array = [
-	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
-]
+static var TEX_BUSHES: Array:
+	get: return [
+		ModeArt.tex("res://assets/environment/countryside/bushes/bush_berry.webp")
+	]
+static var TEX_FLOWERS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environment/countryside/plants/fern_wild.webp"),
+		ModeArt.tex("res://assets/environment/countryside/plants/grass_clump_dense.webp")
+	]
+static var TEX_HEAVEN_FLOWERS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environment/countryside/plants/fern_wild.webp"),
+		ModeArt.tex("res://assets/environment/countryside/plants/grass_clump_dense.webp")
+	]
+static var TEX_HEAVEN_GARDEN_BED: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/decorations/celestial_garden_bed_v2.webp")
+static var TEX_HEAVEN_PLANTER: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/decorations/celestial_planter_urn_v2.webp")
+static var TEX_HEAVEN_BRIDGE_ARCH: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_viaduct_arch_v2.webp")
+static var TEX_HELL_BRIDGE_ARCH: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/architecture/hell_bridge/hell_volcanic_bridge_arch_v2.webp")
+static var FRAMES_HELL_TORCH: SpriteFrames:
+	get: return ModeArt.frames("res://assets/environments/hell/architecture/torches/torch_burn.tres")
+static var TEX_HEAVEN_GOLDEN_ARCHWAY: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
+static var TEX_HEAVEN_PALACE_COLUMN: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
+static var TEX_HEAVEN_DECK: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_marble_deck_v2.png")
+static var TEX_HEAVEN_RAMP_DECK: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/ramps/heaven_ramp_deck.png")
+static var TEX_HEAVEN_RAMP_SUPPORT: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/ramps/heaven_ramp_support_beam.webp")
+static var TEX_HEAVEN_RAMP_SIGN: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/ramps/heaven_ramp_sign.webp")
+static var TEX_HEAVEN_RAMP_POST: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/ramps/heaven_ramp_post.webp")
+static var TEX_CRACKED_ASPHALT: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/landslide/cracked_asphalt_road.webp")
+static var TEX_LANDSLIDE_SURFACE: Texture2D:
+	get: return ModeArt.tex("res://assets/terrain/landslide/landslide_collapse_surface.webp")
+static var TEX_LANDSLIDE_ROCKS: Array:
+	get: return [
+		ModeArt.tex("res://assets/terrain/landslide/falling_rock_01.png"),
+		ModeArt.tex("res://assets/terrain/landslide/falling_rock_02.png")
+	]
+static var TEX_HELL_ROCKS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
+	]
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null
-const TEX_HELL_MOLTEN_RIM: Texture2D = preload("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.webp")
-const TEX_PROPS: Array = [
-	preload("res://assets/environment/countryside/props/stone_cluster_small.webp")
-]
+static var TEX_HELL_MOLTEN_RIM: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/architecture/stone_terrain/hell_molten_edge_v2.webp")
+static var TEX_PROPS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environment/countryside/props/stone_cluster_small.webp")
+	]
 
 func _apply_geometry() -> void:
 	if generated_surface_points.size() < 2:
@@ -620,7 +647,7 @@ func _apply_geometry() -> void:
 		if terrain_profile and "subsoil_texture" in terrain_profile and terrain_profile.subsoil_texture:
 			active_subsoil_tex = terrain_profile.subsoil_texture
 		else:
-			active_subsoil_tex = preload("res://assets/environments/heaven/architecture/heaven_cloud_underside.png")
+			active_subsoil_tex = ModeArt.tex("res://assets/environments/heaven/architecture/heaven_cloud_underside.png")
 	elif is_hell:
 		# Dark fractured volcanic basalt road with organic magma fissures and subtle scorched edge bevel
 		active_ground_col = Color(1.0, 1.0, 1.0, 1.0)
@@ -1785,3 +1812,12 @@ func _build_landslide_decorations() -> void:
 	rubble_fx.scale_amount_min = 0.16
 	rubble_fx.scale_amount_max = 0.44
 	decorations_root.add_child(rubble_fx)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_SOIL_SUBSURFACE, TEX_GRASS_EDGE, TEX_HELL_GROUND_DEFAULT, TEX_HELL_SUBSOIL_DEFAULT,
+		TEX_HELL_DECK, TEX_HELL_SUBSOIL, TEX_BUSHES, TEX_FLOWERS, TEX_HEAVEN_FLOWERS, TEX_HEAVEN_GARDEN_BED,
+		TEX_HEAVEN_PLANTER, TEX_HEAVEN_BRIDGE_ARCH, TEX_HELL_BRIDGE_ARCH, FRAMES_HELL_TORCH,
+		TEX_HEAVEN_GOLDEN_ARCHWAY, TEX_HEAVEN_PALACE_COLUMN, TEX_HEAVEN_DECK, TEX_HEAVEN_RAMP_DECK,
+		TEX_HEAVEN_RAMP_SUPPORT, TEX_HEAVEN_RAMP_SIGN, TEX_HEAVEN_RAMP_POST, TEX_CRACKED_ASPHALT,
+		TEX_LANDSLIDE_SURFACE, TEX_LANDSLIDE_ROCKS, TEX_HELL_ROCKS, TEX_HELL_MOLTEN_RIM, TEX_PROPS]

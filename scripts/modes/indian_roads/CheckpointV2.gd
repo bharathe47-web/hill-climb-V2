@@ -10,9 +10,12 @@ extends Node2D
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
 const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
 
-const TEX_CHECKPOST_2D := preload("res://assets/modes/indian_roadways/common/roads/indian_checkpoint_gate.png")
-const TEX_TOLL_NHAI_2D := preload("res://assets/modes/indian_roadways/common/roads/indian_checkpoint_toll_booth.png")
-const TEX_TOLL_RAJASTHAN_2D := preload("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_rajasthan_toll_2d.png")
+static var TEX_CHECKPOST_2D: Texture2D:
+	get: return ModeArt.tex("res://assets/modes/indian_roadways/common/roads/indian_checkpoint_gate.png")
+static var TEX_TOLL_NHAI_2D: Texture2D:
+	get: return ModeArt.tex("res://assets/modes/indian_roadways/common/roads/indian_checkpoint_toll_booth.png")
+static var TEX_TOLL_RAJASTHAN_2D: Texture2D:
+	get: return ModeArt.tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_rajasthan_toll_2d.png")
 
 signal checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData)
 
@@ -286,3 +289,7 @@ func trigger_clear() -> void:
 
 	var cp_id := waypoint.id if waypoint != null else "checkpoint"
 	checkpoint_cleared.emit(cp_id, waypoint)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_CHECKPOST_2D, TEX_TOLL_NHAI_2D, TEX_TOLL_RAJASTHAN_2D]

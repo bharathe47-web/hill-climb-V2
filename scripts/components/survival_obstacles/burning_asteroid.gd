@@ -8,10 +8,13 @@ extends Node2D
 signal obstacle_hit(obstacle_id: String, hit_position: Vector2)
 signal burning_impact_occurred(impact_position: Vector2, terrain_angle: float)
 
-const TEX_IMPACT_EXPLOSION: Texture2D = preload("res://assets/obstacles/survival/burning_asteroid/burning_asteroid_impact_effect.webp")
+static var TEX_IMPACT_EXPLOSION: Texture2D:
+	get: return ModeArt.tex("res://assets/obstacles/survival/burning_asteroid/burning_asteroid_impact_effect.webp")
 const SFX_IMPACT: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/flaming_asteroid_impact.wav")
-const PotholeScene: PackedScene = preload("res://scenes/modes/survival/hazards/pothole_hazard.tscn")
-const LandingBurstScene: PackedScene = preload("res://scenes/modes/survival/hazards/landing_burst.tscn")
+static var PotholeScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/hazards/pothole_hazard.tscn")
+static var LandingBurstScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/hazards/landing_burst.tscn")
 
 @export var obstacle_id: String = "burning_asteroid"
 @export var fall_speed: float = 330.0
@@ -220,3 +223,7 @@ func _check_vehicle_collision(node: Node) -> void:
 		can_damage_vehicle = false
 		_spawn_explosion_burst()
 		queue_free()
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_IMPACT_EXPLOSION, PotholeScene, LandingBurstScene]

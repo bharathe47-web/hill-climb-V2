@@ -9,8 +9,10 @@ extends Node2D
 ## - telangana: warm Deccan gulmohar blossom petals & golden dust motes
 
 const POOL_COUNT := 26
-const LEAF_TEX := preload("res://assets/effects/wind/leaves/leaf_01_oval.png")
-const PETAL_TEX := preload("res://assets/effects/spring_leaf_fall/petal_02_white.png")
+static var LEAF_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/wind/leaves/leaf_01_oval.png")
+static var PETAL_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/spring_leaf_fall/petal_02_white.png")
 
 var _follow_camera: Camera2D = null
 var _state_id: String = ""
@@ -114,3 +116,7 @@ func _process(delta: float) -> void:
 		var bc: Color = item["base_col"]
 		var shimmer := 0.78 + 0.22 * sin(_time * 2.1 + float(item["phase"]))
 		spr.modulate = Color(bc.r, bc.g, bc.b, bc.a * _intensity * shimmer)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [LEAF_TEX, PETAL_TEX]

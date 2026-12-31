@@ -6,9 +6,12 @@ extends Node2D
 
 const RouteData = preload("res://resources/routes/RouteData.gd")
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
-const CheckpointScene = preload("res://scenes/modes/indian_roads/Checkpoint.tscn")
-const LandmarkScene = preload("res://scenes/modes/indian_roads/Landmark.tscn")
-const FinishArchScene = preload("res://scenes/modes/indian_roads/FinishArch.tscn")
+static var CheckpointScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/Checkpoint.tscn")
+static var LandmarkScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/Landmark.tscn")
+static var FinishArchScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/FinishArch.tscn")
 
 signal checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData)
 signal landmark_reached(landmark_id: String, waypoint: WaypointData)
@@ -453,4 +456,6 @@ func _draw() -> void:
 		if dist_along < stripe_len:
 			draw_line(c1, c2, stripe_color, 3.0, true)
 
-
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [CheckpointScene, LandmarkScene, FinishArchScene]

@@ -4,7 +4,8 @@ extends Control
 ## ShieldTimerRing: draws the supplied 12-tick ring artwork plus a cyan arc that
 ## drains with the remaining shield time (10 -> 0 seconds).
 
-const RING_TEX: Texture2D = preload("res://assets/ui/survival_hud/shield_timer_ring.webp")
+static var RING_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/ui/survival_hud/shield_timer_ring.webp")
 
 var ratio: float = 1.0:
 	set(value):
@@ -24,3 +25,7 @@ func _draw() -> void:
 	var center := rect_size * 0.5
 	var radius := minf(rect_size.x, rect_size.y) * 0.42
 	draw_arc(center, radius, -PI * 0.5, -PI * 0.5 + TAU * ratio, 72, Color(0.25, 0.95, 1.0, 1.0), 7.0, true)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [RING_TEX]

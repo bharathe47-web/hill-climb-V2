@@ -12,13 +12,19 @@ const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const HapticsManager = preload("res://scripts/core/HapticsManager.gd")
 const VehicleRegistry = preload("res://scripts/vehicle/VehicleRegistry.gd")
-const StateSelectionScene = preload("res://scenes/modes/indian_roads/StateSelection.tscn")
-const IndianRoadTerrainScene = preload("res://scenes/modes/indian_roads/IndianRoadTerrain.tscn")
-const IndianRoadsHUDScene = preload("res://scenes/modes/indian_roads/IndianRoadsHUD.tscn")
-const RouteCompleteScreenScene = preload("res://scenes/modes/indian_roads/RouteCompleteScreen.tscn")
+static var StateSelectionScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/StateSelection.tscn")
+static var IndianRoadTerrainScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/IndianRoadTerrain.tscn")
+static var IndianRoadsHUDScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/IndianRoadsHUD.tscn")
+static var RouteCompleteScreenScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/RouteCompleteScreen.tscn")
 const RouteMapOverlay = preload("res://scripts/modes/indian_roads/RouteMapOverlay.gd")
-const RouteMapOverlayScene = preload("res://scenes/modes/indian_roads/RouteMapOverlay.tscn")
-const PauseMenuScene = preload("res://scenes/ui/PauseMenu.tscn")
+static var RouteMapOverlayScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/RouteMapOverlay.tscn")
+static var PauseMenuScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/ui/PauseMenu.tscn")
 const LandmarkCatalogueData = preload("res://scripts/modes/indian_roads/LandmarkCatalogueData.gd")
 ## Reverse torque multiplier in Indian Roads Mode so reverse is controlled without affecting braking or forward drive.
 const INDIAN_ROADS_REVERSE_TORQUE_SCALE: float = 0.45
@@ -659,3 +665,8 @@ func _clear_driving_world() -> void:
 		active_terrain = null
 	if is_instance_valid(victory_screen):
 		victory_screen.visible = false
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [StateSelectionScene, IndianRoadTerrainScene, IndianRoadsHUDScene, RouteCompleteScreenScene,
+		RouteMapOverlayScene, PauseMenuScene]

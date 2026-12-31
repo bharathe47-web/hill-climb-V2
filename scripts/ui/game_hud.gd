@@ -13,15 +13,20 @@ enum HUDMode {
 }
 
 ## Hearts are only shown in Survival, so they use the wooden Survival HUD heart art.
-const HEART_FULL_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_full.webp")
-const HEART_EMPTY_TEX = preload("res://assets/ui/survival_hud/survival_hud_heart_empty.webp")
+static var HEART_FULL_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/ui/survival_hud/survival_hud_heart_full.webp")
+static var HEART_EMPTY_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/ui/survival_hud/survival_hud_heart_empty.webp")
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 
 # --- Survival gem / shield HUD (Survival only) ---
-const GEM_COUNTER_BG_TEX: Texture2D = preload("res://assets/ui/survival/gem_counter_panel_blank.webp")
-const GEM_SPARKLE_TEX: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
-const SHIELD_BADGE_TEX: Texture2D = preload("res://assets/ui/survival/shield_ready_badge_751_no_nails.webp")
+static var GEM_COUNTER_BG_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/ui/survival/gem_counter_panel_blank.webp")
+static var GEM_SPARKLE_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
+static var SHIELD_BADGE_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/ui/survival/shield_ready_badge_751_no_nails.webp")
 const GEM_COUNT_COLOR := Color("#22E0F0")
 const GEM_COUNT_OUTLINE := Color("#1A0E08")
 const ShieldTimerRingClass = preload("res://scripts/ui/survival/ShieldTimerRing.gd")
@@ -1962,3 +1967,7 @@ func show_toast(title: String, subtitle: String = "", highlight_color: Color = C
 	
 	_toast_tween.chain().tween_property(_toast_panel, "modulate:a", 0.0, 0.25)
 	_toast_tween.tween_callback(func(): _toast_panel.visible = false)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [HEART_FULL_TEX, HEART_EMPTY_TEX, GEM_COUNTER_BG_TEX, GEM_SPARKLE_TEX, SHIELD_BADGE_TEX]

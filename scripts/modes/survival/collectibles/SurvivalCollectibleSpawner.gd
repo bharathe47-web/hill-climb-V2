@@ -12,9 +12,12 @@ signal fuel_collected(amount: float)
 ## Emitted once per gemstone picked up. SurvivalController feeds it to the Shield.
 signal gem_collected(gem: SurvivalGem)
 
-const COIN_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_coin.tscn")
-const FUEL_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_fuel_can.tscn")
-const GEM_SCENE: PackedScene = preload("res://scenes/modes/survival/collectibles/survival_gem.tscn")
+static var COIN_SCENE: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/collectibles/survival_coin.tscn")
+static var FUEL_SCENE: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/collectibles/survival_fuel_can.tscn")
+static var GEM_SCENE: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/collectibles/survival_gem.tscn")
 
 @export_group("Coins")
 ## Distance gap between coin groups (px). Coins are the frequent collectible.
@@ -295,3 +298,7 @@ func _cleanup(vx: float) -> void:
 			_active_gems.remove_at(i)
 			g.queue_free()
 		i -= 1
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [COIN_SCENE, FUEL_SCENE, GEM_SCENE]

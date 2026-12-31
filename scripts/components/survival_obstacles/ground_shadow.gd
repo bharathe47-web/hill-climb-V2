@@ -8,7 +8,8 @@ extends Node2D
 ## Stage 3 (Immediate Impact): Dangerous landing zone, maximum opacity and sharpness.
 ## Uncoupled from obstacle rotation, tumbling, and spinning. Safely fades on impact.
 
-const SHADOW_TEXTURE: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/obstacle_shadow.webp")
+static var SHADOW_TEXTURE: Texture2D:
+	get: return ModeArt.tex("res://assets/obstacles/survival/support/impact_effects/obstacle_shadow.webp")
 
 @export var base_scale: Vector2 = Vector2(0.45, 0.45)
 @export var min_alpha: float = 0.2
@@ -87,3 +88,7 @@ func fade_and_free(duration: float = 0.2) -> void:
 	tw.tween_property(self, "modulate:a", 0.0, maxf(0.05, duration))
 	tw.tween_property(self, "scale", scale * 1.15, maxf(0.05, duration))
 	tw.chain().tween_callback(queue_free)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [SHADOW_TEXTURE]

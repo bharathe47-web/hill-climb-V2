@@ -5,7 +5,8 @@ extends IndianRoadsController
 ## Instantiates IndianRoadTerrainV2 with advanced 4-plane parallax layers (Sky, Clouds, Distant, Midground)
 ## and organic, zone-based roadside scenery without repetitive looped textures.
 
-const IndianRoadTerrainV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadTerrainV2.tscn")
+static var IndianRoadTerrainV2Scene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadTerrainV2.tscn")
 const GoaLocationManager = preload("res://scripts/modes/indian_roads/GoaLocationManager.gd")
 const KeralaLocationManager = preload("res://scripts/modes/indian_roads/KeralaLocationManager.gd")
 const KeralaTerrainHelper = preload("res://scripts/modes/indian_roads/KeralaTerrainHelper.gd")
@@ -2261,3 +2262,7 @@ func _ensure_distant_ridge_layer(state_id: String, zone_id: String) -> void:
 	_distant_ridge_layer.visible = false
 	if is_instance_valid(_distant_ridge_poly):
 		_distant_ridge_poly.visible = false
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [IndianRoadTerrainV2Scene]

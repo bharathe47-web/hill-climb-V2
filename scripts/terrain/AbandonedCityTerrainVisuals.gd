@@ -15,113 +15,139 @@ const ROOT := "res://assets/modes/survival/abandoned_city/"
 const ROOT_V2 := "res://assets/modes/survival/abandoned_city_v2/"
 
 # --- Road & Retaining Wall Seamless Layer Textures (extracted from g.png) ---
-const TEX_ROAD_CRUST: Texture2D = preload(ROOT_V2 + "terrain/road_crust_tile.webp")
-const TEX_WALL_CONCRETE: Texture2D = preload(ROOT_V2 + "terrain/wall_concrete_tile.webp")
-const TEX_WALL_BRICK: Texture2D = preload(ROOT_V2 + "terrain/wall_brick_tile.webp")
-const TEX_WALL_MIXED: Texture2D = preload(ROOT + "terrain/survival_city_wall_mixed_masonry.webp")
-const TEX_WALL_SOIL: Texture2D = preload(ROOT + "terrain/survival_city_wall_soil_base.webp")
-const TEX_EDGE_CONC_BRICK: Texture2D = preload(ROOT + "terrain/survival_city_wall_transition_concrete_brick.webp")
-const TEX_EDGE_BRICK_SOIL: Texture2D = preload(ROOT + "terrain/survival_city_wall_transition_brick_soil.webp")
+static var TEX_ROAD_CRUST: Texture2D:
+	get: return ModeArt.tex(ROOT_V2 + "terrain/road_crust_tile.webp")
+static var TEX_WALL_CONCRETE: Texture2D:
+	get: return ModeArt.tex(ROOT_V2 + "terrain/wall_concrete_tile.webp")
+static var TEX_WALL_BRICK: Texture2D:
+	get: return ModeArt.tex(ROOT_V2 + "terrain/wall_brick_tile.webp")
+static var TEX_WALL_MIXED: Texture2D:
+	get: return ModeArt.tex(ROOT + "terrain/survival_city_wall_mixed_masonry.webp")
+static var TEX_WALL_SOIL: Texture2D:
+	get: return ModeArt.tex(ROOT + "terrain/survival_city_wall_soil_base.webp")
+static var TEX_EDGE_CONC_BRICK: Texture2D:
+	get: return ModeArt.tex(ROOT + "terrain/survival_city_wall_transition_concrete_brick.webp")
+static var TEX_EDGE_BRICK_SOIL: Texture2D:
+	get: return ModeArt.tex(ROOT + "terrain/survival_city_wall_transition_brick_soil.webp")
 
 # --- Wall Patches, Cracks & Shadows ---
-const TEX_BRICK_PATCHES: Array[Texture2D] = [
-	preload(ROOT + "terrain/survival_city_wall_brick_patch_01.webp"),
-	preload(ROOT + "terrain/survival_city_wall_brick_patch_02.webp"),
-]
-const TEX_ROAD_CRACKS: Array[Texture2D] = [
-	preload(ROOT + "terrain/survival_city_road_crack_01.png"),
-	preload(ROOT + "terrain/survival_city_road_crack_02.png"),
-	preload(ROOT + "terrain/survival_city_road_crack_03.png"),
-]
-const TEX_WALL_CRACKS: Array[Texture2D] = [
-	preload(ROOT + "terrain/survival_city_wall_crack_01.webp"),
-	preload(ROOT + "terrain/survival_city_wall_crack_02.webp"),
-	preload(ROOT + "terrain/survival_city_wall_crack_03.webp"),
-]
-const TEX_SHADOWS: Array[Texture2D] = [
-	preload(ROOT + "terrain/survival_city_contact_shadow_01.png"),
-	preload(ROOT + "terrain/survival_city_contact_shadow_02.webp"),
-]
+static var TEX_BRICK_PATCHES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "terrain/survival_city_wall_brick_patch_01.webp"),
+		ModeArt.tex(ROOT + "terrain/survival_city_wall_brick_patch_02.webp"),
+	]
+static var TEX_ROAD_CRACKS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "terrain/survival_city_road_crack_01.png"),
+		ModeArt.tex(ROOT + "terrain/survival_city_road_crack_02.png"),
+		ModeArt.tex(ROOT + "terrain/survival_city_road_crack_03.png"),
+	]
+static var TEX_WALL_CRACKS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "terrain/survival_city_wall_crack_01.webp"),
+		ModeArt.tex(ROOT + "terrain/survival_city_wall_crack_02.webp"),
+		ModeArt.tex(ROOT + "terrain/survival_city_wall_crack_03.webp"),
+	]
+static var TEX_SHADOWS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "terrain/survival_city_contact_shadow_01.png"),
+		ModeArt.tex(ROOT + "terrain/survival_city_contact_shadow_02.webp"),
+	]
 
 # --- Roadside Fences, Walls, Poles, Vegetation, Rubble & Debris (p.png & q.png, zero colliders) ---
-const TEX_FENCES: Array[Texture2D] = [
-	preload(ROOT_V2 + "fences/prop_07.webp"),
-	preload(ROOT_V2 + "fences/prop_08.webp"),
-	preload(ROOT_V2 + "fences/prop_09.webp"),
-	preload(ROOT_V2 + "fences/prop_10.webp"),
-]
-const TEX_FENCE_POST: Texture2D = preload(ROOT_V2 + "fences/prop_11.webp")
-const TEX_WALLS: Array[Texture2D] = [
-	preload(ROOT_V2 + "walls/prop_02.webp"),
-	preload(ROOT_V2 + "walls/prop_03.webp"),
-	preload(ROOT_V2 + "walls/prop_04.webp"),
-	preload(ROOT_V2 + "walls/prop_00.webp"),
-	preload(ROOT_V2 + "walls/prop_01.webp"),
-]
-const TEX_POLES: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_14.webp"),
-	preload(ROOT_V2 + "debris/prop_15.webp"),
-]
-const TEX_BARRIERS: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_12.webp"),
-	preload(ROOT_V2 + "debris/prop_13.webp"),
-	preload(ROOT_V2 + "debris/prop_16.webp"),
-	preload(ROOT_V2 + "debris/prop_17.webp"),
-]
-const TEX_TREES: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_00.webp"),
-	preload(ROOT_V2 + "vegetation/veg_01.webp"),
-	preload(ROOT_V2 + "vegetation/veg_04.webp"),
-	preload(ROOT_V2 + "vegetation/veg_10.webp"),
-	preload(ROOT_V2 + "vegetation/veg_06.webp"),
-]
-const TEX_BUSHES: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_13.webp"),
-	preload(ROOT_V2 + "vegetation/veg_14.webp"),
-	preload(ROOT_V2 + "vegetation/veg_21.webp"),
-	preload(ROOT_V2 + "vegetation/veg_22.webp"),
-]
-const TEX_GRASS: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_15.webp"),
-	preload(ROOT_V2 + "vegetation/veg_26.webp"),
-	preload(ROOT_V2 + "vegetation/veg_31.webp"),
-	preload(ROOT_V2 + "vegetation/veg_33.webp"),
-]
-const TEX_WEEDS: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_16.webp"),
-	preload(ROOT_V2 + "vegetation/veg_17.webp"),
-	preload(ROOT_V2 + "vegetation/veg_24.webp"),
-	preload(ROOT_V2 + "vegetation/veg_34.webp"),
-]
-const TEX_MOSS: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_27.webp"),
-	preload(ROOT_V2 + "vegetation/veg_30.webp"),
-	preload(ROOT_V2 + "vegetation/veg_32.webp"),
-]
-const TEX_WALL_IVY: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_05.webp"),
-	preload(ROOT_V2 + "vegetation/veg_12.webp"),
-]
-const TEX_HANGING_IVY: Array[Texture2D] = [
-	preload(ROOT_V2 + "vegetation/veg_02.webp"),
-	preload(ROOT_V2 + "vegetation/veg_03.webp"),
-	preload(ROOT_V2 + "vegetation/veg_05.webp"),
-]
-const TEX_SMALL_ROCKS: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_25.webp"),
-	preload(ROOT_V2 + "debris/prop_26.webp"),
-	preload(ROOT_V2 + "debris/prop_27.webp"),
-]
-const TEX_RUBBLE: Array[Texture2D] = [
-	preload(ROOT_V2 + "debris/prop_18.webp"),
-	preload(ROOT_V2 + "debris/prop_19.webp"),
-	preload(ROOT_V2 + "debris/prop_20.webp"),
-	preload(ROOT_V2 + "debris/prop_21.webp"),
-	preload(ROOT_V2 + "debris/prop_22.webp"),
-	preload(ROOT_V2 + "debris/prop_23.webp"),
-	preload(ROOT_V2 + "debris/prop_28.webp"),
-]
-const TEX_BG_WRECK: Texture2D = preload(ROOT + "foreground/survival_city_car_wreck_bg.webp")
+static var TEX_FENCES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "fences/prop_07.webp"),
+		ModeArt.tex(ROOT_V2 + "fences/prop_08.webp"),
+		ModeArt.tex(ROOT_V2 + "fences/prop_09.webp"),
+		ModeArt.tex(ROOT_V2 + "fences/prop_10.webp"),
+	]
+static var TEX_FENCE_POST: Texture2D:
+	get: return ModeArt.tex(ROOT_V2 + "fences/prop_11.webp")
+static var TEX_WALLS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "walls/prop_02.webp"),
+		ModeArt.tex(ROOT_V2 + "walls/prop_03.webp"),
+		ModeArt.tex(ROOT_V2 + "walls/prop_04.webp"),
+		ModeArt.tex(ROOT_V2 + "walls/prop_00.webp"),
+		ModeArt.tex(ROOT_V2 + "walls/prop_01.webp"),
+	]
+static var TEX_POLES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "debris/prop_14.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_15.webp"),
+	]
+static var TEX_BARRIERS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "debris/prop_12.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_13.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_16.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_17.webp"),
+	]
+static var TEX_TREES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_00.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_01.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_04.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_10.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_06.webp"),
+	]
+static var TEX_BUSHES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_13.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_14.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_21.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_22.webp"),
+	]
+static var TEX_GRASS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_15.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_26.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_31.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_33.webp"),
+	]
+static var TEX_WEEDS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_16.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_17.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_24.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_34.webp"),
+	]
+static var TEX_MOSS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_27.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_30.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_32.webp"),
+	]
+static var TEX_WALL_IVY: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_05.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_12.webp"),
+	]
+static var TEX_HANGING_IVY: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_02.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_03.webp"),
+		ModeArt.tex(ROOT_V2 + "vegetation/veg_05.webp"),
+	]
+static var TEX_SMALL_ROCKS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "debris/prop_25.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_26.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_27.webp"),
+	]
+static var TEX_RUBBLE: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT_V2 + "debris/prop_18.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_19.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_20.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_21.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_22.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_23.webp"),
+		ModeArt.tex(ROOT_V2 + "debris/prop_28.webp"),
+	]
+static var TEX_BG_WRECK: Texture2D:
+	get: return ModeArt.tex(ROOT + "foreground/survival_city_car_wreck_bg.webp")
 
 # --- Palette (sunny weathered concrete, exposed brick, moss & dark outlines) ---
 const OUTLINE_COLOR := Color(0.15, 0.11, 0.10, 1.0)
@@ -747,3 +773,11 @@ static func _contact_shadow(parent: Node2D, spr: Sprite2D, pt: Vector2, ang: flo
 
 static func _slope_angle(normal: Vector2) -> float:
 	return atan2(normal.x, -normal.y)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_ROAD_CRUST, TEX_WALL_CONCRETE, TEX_WALL_BRICK, TEX_WALL_MIXED, TEX_WALL_SOIL,
+		TEX_EDGE_CONC_BRICK, TEX_EDGE_BRICK_SOIL, TEX_BRICK_PATCHES, TEX_ROAD_CRACKS, TEX_WALL_CRACKS,
+		TEX_SHADOWS, TEX_FENCES, TEX_FENCE_POST, TEX_WALLS, TEX_POLES, TEX_BARRIERS, TEX_TREES, TEX_BUSHES,
+		TEX_GRASS, TEX_WEEDS, TEX_MOSS, TEX_WALL_IVY, TEX_HANGING_IVY, TEX_SMALL_ROCKS, TEX_RUBBLE,
+		TEX_BG_WRECK]

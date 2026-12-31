@@ -10,8 +10,10 @@ extends Node2D
 signal approach_entered(lip_world_pos: Vector2, cycle_idx: int)
 signal break_triggered(lip_world_pos: Vector2, cycle_idx: int, drop_height: float)
 
-const TEX_MARBLE_DECK: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.webp")
-const TEX_SPARK: Texture2D = preload("res://assets/environments/heaven/vfx/particles/spark_01.png")
+static var TEX_MARBLE_DECK: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_marble_deck_inlaid.webp")
+static var TEX_SPARK: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/particles/spark_01.png")
 
 const FRAGMENT_COUNT: int = 5
 const FRAGMENT_UV_SPAN_X: float = 180.0
@@ -273,3 +275,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		if is_instance_valid(fragments_root):
 			fragments_root.visible = false
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_MARBLE_DECK, TEX_SPARK]

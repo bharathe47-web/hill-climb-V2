@@ -9,8 +9,10 @@ extends Control
 signal restart_pressed
 signal menu_pressed
 
-const BOARD_TEX: Texture2D = preload("res://assets/ui/survival_hud/survival_popup_wood_board.webp")
-const SIGN_TEX: Texture2D = preload("res://assets/environment/survival/finish_line/finish_sign_complete.webp")
+static var BOARD_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/ui/survival_hud/survival_popup_wood_board.webp")
+static var SIGN_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/environment/survival/finish_line/finish_sign_complete.webp")
 const BOARD_SIZE := Vector2(620.0, 300.0)
 const SIGN_WIDTH := 380.0
 
@@ -157,3 +159,7 @@ func hide_panel() -> void:
 		_tween.kill()
 		_tween = null
 	visible = false
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [BOARD_TEX, SIGN_TEX]

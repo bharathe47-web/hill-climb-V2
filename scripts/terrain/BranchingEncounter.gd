@@ -188,24 +188,32 @@ func _build_heaven_route() -> void:
 	_build_heaven_dressing()
 
 ## Preloaded Heaven architectural and decorative assets
-const TEX_HEAVEN_ARCHWAY: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
-const TEX_HEAVEN_ARCHWAY_FRONT: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_golden_archway_front.webp")
-const TEX_HEAVEN_COLUMN: Texture2D = preload("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
-const TEX_HEAVEN_STATUE: Texture2D = preload("res://assets/environments/heaven/decorations/heaven_angel_statue.webp")
-const TEX_HEAVEN_SPARKLE: Texture2D = preload("res://assets/environments/heaven/vfx/particles/spark_01.png")
-const SCENE_HEAVEN_DOVE: PackedScene = preload("res://scenes/environment/heaven/wildlife/HeavenDove.tscn")
-const TEX_CLOUDS: Array = [
-	preload("res://assets/environments/heaven/vfx/clouds/white_puff_06.webp"),
-	preload("res://assets/environments/heaven/vfx/clouds/white_puff_18.webp"),
-	preload("res://assets/environments/heaven/vfx/clouds/white_puff_22.webp")
-]
-const TEX_FLOWERS: Array = [
-	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_06.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png")
-]
+static var TEX_HEAVEN_ARCHWAY: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_golden_archway.webp")
+static var TEX_HEAVEN_ARCHWAY_FRONT: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_golden_archway_front.webp")
+static var TEX_HEAVEN_COLUMN: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/architecture/heaven_palace_column.webp")
+static var TEX_HEAVEN_STATUE: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/decorations/heaven_angel_statue.webp")
+static var TEX_HEAVEN_SPARKLE: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/particles/spark_01.png")
+static var SCENE_HEAVEN_DOVE: PackedScene:
+	get: return ModeArt.scene("res://scenes/environment/heaven/wildlife/HeavenDove.tscn")
+static var TEX_CLOUDS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environments/heaven/vfx/clouds/white_puff_06.webp"),
+		ModeArt.tex("res://assets/environments/heaven/vfx/clouds/white_puff_18.webp"),
+		ModeArt.tex("res://assets/environments/heaven/vfx/clouds/white_puff_22.webp")
+	]
+static var TEX_FLOWERS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
+		ModeArt.tex("res://assets/environments/heaven/decorations/flowers/flower_06.png"),
+		ModeArt.tex("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
+		ModeArt.tex("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
+		ModeArt.tex("res://assets/environments/heaven/decorations/flowers/flower_05.png")
+	]
 
 ## Dressed set pieces along the 500m Heaven route
 func _build_heaven_dressing() -> void:
@@ -427,17 +435,23 @@ func _spawn_flower_cluster(parent: Node2D, center_x: float, surface_y: float, co
 
 ## Preloaded Hell architectural, environmental, and decorative assets
 const TEX_HELL_BASALT_COLUMN: Texture2D = null # Permanently removed unwanted jagged strip
-const TEX_HELL_SKULL_PILE: Texture2D = preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
+static var TEX_HELL_SKULL_PILE: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp")
 const TEX_HELL_MAGMA_VENT: Texture2D = null # Legacy dotted obstacle permanently removed
 const TEX_HELL_OBSIDIAN_SPIKES: Texture2D = null # Legacy dotted obstacle permanently removed
-const TEX_HELL_GLOW_MASK: Texture2D = preload("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.webp")
-const SCENE_COIN: PackedScene = preload("res://scenes/pickups/Coin.tscn")
-const SCENE_FUEL: PackedScene = preload("res://scenes/pickups/FuelPickup.tscn")
-const SCENE_NITRO: PackedScene = preload("res://scenes/pickups/NitroPickup.tscn")
-const TEX_HELL_ROCKS: Array = [
-	preload("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp"),
-	preload("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
-]
+static var TEX_HELL_GLOW_MASK: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/vfx/particles/subterranean_magma_glow_mask.webp")
+static var SCENE_COIN: PackedScene:
+	get: return ModeArt.scene("res://scenes/pickups/Coin.tscn")
+static var SCENE_FUEL: PackedScene:
+	get: return ModeArt.scene("res://scenes/pickups/FuelPickup.tscn")
+static var SCENE_NITRO: PackedScene:
+	get: return ModeArt.scene("res://scenes/pickups/NitroPickup.tscn")
+static var TEX_HELL_ROCKS: Array:
+	get: return [
+		ModeArt.tex("res://assets/environments/hell/foreground/skulls/skulls_cluster_prop.webp"),
+		ModeArt.tex("res://assets/environments/hell/foreground/skeletons/skeleton_remains_prop.png")
+	]
 
 ## 3. Hell Route (Lower catch basin and volcanic cavern): from X = 50px -> X = realm_total_length
 func _build_hell_route() -> void:
@@ -817,3 +831,9 @@ func _on_progression_branch_confirmed(realm: int, enc_idx: int) -> void:
 func _on_progression_biome_changed(_old_biome: int, new_biome: int, _cycle_idx: int) -> void:
 	if new_biome == WorldCycleSchedule.BiomeType.HELL:
 		isolate_route(WorldCycleSchedule.BiomeType.HELL)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_HEAVEN_ARCHWAY, TEX_HEAVEN_ARCHWAY_FRONT, TEX_HEAVEN_COLUMN, TEX_HEAVEN_STATUE,
+		TEX_HEAVEN_SPARKLE, SCENE_HEAVEN_DOVE, TEX_CLOUDS, TEX_FLOWERS, TEX_HELL_SKULL_PILE,
+		TEX_HELL_GLOW_MASK, SCENE_COIN, SCENE_FUEL, SCENE_NITRO, TEX_HELL_ROCKS]

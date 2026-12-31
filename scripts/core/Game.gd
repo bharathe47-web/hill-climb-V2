@@ -132,7 +132,7 @@ func setup_terrain() -> void:
 		
 		var static_track = terrain_slot.get_node_or_null("TestTrack")
 		if not is_instance_valid(static_track):
-			var track_packed: PackedScene = preload("res://scenes/terrain/TestTrack.tscn")
+			var track_packed: PackedScene = ModeArt.scene("res://scenes/terrain/TestTrack.tscn")
 			if track_packed:
 				var track = track_packed.instantiate()
 				track.name = "TestTrack"

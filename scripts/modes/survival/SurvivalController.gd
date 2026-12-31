@@ -16,8 +16,10 @@ const ObstacleWarningClass = preload("res://scripts/components/survival_obstacle
 const SurvivalDifficultyConfig = preload("res://scripts/modes/survival/SurvivalDifficultyConfig.gd")
 const CollectibleSpawnerClass = preload("res://scripts/modes/survival/collectibles/SurvivalCollectibleSpawner.gd")
 const PotholeHazardClass = preload("res://scripts/components/survival_obstacles/pothole_hazard.gd")
-const ShieldScene: PackedScene = preload("res://scenes/modes/survival/shield/survival_shield.tscn")
-const FinishLineScene: PackedScene = preload("res://scenes/modes/survival/finish/SurvivalFinishLine.tscn")
+static var ShieldScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/shield/survival_shield.tscn")
+static var FinishLineScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/finish/SurvivalFinishLine.tscn")
 const LevelCompletePanelClass = preload("res://scripts/ui/survival/SurvivalLevelCompletePanel.gd")
 const VictoryConfettiClass = preload("res://scripts/ui/survival/SurvivalVictoryConfetti.gd")
 
@@ -34,22 +36,28 @@ const LEVEL_COMPLETE_PANEL_DELAY: float = 1.1
 ## Reverse torque multiplier in Survival Mode so reverse is controlled without affecting braking or forward drive.
 const SURVIVAL_REVERSE_TORQUE_SCALE: float = 0.45
 
-const DEFAULT_OBSTACLES: Array[PackedScene] = [
-	preload("res://scenes/modes/survival/obstacles/SurvivalFallingMetalSheet.tscn"),
-	preload("res://scenes/modes/survival/obstacles/SurvivalFallingACUnit.tscn"),
-	preload("res://scenes/modes/survival/obstacles/SurvivalFallingSatelliteDish.tscn"),
-	preload("res://scenes/modes/survival/obstacles/SurvivalFallingConcreteChunks.tscn"),
-	preload("res://scenes/modes/survival/obstacles/SurvivalRollingGiantTire.tscn"),
-	preload("res://scenes/modes/survival/obstacles/SurvivalRustyRollingBarrel.tscn")
-]
-const PROXIMITY_HAZARDS: Array[PackedScene] = [
-	preload("res://scenes/modes/survival/obstacles/SurvivalFallingTrafficSignal.tscn"),
-	preload("res://scenes/modes/survival/obstacles/SurvivalFallingStreetlight.tscn")
-]
-const DEFAULT_WARNING: PackedScene = preload("res://scenes/modes/survival/warnings/obstacle_warning.tscn")
-const DEFAULT_UNBURNED_ASTEROID: PackedScene = preload("res://scenes/modes/survival/obstacles/unburned_asteroid_obstacle.tscn")
-const DEFAULT_BURNING_ASTEROID: PackedScene = preload("res://scenes/modes/survival/obstacles/burning_asteroid_obstacle.tscn")
-const DEFAULT_POTHOLE: PackedScene = preload("res://scenes/modes/survival/hazards/pothole_hazard.tscn")
+static var DEFAULT_OBSTACLES: Array[PackedScene]:
+	get: return [
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalFallingMetalSheet.tscn"),
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalFallingACUnit.tscn"),
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalFallingSatelliteDish.tscn"),
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalFallingConcreteChunks.tscn"),
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalRollingGiantTire.tscn"),
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalRustyRollingBarrel.tscn")
+	]
+static var PROXIMITY_HAZARDS: Array[PackedScene]:
+	get: return [
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalFallingTrafficSignal.tscn"),
+		ModeArt.scene("res://scenes/modes/survival/obstacles/SurvivalFallingStreetlight.tscn")
+	]
+static var DEFAULT_WARNING: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/warnings/obstacle_warning.tscn")
+static var DEFAULT_UNBURNED_ASTEROID: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/obstacles/unburned_asteroid_obstacle.tscn")
+static var DEFAULT_BURNING_ASTEROID: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/obstacles/burning_asteroid_obstacle.tscn")
+static var DEFAULT_POTHOLE: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/hazards/pothole_hazard.tscn")
 
 enum RunState {
 	READY,
@@ -1842,3 +1850,8 @@ func _physics_process(delta: float) -> void:
 	if _finish_brake_timer <= 0.0 or speed < 12.0:
 		_finish_brake_timer = 0.0
 		lock_vehicle()
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [ShieldScene, FinishLineScene, DEFAULT_OBSTACLES, PROXIMITY_HAZARDS, DEFAULT_WARNING,
+		DEFAULT_UNBURNED_ASTEROID, DEFAULT_BURNING_ASTEROID, DEFAULT_POTHOLE]

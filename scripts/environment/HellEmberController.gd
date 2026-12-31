@@ -17,15 +17,17 @@ const EMBER_HARD_CLEAR_LOCAL_M: float = 244.5
 const POOL_SIZE: int = 44
 const BACK_LAYER_RATIO: float = 0.55
 
-const ASH_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/effects/hell_embers/ash_01_charcoal.png"),
-	preload("res://assets/effects/hell_embers/ash_02_slate.png"),
-]
+static var ASH_TEXTURES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex("res://assets/effects/hell_embers/ash_01_charcoal.png"),
+		ModeArt.tex("res://assets/effects/hell_embers/ash_02_slate.png"),
+	]
 
-const EMBER_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/effects/hell_embers/ember_01_magma.png"),
-	preload("res://assets/effects/hell_embers/ember_02_spark.png"),
-]
+static var EMBER_TEXTURES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex("res://assets/effects/hell_embers/ember_01_magma.png"),
+		ModeArt.tex("res://assets/effects/hell_embers/ember_02_spark.png"),
+	]
 
 @export_group("Trigger Rules")
 @export_range(0.0, 1.0, 0.01) var ember_chance: float = HELL_EMBER_CHANCE
@@ -453,3 +455,7 @@ func _update_active(dt: float, global_fade: float) -> void:
 			spr.modulate = Color(1.0 * heat_mul, lerpf(0.58, 0.90, pulse_w), lerpf(0.24, 0.54, pulse_w), eff_alpha * lerpf(0.76, 1.0, pulse_w))
 		else:
 			spr.modulate.a = eff_alpha
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [ASH_TEXTURES, EMBER_TEXTURES]
