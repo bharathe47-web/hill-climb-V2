@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nxdx6qba0q4w"
-path.s3tc="res://.godot/imported/survival_city_ruin_tower_03.webp-eecddf112f52ce39739ad8d654d56bfa.s3tc.ctex"
-path.etc2="res://.godot/imported/survival_city_ruin_tower_03.webp-eecddf112f52ce39739ad8d654d56bfa.etc2.ctex"
+path="res://.godot/imported/survival_city_ruin_tower_03.webp-eecddf112f52ce39739ad8d654d56bfa.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/survival/abandoned_city/skyline/survival_city_ruin_tower_03.webp"
-dest_files=["res://.godot/imported/survival_city_ruin_tower_03.webp-eecddf112f52ce39739ad8d654d56bfa.s3tc.ctex", "res://.godot/imported/survival_city_ruin_tower_03.webp-eecddf112f52ce39739ad8d654d56bfa.etc2.ctex"]
+dest_files=["res://.godot/imported/survival_city_ruin_tower_03.webp-eecddf112f52ce39739ad8d654d56bfa.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

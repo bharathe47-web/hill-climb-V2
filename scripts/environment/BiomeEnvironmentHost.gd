@@ -21,9 +21,9 @@ signal vehicle_teleported(new_x: float)
 @export var hell_environment: Node
 
 @export_group("Terrain Profiles")
-@export var normal_terrain_profile: Resource = preload("res://assets/terrain/profiles/normal_land_profile.tres")
-@export var heaven_terrain_profile: Resource = preload("res://assets/terrain/profiles/heaven_terrain_profile.tres")
-@export var hell_terrain_profile: Resource = preload("res://assets/terrain/profiles/hell_terrain_profile.tres")
+@export var normal_terrain_profile: Resource = ModeArt.res("res://assets/terrain/profiles/normal_land_profile.tres")
+@export var heaven_terrain_profile: Resource = ModeArt.res("res://assets/terrain/profiles/heaven_terrain_profile.tres")
+@export var hell_terrain_profile: Resource = ModeArt.res("res://assets/terrain/profiles/hell_terrain_profile.tres")
 
 @export_group("Audio Settings")
 @export var enable_audio_crossfade: bool = true
@@ -37,21 +37,25 @@ signal vehicle_teleported(new_x: float)
 @export var hell_ambience_volume_db: float = -12.0
 
 # Preloaded Audio Streams
-const STREAM_NORMAL_MUSIC: AudioStream = preload("res://assets/audio/music/converted/normal.mp3")
+const STREAM_NORMAL_MUSIC: AudioStream = preload("res://assets/audio/music/converted/normal.ogg")
 const STREAM_NORMAL_AMBIENCE: AudioStream = preload("res://assets/audio/ambience/converted/countryside_wind_ambience.ogg")
 
-const STREAM_HEAVEN_MUSIC: AudioStream = preload("res://assets/environments/heaven/audio/converted/heaven.mp3")
+const STREAM_HEAVEN_MUSIC: AudioStream = preload("res://assets/environments/heaven/audio/converted/heaven.ogg")
 const STREAM_HEAVEN_AMBIENCE: AudioStream = preload("res://assets/environments/heaven/audio/converted/ambience_wind_soft.ogg")
-const STREAM_HEAVEN_STINGER: AudioStream = preload("res://assets/environments/heaven/audio/wind_chimes_settle.mp3")
+const STREAM_HEAVEN_STINGER: AudioStream = preload("res://assets/environments/heaven/audio/wind_chimes_settle.ogg")
 const STREAM_HEAVEN_ASCENT_WIND: AudioStream = preload("res://assets/environments/heaven/audio/ascent_wind_whoosh.ogg")
 
-const TEX_HEAVEN_CLOUD_FAR: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_far.webp")
-const TEX_HEAVEN_CLOUD_MID: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_mid.webp")
-const TEX_HEAVEN_CLOUD_NEAR: Texture2D = preload("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_near.webp")
-const TEX_HEAVEN_GOD_RAYS: Texture2D = preload("res://assets/environments/heaven/vfx/light_masks/cone_composed_a.webp")
+static var TEX_HEAVEN_CLOUD_FAR: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_far.webp")
+static var TEX_HEAVEN_CLOUD_MID: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_mid.webp")
+static var TEX_HEAVEN_CLOUD_NEAR: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/clouds/heaven_transition_cloud_near.webp")
+static var TEX_HEAVEN_GOD_RAYS: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/light_masks/cone_composed_a.webp")
 const SHADER_HEAVEN_ASCENT_FOG: Shader = preload("res://scripts/shaders/heaven_ascent_fog.gdshader")
 
-const STREAM_HELL_MUSIC: AudioStream = preload("res://assets/environments/hell/audio/converted/hell.mp3")
+const STREAM_HELL_MUSIC: AudioStream = preload("res://assets/environments/hell/audio/converted/hell.ogg")
 const STREAM_HELL_AMBIENCE: AudioStream = preload("res://assets/environments/hell/audio/hell_fire_crackle.ogg")
 const STREAM_HELL_RUMBLE: AudioStream = preload("res://assets/environments/hell/audio/hell_dark_ambient.ogg")
 const STREAM_COLLAPSE_RUMBLE: AudioStream = preload("res://assets/environments/hell/audio/collapse_rumble.ogg")
@@ -1857,3 +1861,7 @@ func _on_biome_changed(_old_biome: int, new_biome: int, cycle_idx: int) -> void:
 		_begin_hell_landslide_sequence(cycle_idx)
 		return
 	apply_biome_state(new_biome)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_HEAVEN_CLOUD_FAR, TEX_HEAVEN_CLOUD_MID, TEX_HEAVEN_CLOUD_NEAR, TEX_HEAVEN_GOD_RAYS]

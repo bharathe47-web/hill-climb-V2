@@ -8,8 +8,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/vehicle/tire_rolling_skid_loop.wav" id="6_skid"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/suspension/suspension_shock_absorber.png" id="7_shock"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/garage/car_11/body_no_driver.png" id="8_body"]
-[ext_resource type="Texture2D" path="res://assets/vehicles/garage/car_11/wheel_rear.png" id="9_rear_wheel"]
-[ext_resource type="Texture2D" path="res://assets/vehicles/garage/car_11/wheel_front.png" id="10_front_wheel"]
+[ext_resource type="Texture2D" path="res://assets/vehicles/wheels/wheel_front.png" id="9_rear_wheel"]
+[ext_resource type="Texture2D" path="res://assets/vehicles/garage/car_11/wheel.png" id="10_front_wheel"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/engine/converted/engine_acceleration_rev_high.ogg" id="11_turbo"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_chassis"]

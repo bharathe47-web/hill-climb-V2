@@ -12,7 +12,8 @@ signal collected(kind: int, value: float, pickup: SurvivalCollectible)
 
 const COIN_DIR := "res://assets/survival/collectibles/coins/"
 const FUEL_DIR := "res://assets/survival/collectibles/fuel/"
-const FUEL_CAN_TEXTURE := preload("res://assets/images/fuel_can.png")
+static var FUEL_CAN_TEXTURE: Texture2D:
+	get: return ModeArt.tex("res://assets/images/fuel_can.png")
 const COIN_SOUND: AudioStream = preload("res://assets/audio/sfx/pickups/coin_collection_sound.wav")
 const FUEL_SOUND: AudioStream = preload("res://assets/audio/sfx/pickups/fuel_collection_sound.wav")
 const FUEL_POPUP_FONT: FontFile = preload("res://assets/fonts/Boxy-Bold.ttf")
@@ -164,3 +165,7 @@ static func _get_frames(k: int) -> SpriteFrames:
 			sf.add_frame(&"pop", load("%s%s%02d.webp" % [dir, pop_prefix, i]))
 	_frames_cache[k] = sf
 	return sf
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [FUEL_CAN_TEXTURE]

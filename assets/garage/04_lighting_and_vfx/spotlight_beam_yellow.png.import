@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g868vc6vpxdk"
-path.s3tc="res://.godot/imported/spotlight_beam_yellow.png-0180906be17b9b2d802918e81ade4d51.s3tc.ctex"
-path.etc2="res://.godot/imported/spotlight_beam_yellow.png-0180906be17b9b2d802918e81ade4d51.etc2.ctex"
+path="res://.godot/imported/spotlight_beam_yellow.png-0180906be17b9b2d802918e81ade4d51.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/garage/04_lighting_and_vfx/spotlight_beam_yellow.png"
-dest_files=["res://.godot/imported/spotlight_beam_yellow.png-0180906be17b9b2d802918e81ade4d51.s3tc.ctex", "res://.godot/imported/spotlight_beam_yellow.png-0180906be17b9b2d802918e81ade4d51.etc2.ctex"]
+dest_files=["res://.godot/imported/spotlight_beam_yellow.png-0180906be17b9b2d802918e81ade4d51.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.85
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

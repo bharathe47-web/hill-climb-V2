@@ -17,16 +17,18 @@ const LEAF_HARD_CLEAR_LOCAL_M: float = 283.5
 const POOL_SIZE: int = 44
 const BACK_LAYER_RATIO: float = 0.55
 
-const LEAF_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/effects/wind/leaves/leaf_01_oval.png"),
-	preload("res://assets/effects/wind/leaves/leaf_02_teardrop.png"),
-	preload("res://assets/effects/wind/leaves/leaf_05_heart.png"),
-]
+static var LEAF_TEXTURES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex("res://assets/effects/wind/leaves/leaf_01_oval.png"),
+		ModeArt.tex("res://assets/effects/wind/leaves/leaf_02_teardrop.png"),
+		ModeArt.tex("res://assets/effects/wind/leaves/leaf_05_heart.png"),
+	]
 
-const PETAL_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/effects/spring_leaf_fall/petal_01_pink.png"),
-	preload("res://assets/effects/spring_leaf_fall/petal_02_white.png"),
-]
+static var PETAL_TEXTURES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex("res://assets/effects/spring_leaf_fall/petal_01_pink.png"),
+		ModeArt.tex("res://assets/effects/spring_leaf_fall/petal_02_white.png"),
+	]
 
 @export_group("Trigger Rules")
 @export_range(0.0, 1.0, 0.01) var leaf_fall_chance: float = LEAF_FALL_CHANCE
@@ -461,3 +463,7 @@ func _update_active_leaves(dt: float, global_fade: float) -> void:
 
 		var spawn_in_alpha: float = clampf(age / 0.25, 0.0, 1.0)
 		spr.modulate.a = float(item["base_alpha"]) * spawn_in_alpha * global_fade
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [LEAF_TEXTURES, PETAL_TEXTURES]

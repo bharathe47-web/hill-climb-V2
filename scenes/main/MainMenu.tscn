@@ -1,7 +1,7 @@
 [gd_scene load_steps=33 format=3 uid="uid://main_menu_scene_001"]
 
 [ext_resource type="Script" path="res://scripts/core/MainMenuController.gd" id="1_controller"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="4_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="4_font_future"]
 [ext_resource type="FontFile" path="res://assets/fonts/Boxy-Bold.ttf" id="5_font_bold"]
 [ext_resource type="PackedScene" uid="uid://survival_difficulty_menu_001" path="res://scenes/ui/survival/SurvivalDifficultyMenu.tscn" id="13_diff_menu"]
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/environment/layer_01_sky.png" id="20_sky"]
@@ -25,7 +25,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/navigation/timber_frame_left.png" id="35_frame_l"]
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/navigation/timber_frame_right.png" id="36_frame_r"]
 [ext_resource type="Script" path="res://scripts/ui/home/HomeSignChains.gd" id="39_sign_chains"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/converted/interface_menu_music.mp3" id="40_menu_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/converted/interface_menu_music.ogg" id="40_menu_music"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_crossbar_l"]
 atlas = ExtResource("35_frame_l")

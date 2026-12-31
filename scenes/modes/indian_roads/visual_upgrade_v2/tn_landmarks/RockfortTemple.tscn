@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/TamilNaduLayeredLandmark.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/rockfort_temple.png" id="2_main"]
+[ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/rockfort_temple.png" id="2_main"]
 [ext_resource type="Texture2D" path="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/props/prop_tn_banana_clump.png" id="5_banana"]
 
 [node name="RockfortTemple" type="Node2D"]

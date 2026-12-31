@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy5kds1oyjbf8"
-path.s3tc="res://.godot/imported/tree_coconut_lean_right.png-c1a5048a6045273e48eb9e41e0a87b1f.s3tc.ctex"
-path.etc2="res://.godot/imported/tree_coconut_lean_right.png-c1a5048a6045273e48eb9e41e0a87b1f.etc2.ctex"
+path="res://.godot/imported/tree_coconut_lean_right.png-c1a5048a6045273e48eb9e41e0a87b1f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_coconut_lean_right.png"
-dest_files=["res://.godot/imported/tree_coconut_lean_right.png-c1a5048a6045273e48eb9e41e0a87b1f.s3tc.ctex", "res://.godot/imported/tree_coconut_lean_right.png-c1a5048a6045273e48eb9e41e0a87b1f.etc2.ctex"]
+dest_files=["res://.godot/imported/tree_coconut_lean_right.png-c1a5048a6045273e48eb9e41e0a87b1f.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

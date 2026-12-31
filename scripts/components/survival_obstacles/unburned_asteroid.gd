@@ -8,19 +8,21 @@ extends Node2D
 signal obstacle_hit(obstacle_id: String, hit_position: Vector2)
 signal ground_reached(hit_position: Vector2)
 
-const TEX_IMPACT_DUST: Texture2D = preload("res://assets/obstacles/survival/unburned_asteroid/asteroid_impact_dust_effect.webp")
+static var TEX_IMPACT_DUST: Texture2D:
+	get: return ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/asteroid_impact_dust_effect.webp")
 const SFX_IMPACT: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/normal_asteroid_impact.wav")
 
-const ROTATION_FRAMES: Array[Texture2D] = [
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_01.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_02.webp"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_03.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_04.webp"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_05.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_06.webp"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_07.png"),
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_08.webp")
-]
+static var ROTATION_FRAMES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/unburned_asteroid_main_sprite.png"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_02.webp"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_03.png"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_04.webp"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_05.png"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_06.webp"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_07.png"),
+		ModeArt.tex("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_08.webp")
+	]
 
 @export var obstacle_id: String = "unburned_asteroid"
 @export var fall_speed: float = 460.0
@@ -201,3 +203,7 @@ func _fade_out_and_free() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4).set_delay(0.2)
 	tw.tween_callback(queue_free)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_IMPACT_DUST, ROTATION_FRAMES]

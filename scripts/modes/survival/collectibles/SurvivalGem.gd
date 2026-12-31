@@ -8,11 +8,16 @@ extends Area2D
 
 signal collected(gem: SurvivalGem)
 
-const GEM_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_crystal.webp")
-const GLOW_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_glow.webp")
-const SPARKLE_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
-const BURST_SHEET: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_burst.webp")
-const SHARD_TEXTURE: Texture2D = preload("res://assets/survival/collectibles/gems/gem_purple_shard.png")
+static var GEM_TEXTURE: Texture2D:
+	get: return ModeArt.tex("res://assets/survival/collectibles/gems/gem_purple_crystal.webp")
+static var GLOW_TEXTURE: Texture2D:
+	get: return ModeArt.tex("res://assets/survival/collectibles/gems/gem_purple_glow.webp")
+static var SPARKLE_TEXTURE: Texture2D:
+	get: return ModeArt.tex("res://assets/survival/collectibles/gems/gem_purple_sparkle.png")
+static var BURST_SHEET: Texture2D:
+	get: return ModeArt.tex("res://assets/survival/collectibles/gems/gem_purple_burst.webp")
+static var SHARD_TEXTURE: Texture2D:
+	get: return ModeArt.tex("res://assets/survival/collectibles/gems/gem_purple_shard.png")
 const PICKUP_SOUND: AudioStream = preload("res://assets/audio/survival/sfx/gem/gem_pickup.wav")
 const SPARKLE_SOUND: AudioStream = preload("res://assets/audio/survival/sfx/gem/gem_sparkle.ogg")
 
@@ -264,3 +269,7 @@ static func _get_burst_frames() -> SpriteFrames:
 		sf.add_frame(&"burst", atlas)
 	_burst_frames = sf
 	return sf
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [GEM_TEXTURE, GLOW_TEXTURE, SPARKLE_TEXTURE, BURST_SHEET, SHARD_TEXTURE]

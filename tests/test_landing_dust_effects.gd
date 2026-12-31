@@ -52,9 +52,10 @@ func _test_1_asset_pack_integrity() -> void:
 		var img: Image = tex.get_image()
 		assert(img.detect_alpha() != Image.ALPHA_NONE, "Candidate 1 frame %d must have transparency" % i)
 		
-	# Candidate 2: 8 frames
+	# Candidate 2: 8 frames (frame 8 is identical to candidate 3's, so only that copy is kept)
 	for i in range(1, 9):
-		var path := "res://assets/effects/landing_dust/frames/candidate_02_ground_ring/frame_%02d.png" % i
+		var dir := "candidate_03_impact_poof" if i == 8 else "candidate_02_ground_ring"
+		var path := "res://assets/effects/landing_dust/frames/%s/frame_%02d.png" % [dir, i]
 		var tex: Texture2D = load(path)
 		assert(tex != null, "Candidate 2 frame %d must exist" % i)
 		assert(tex.get_width() == 512 and tex.get_height() == 512, "Candidate 2 frame must be 512x512")

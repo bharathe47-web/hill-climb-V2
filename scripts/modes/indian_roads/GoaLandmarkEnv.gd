@@ -11,7 +11,7 @@ enum EnvKind {
 }
 
 const CLIFF_BACKDROP_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/waterfalls/dudhsagar_cliff_backdrop.png"
-const BOULDERS_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_wet_boulders.png"
+const BOULDERS_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/foreground/fg_coastal_rocks_3.png"
 const FERN_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_fern_tuft.png"
 const PALM_TEX_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/tree_coconut_palm.png"
 const GShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")

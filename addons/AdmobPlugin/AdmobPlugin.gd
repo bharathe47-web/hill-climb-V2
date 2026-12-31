@@ -105,8 +105,9 @@ class AndroidExportPlugin extends EditorExportPlugin:
 
 		if _export_config:
 			if not debug and not _export_config.is_real:
-				GmpLogger.log_warn("Release build with is_real=false: omitting test AdMob APPLICATION_ID from manifest. Supply real production app_id and set is_real=true before publishing.")
-				__contents = ""
+				# The Mobile Ads SDK crashes at startup without an APPLICATION_ID, so use the test one.
+				GmpLogger.log_warn("Release build with is_real=false: using the test AdMob APPLICATION_ID. Supply the real app_id and set is_real=true before publishing.")
+				__contents = APP_ID_META_TAG % _export_config.debug_application_id
 			elif not debug and _export_config.real_application_id.is_empty():
 				GmpLogger.log_warn("Release build missing real_application_id: omitting AdMob APPLICATION_ID from manifest.")
 				__contents = ""

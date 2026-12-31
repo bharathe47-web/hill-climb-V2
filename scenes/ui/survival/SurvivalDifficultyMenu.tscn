@@ -10,8 +10,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/survival_difficulty/signboard_hard_highlight.webp" id="8_hl_hard"]
 [ext_resource type="Texture2D" path="res://assets/ui/survival_difficulty/start_survival_wooden_button.webp" id="9_btn_start_n"]
 [ext_resource type="Texture2D" path="res://assets/ui/survival_difficulty/back_wooden_button.webp" id="11_btn_back_n"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="13_font_future"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="14_font_narrow"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="13_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf" id="14_font_narrow"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/survival_difficulty/survival_menu_wooden_board.webp" id="board"]
 [ext_resource type="Texture2D" path="res://assets/ui/survival_difficulty/survival_menu_glow_easy.webp" id="glow_easy"]

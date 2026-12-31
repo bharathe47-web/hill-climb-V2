@@ -8,7 +8,8 @@ extends LavaRiverHazard
 
 signal wave_stopped_at_portal(hazard: HellExitLavaWave, cycle_idx: int)
 
-const TEX_WAVE_MAGMA_BODY: Texture2D = preload("res://assets/environments/hell/vfx/lava/hell_exit_lava_body_v2.webp")
+static var TEX_WAVE_MAGMA_BODY: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/vfx/lava/hell_exit_lava_body_v2.webp")
 
 @export var advance_speed_px: float = 185.0
 @export var post_escape_surge_speed_px: float = 1120.0
@@ -350,3 +351,7 @@ func _play_portal_stop_impact() -> void:
 		var tw_w := create_tween()
 		tw_w.tween_property(_wave_crest_wall, "scale", Vector2(1.02, 1.12), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw_w.tween_property(_wave_crest_wall, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BOUNCE)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_WAVE_MAGMA_BODY]

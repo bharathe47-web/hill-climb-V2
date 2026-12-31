@@ -114,7 +114,7 @@ static func _load_tg_textures() -> Dictionary:
 		"boulder_tor": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_granite_tor.png"),
 		"lamp": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/prop_hyd_streetlight.png"),
 		"tree_gulmohar": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/tree_hyd_gulmohar.png"),
-		"tree_neem": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/tree_hyd_neem.png"),
+		"tree_neem": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/props/tree_neem.png"),
 		"tree_palm": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/tree_hyd_palm.png"),
 		"bush_bougain": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/bush_hyd_bougainvillea.png"),
 		"bush_scrub": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/bush_hyd_scrub.png"),

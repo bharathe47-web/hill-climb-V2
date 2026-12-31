@@ -21,9 +21,9 @@ signal lethal_lava_entered(hazard: LavaRiverHazardClass, vehicle: Node, cycle_id
 signal heaven_exit_approach_entered(lip_world_pos: Vector2, cycle_idx: int)
 signal heaven_exit_break_entered(lip_world_pos: Vector2, cycle_idx: int, drop_height: float)
 
-@export var terrain_segment_scene: PackedScene = preload("res://scenes/terrain/TerrainSegment.tscn")
-@export var coin_scene: PackedScene = preload("res://scenes/pickups/Coin.tscn")
-@export var fuel_scene: PackedScene = preload("res://scenes/pickups/FuelPickup.tscn")
+@export var terrain_segment_scene: PackedScene = ModeArt.scene("res://scenes/terrain/TerrainSegment.tscn")
+@export var coin_scene: PackedScene = ModeArt.scene("res://scenes/pickups/Coin.tscn")
+@export var fuel_scene: PackedScene = ModeArt.scene("res://scenes/pickups/FuelPickup.tscn")
 @export var target: Node2D
 @export var auto_find_target: bool = true
 @export var terrain_theme: TerrainSegment.TerrainTheme = TerrainSegment.TerrainTheme.COUNTRYSIDE
@@ -70,17 +70,17 @@ signal heaven_exit_break_entered(lip_world_pos: Vector2, cycle_idx: int, drop_he
 ## Endless-mode Normal -> Heaven -> Hell 300m cycle (portals + biome terrain).
 ## Leave ON for Endless. Set OFF for modes that must stay in a single biome (e.g. Survival).
 @export var enable_biome_cycle: bool = true
-@export var normal_terrain_profile: Resource = preload("res://assets/terrain/profiles/normal_land_profile.tres")
-@export var heaven_terrain_profile: Resource = preload("res://assets/terrain/profiles/heaven_terrain_profile.tres")
-@export var hell_terrain_profile: Resource = preload("res://assets/terrain/profiles/hell_terrain_profile.tres")
-@export var heaven_portal_scene: PackedScene = preload("res://scenes/environment/portals/HeavenPortal.tscn")
-@export var hell_portal_scene: PackedScene = preload("res://scenes/environment/portals/HellPortal.tscn")
-@export var return_portal_scene: PackedScene = preload("res://scenes/environment/portals/ReturnPortal.tscn")
-@export var lava_river_hazard_scene: PackedScene = preload("res://scenes/environment/hazards/LavaRiverHazard.tscn")
-@export var heaven_guardian_scene: PackedScene = preload("res://scenes/environment/HeavenGuardian.tscn")
-@export var heaven_exit_guardian_scene: PackedScene = preload("res://scenes/environment/HeavenExitGuardian.tscn")
-@export var heaven_exit_break_scene: PackedScene = preload("res://scenes/environment/HeavenExitBreak.tscn")
-@export var hell_guardian_scene: PackedScene = preload("res://scenes/environment/HellGuardian.tscn")
+@export var normal_terrain_profile: Resource = ModeArt.res("res://assets/terrain/profiles/normal_land_profile.tres")
+@export var heaven_terrain_profile: Resource = ModeArt.res("res://assets/terrain/profiles/heaven_terrain_profile.tres")
+@export var hell_terrain_profile: Resource = ModeArt.res("res://assets/terrain/profiles/hell_terrain_profile.tres")
+@export var heaven_portal_scene: PackedScene = ModeArt.scene("res://scenes/environment/portals/HeavenPortal.tscn")
+@export var hell_portal_scene: PackedScene = ModeArt.scene("res://scenes/environment/portals/HellPortal.tscn")
+@export var return_portal_scene: PackedScene = ModeArt.scene("res://scenes/environment/portals/ReturnPortal.tscn")
+@export var lava_river_hazard_scene: PackedScene = ModeArt.scene("res://scenes/environment/hazards/LavaRiverHazard.tscn")
+@export var heaven_guardian_scene: PackedScene = ModeArt.scene("res://scenes/environment/HeavenGuardian.tscn")
+@export var heaven_exit_guardian_scene: PackedScene = ModeArt.scene("res://scenes/environment/HeavenExitGuardian.tscn")
+@export var heaven_exit_break_scene: PackedScene = ModeArt.scene("res://scenes/environment/HeavenExitBreak.tscn")
+@export var hell_guardian_scene: PackedScene = ModeArt.scene("res://scenes/environment/HellGuardian.tscn")
 
 const HEAVEN_RAMP_LENGTH: float = 1600.0
 const HEAVEN_RAMP_EXIT_SLOPE: float = -0.78 # ~38.0 deg upward launch lip

@@ -15,95 +15,115 @@ const ROOT := "res://assets/environment/survival/wasteland/terrain/"
 const ENV_ROOT := "res://assets/environment/survival/wasteland/environment/"
 
 # --- Layer textures (all seamless / horizontally tileable) ---
-const TEX_CRUST: Texture2D = preload(ROOT + "layers/surface_crust.webp")
-const TEX_UPPER: Texture2D = preload(ROOT + "layers/upper_compacted_soil.webp")
-const TEX_MIDDLE: Texture2D = preload(ROOT + "layers/middle_reddish_earth.webp")
-const TEX_BEDROCK: Texture2D = preload(ROOT + "layers/lower_dark_bedrock.webp")
-const TEX_EDGE_UPPER_MID: Texture2D = preload(ROOT + "layers/layer_transition_upper_to_mid.png")
-const TEX_EDGE_MID_BED: Texture2D = preload(ROOT + "layers/layer_transition_mid_to_bedrock.png")
-const TEX_EDGE_JAGGED: Texture2D = preload(ROOT + "layers/foreground_rock_silhouette_strip.png")
+static var TEX_CRUST: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/surface_crust.webp")
+static var TEX_UPPER: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/upper_compacted_soil.webp")
+static var TEX_MIDDLE: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/middle_reddish_earth.webp")
+static var TEX_BEDROCK: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/lower_dark_bedrock.webp")
+static var TEX_EDGE_UPPER_MID: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/layer_transition_upper_to_mid.png")
+static var TEX_EDGE_MID_BED: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/layer_transition_mid_to_bedrock.png")
+static var TEX_EDGE_JAGGED: Texture2D:
+	get: return ModeArt.tex(ROOT + "layers/foreground_rock_silhouette_strip.png")
 
 # --- Surface decals (cracks / erosion / dust) ---
-const TEX_CRACKS: Array[Texture2D] = [
-	preload(ROOT + "cracks/fine_crack_01.png"),
-	preload(ROOT + "cracks/fine_crack_02.png"),
-	preload(ROOT + "cracks/large_crack_cluster_01.webp"),
-	preload(ROOT + "cracks/crack_overlay_64.webp"),
-]
-const TEX_DUST: Array[Texture2D] = [
-	preload(ROOT + "cracks/dusty_worn_patch_01.webp"),
-	preload(ROOT + "cracks/dusty_worn_patch_02.webp"),
-]
-const TEX_SHADOWS: Array[Texture2D] = [
-	preload(ROOT + "shadows/contact_shadow_01.png"),
-	preload(ROOT + "shadows/contact_shadow_02.png"),
-	preload(ROOT + "shadows/contact_shadow_03.webp"),
-]
+static var TEX_CRACKS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "cracks/fine_crack_01.png"),
+		ModeArt.tex(ROOT + "cracks/fine_crack_02.png"),
+		ModeArt.tex(ROOT + "cracks/large_crack_cluster_01.webp"),
+		ModeArt.tex(ROOT + "cracks/crack_overlay_64.webp"),
+	]
+static var TEX_DUST: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "cracks/dusty_worn_patch_01.webp"),
+		ModeArt.tex(ROOT + "cracks/dusty_worn_patch_02.webp"),
+	]
+static var TEX_SHADOWS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "shadows/contact_shadow_01.png"),
+		ModeArt.tex(ROOT + "shadows/contact_shadow_02.png"),
+		ModeArt.tex(ROOT + "shadows/contact_shadow_03.webp"),
+	]
 
 # --- Embedded underground details (hand-drawn warm-outlined stones, pipes, slabs, skulls) ---
-const TEX_UNDERGROUND: Array[Texture2D] = [
-	preload(ROOT + "underground/embedded_stones_soil.webp"),
-	preload(ROOT + "underground/pebble_01.png"),
-	preload(ROOT + "underground/pebble_02.png"),
-	preload(ROOT + "underground/pebble_03.png"),
-	preload(ROOT + "underground/pebble_04.png"),
-	preload(ROOT + "underground/pebble_cluster_01.png"),
-	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
-]
-const TEX_UNDERGROUND_DEBRIS: Array[Texture2D] = [
-	preload(ROOT + "rubble/pipe_debris_01.webp"),
-	preload(ROOT + "rubble/pipe_debris_02.webp"),
-	preload(ROOT + "rubble/broken_slab_01.webp"),
-	preload(ROOT + "rubble/broken_slab_02.png"),
-	preload(ROOT + "rubble/buried_skull_01.webp"),
-	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
-	preload(ROOT + "rocks/slab_ledge_23.webp"),
-	preload(ROOT + "rocks/slab_ledge_24.webp"),
-]
+static var TEX_UNDERGROUND: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "underground/embedded_stones_soil.webp"),
+		ModeArt.tex(ROOT + "underground/pebble_01.png"),
+		ModeArt.tex(ROOT + "underground/pebble_02.png"),
+		ModeArt.tex(ROOT + "underground/pebble_03.png"),
+		ModeArt.tex(ROOT + "underground/pebble_04.png"),
+		ModeArt.tex(ROOT + "underground/pebble_cluster_01.png"),
+		ModeArt.tex(ROOT + "rubble/broken_concrete_chunk_01.webp"),
+	]
+static var TEX_UNDERGROUND_DEBRIS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "rubble/pipe_debris_01.webp"),
+		ModeArt.tex(ROOT + "rubble/pipe_debris_02.webp"),
+		ModeArt.tex(ROOT + "rubble/broken_slab_01.webp"),
+		ModeArt.tex(ROOT + "rubble/broken_slab_02.png"),
+		ModeArt.tex(ROOT + "rubble/buried_skull_01.webp"),
+		ModeArt.tex(ROOT + "rubble/broken_concrete_chunk_01.webp"),
+		ModeArt.tex(ROOT + "rocks/slab_ledge_23.webp"),
+		ModeArt.tex(ROOT + "rocks/slab_ledge_24.webp"),
+	]
 
 # --- Surface props (half-buried along crust edge, behind the vehicle) ---
-const TEX_SLABS: Array[Texture2D] = [
-	preload(ROOT + "rubble/broken_slab_01.webp"),
-	preload(ROOT + "rubble/broken_slab_02.png"),
-]
-const TEX_RUBBLE: Array[Texture2D] = [
-	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
-	preload(ROOT + "rubble/pipe_debris_01.webp"),
-	preload(ROOT + "rubble/pipe_debris_02.webp"),
-]
-const TEX_SMALL_ROCKS: Array[Texture2D] = [
-	preload(ROOT + "underground/pebble_cluster_01.png"),
-	preload(ROOT + "underground/pebble_01.png"),
-	preload(ROOT + "underground/pebble_02.png"),
-	preload(ROOT + "rubble/broken_concrete_chunk_01.webp"),
-]
-const TEX_LEDGES: Array[Texture2D] = [
-	preload(ROOT + "rocks/slab_ledge_23.webp"),
-	preload(ROOT + "rocks/slab_ledge_24.webp"),
-	preload(ROOT + "rocks/slab_ledge_25.webp"),
-	preload(ROOT + "rocks/slab_ledge_26.webp"),
-]
-const TEX_DEAD_TREES: Array[Texture2D] = [
-	preload(ROOT + "vegetation/dead_tree_stump_01.webp"),
-	preload(ENV_ROOT + "midground_totem_stump.webp"),
-	preload(ROOT + "vegetation/dry_dead_branches_01.webp"),
-	preload(ROOT + "vegetation/dry_dead_branches_02.webp"),
-	preload(ROOT + "vegetation/dry_dead_branches_03.webp"),
-]
-const TEX_SHRUBS: Array[Texture2D] = [
-	preload(ROOT + "vegetation/dead_bush_01.webp"),
-	preload(ROOT + "vegetation/dry_grass_tuft.webp"),
-]
-const TEX_BONES: Array[Texture2D] = [
-	preload(ROOT + "rubble/buried_skull_01.webp"),
-	preload(ROOT + "bones/desert_skull_rib_skeleton.webp"),
-	preload(ROOT + "bones/bone_platform_01.webp"),
-	preload(ROOT + "bones/bone_platform_02.webp"),
-]
-const TEX_LANDMARKS: Array[Texture2D] = [
-	preload(ROOT + "landmarks/half_buried_vehicle_wreck.webp"),
-	preload(ROOT + "landmarks/caravan_wreck.webp"),
-]
+static var TEX_SLABS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "rubble/broken_slab_01.webp"),
+		ModeArt.tex(ROOT + "rubble/broken_slab_02.png"),
+	]
+static var TEX_RUBBLE: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "rubble/broken_concrete_chunk_01.webp"),
+		ModeArt.tex(ROOT + "rubble/pipe_debris_01.webp"),
+		ModeArt.tex(ROOT + "rubble/pipe_debris_02.webp"),
+	]
+static var TEX_SMALL_ROCKS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "underground/pebble_cluster_01.png"),
+		ModeArt.tex(ROOT + "underground/pebble_01.png"),
+		ModeArt.tex(ROOT + "underground/pebble_02.png"),
+		ModeArt.tex(ROOT + "rubble/broken_concrete_chunk_01.webp"),
+	]
+static var TEX_LEDGES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "rocks/slab_ledge_23.webp"),
+		ModeArt.tex(ROOT + "rocks/slab_ledge_24.webp"),
+		ModeArt.tex(ROOT + "rocks/slab_ledge_25.webp"),
+		ModeArt.tex(ROOT + "rocks/slab_ledge_26.webp"),
+	]
+static var TEX_DEAD_TREES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "vegetation/dead_tree_stump_01.webp"),
+		ModeArt.tex(ENV_ROOT + "midground_totem_stump.webp"),
+		ModeArt.tex(ROOT + "vegetation/dry_dead_branches_01.webp"),
+		ModeArt.tex(ROOT + "vegetation/dry_dead_branches_02.webp"),
+		ModeArt.tex(ROOT + "vegetation/dry_dead_branches_03.webp"),
+	]
+static var TEX_SHRUBS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "vegetation/dead_bush_01.webp"),
+		ModeArt.tex(ROOT + "vegetation/dry_grass_tuft.webp"),
+	]
+static var TEX_BONES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "rubble/buried_skull_01.webp"),
+		ModeArt.tex(ROOT + "bones/desert_skull_rib_skeleton.webp"),
+		ModeArt.tex(ROOT + "bones/bone_platform_01.webp"),
+		ModeArt.tex(ROOT + "bones/bone_platform_02.webp"),
+	]
+static var TEX_LANDMARKS: Array[Texture2D]:
+	get: return [
+		ModeArt.tex(ROOT + "landmarks/half_buried_vehicle_wreck.webp"),
+		ModeArt.tex(ROOT + "landmarks/caravan_wreck.webp"),
+	]
 const LANDMARK_HEIGHTS: Array[float] = [62.0, 96.0]
 
 # --- Palette (warm hand-illustrated wasteland matching reference) ---
@@ -585,3 +605,10 @@ static func _contact_shadow(parent: Node2D, spr: Sprite2D, pt: Vector2, ang: flo
 
 static func _slope_angle(normal: Vector2) -> float:
 	return atan2(normal.x, -normal.y)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_CRUST, TEX_UPPER, TEX_MIDDLE, TEX_BEDROCK, TEX_EDGE_UPPER_MID, TEX_EDGE_MID_BED,
+		TEX_EDGE_JAGGED, TEX_CRACKS, TEX_DUST, TEX_SHADOWS, TEX_UNDERGROUND, TEX_UNDERGROUND_DEBRIS,
+		TEX_SLABS, TEX_RUBBLE, TEX_SMALL_ROCKS, TEX_LEDGES, TEX_DEAD_TREES, TEX_SHRUBS, TEX_BONES,
+		TEX_LANDMARKS]

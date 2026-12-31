@@ -193,5 +193,5 @@ static func _load_rj_textures() -> Dictionary:
 		"bush_thorn": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/bush_rj_thorn_scrub.png"),
 		"bush_grass": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/bush_rj_dry_grass.png"),
 		"wall_sandstone": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/props/prop_rj_sandstone_wall.png"),
-		"osian_pillar": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/backgrounds/landmarks/osian_temple_pillar.png"),
+		"osian_pillar": Renderer.load_tex("res://assets/modes/indian_roadways/maps/optional/map_04/locations/v3/landmarks/osian_temple_pillar.png"),
 	}

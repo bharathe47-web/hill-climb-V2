@@ -5,10 +5,14 @@ extends IndianRoadTerrain
 ## Renders multi-tiered asphalt cross-section, authentic regional roadside buildings, shops,
 ## trees, and culturally authentic props across 5-7 distinct visual environment zones per state.
 
-const CheckpointV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/CheckpointV2.tscn")
-const LandmarkV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/LandmarkV2.tscn")
-const FinishArchV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/FinishArchV2.tscn")
-const RoadsideLandmarkScene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/RoadsideLandmark.tscn")
+static var CheckpointV2Scene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/CheckpointV2.tscn")
+static var LandmarkV2Scene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/LandmarkV2.tscn")
+static var FinishArchV2Scene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/FinishArchV2.tscn")
+static var RoadsideLandmarkScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/RoadsideLandmark.tscn")
 const RoadsideLandmarkRegistry = preload("res://scripts/modes/indian_roads/RoadsideLandmarkRegistry.gd")
 const RoadsideLandmarkScript = preload("res://scripts/modes/indian_roads/RoadsideLandmark.gd")
 const GoaTerrainHelper = preload("res://scripts/modes/indian_roads/GoaTerrainHelper.gd")
@@ -17,16 +21,20 @@ const RajasthanTerrainHelper = preload("res://scripts/modes/indian_roads/Rajasth
 const TelanganaTerrainHelper = preload("res://scripts/modes/indian_roads/TelanganaTerrainHelper.gd")
 const TamilNaduTerrainHelper = preload("res://scripts/modes/indian_roads/TamilNaduTerrainHelper.gd")
 const GujaratTerrainHelper = preload("res://scripts/modes/indian_roads/GujaratTerrainHelper.gd")
-const KanyakumariGlassBridgeScene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/KanyakumariGlassBridge.tscn")
+static var KanyakumariGlassBridgeScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/KanyakumariGlassBridge.tscn")
 const KanyakumariGlassBridgeScript = preload("res://scripts/modes/indian_roads/KanyakumariGlassBridge.gd")
 const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
 const GoaObstacleDirectorScript = preload("res://scripts/modes/indian_roads/GoaObstacleDirector.gd")
 const IndianRoadObstacleDirectorScript = preload("res://scripts/modes/indian_roads/IndianRoadObstacleDirector.gd")
 const IndianRoadProfileDataScript = preload("res://scripts/modes/indian_roads/IndianRoadProfileData.gd")
 const GroundContactShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
-const CoinScene = preload("res://scenes/pickups/Coin.tscn")
-const FuelPickupScene = preload("res://scenes/pickups/FuelPickup.tscn")
-const NitroPickupScene = preload("res://scenes/pickups/NitroPickup.tscn")
+static var CoinScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/pickups/Coin.tscn")
+static var FuelPickupScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/pickups/FuelPickup.tscn")
+static var NitroPickupScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/pickups/NitroPickup.tscn")
 
 signal nitro_collected(amount: float)
 
@@ -1145,10 +1153,10 @@ func _spawn_roadside_props() -> void:
 		return true
 
 	# 2. Warning signs handled by IndianRoadSignBoard.spawn_route_signage
-	var tex_barricade := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
-	var tex_cone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png")
-	var tex_guardrail := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_guardrail_concrete.png")
-	var tex_milestone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_milestone_km.png")
+	var tex_barricade := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_road_barricade_yellow_black.png")
+	var tex_cone := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_traffic_cone.png")
+	var tex_guardrail := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_guardrail_concrete.png")
+	var tex_milestone := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_roadside_milestone_km.png")
 
 	# 3. Small roadwork barricades & traffic cones removed per gameplay update
 
@@ -1926,19 +1934,22 @@ func _load_tex(path: String) -> Texture2D:
 		return load(path) as Texture2D
 	return null
 
+## Exported games list only "x.png.import", the editor lists both "x.png" and "x.png.import",
+## so the suffix is removed and each image is loaded once.
 func _load_textures_in_folder(dir_path: String) -> Array[Texture2D]:
 	var result: Array[Texture2D] = []
+	var seen := {}
 	var da := DirAccess.open(dir_path)
 	if da:
 		da.list_dir_begin()
 		var file_name := da.get_next()
 		while file_name != "":
-			if not da.current_is_dir() and file_name.ends_with(".png") and not file_name.ends_with(".import"):
-				var full_p := dir_path.path_join(file_name)
-				if ResourceLoader.exists(full_p):
-					var tex := load(full_p) as Texture2D
-					if tex:
-						result.append(tex)
+			var image_name := file_name.trim_suffix(".import")
+			if not da.current_is_dir() and image_name.ends_with(".png") and not seen.has(image_name):
+				seen[image_name] = true
+				var tex := _load_tex(dir_path.path_join(image_name))
+				if tex:
+					result.append(tex)
 			file_name = da.get_next()
 		da.list_dir_end()
 	return result
@@ -2162,3 +2173,8 @@ func _get_state_locations_base(state_id: String) -> String:
 		"gujarat": return "res://assets/modes/indian_roadways/maps/optional/map_05/locations"
 		"telangana": return "res://assets/modes/indian_roadways/maps/optional/map_06/locations"
 		_: return "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations"
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [CheckpointV2Scene, LandmarkV2Scene, FinishArchV2Scene, RoadsideLandmarkScene,
+		KanyakumariGlassBridgeScene, CoinScene, FuelPickupScene, NitroPickupScene]

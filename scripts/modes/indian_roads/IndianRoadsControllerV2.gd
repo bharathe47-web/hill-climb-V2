@@ -5,7 +5,8 @@ extends IndianRoadsController
 ## Instantiates IndianRoadTerrainV2 with advanced 4-plane parallax layers (Sky, Clouds, Distant, Midground)
 ## and organic, zone-based roadside scenery without repetitive looped textures.
 
-const IndianRoadTerrainV2Scene = preload("res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadTerrainV2.tscn")
+static var IndianRoadTerrainV2Scene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/visual_upgrade_v2/IndianRoadTerrainV2.tscn")
 const GoaLocationManager = preload("res://scripts/modes/indian_roads/GoaLocationManager.gd")
 const KeralaLocationManager = preload("res://scripts/modes/indian_roads/KeralaLocationManager.gd")
 const KeralaTerrainHelper = preload("res://scripts/modes/indian_roads/KeralaTerrainHelper.gd")
@@ -25,7 +26,7 @@ const IndianRoadsGameplayDirectorScript = preload("res://scripts/modes/indian_ro
 const SHADER_SEAMLESS_STRIP = preload("res://scripts/shaders/parallax_seamless_strip.gdshader")
 const SHADER_RIDGE_DEPTH = preload("res://scripts/shaders/parallax_ridge_depth.gdshader")
 const SHADER_REALISTIC_SUN = preload("res://scripts/shaders/realistic_sun.gdshader")
-const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/converted/hitslab-indian-indian-music-634358.mp3")
+const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/converted/hitslab-indian-indian-music-634358.ogg")
 
 var _storm_controller: StormEventControllerScript = null
 var _obstacle_runtime: ObstacleRuntimeSystemScript = null
@@ -2261,3 +2262,7 @@ func _ensure_distant_ridge_layer(state_id: String, zone_id: String) -> void:
 	_distant_ridge_layer.visible = false
 	if is_instance_valid(_distant_ridge_poly):
 		_distant_ridge_poly.visible = false
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [IndianRoadTerrainV2Scene]

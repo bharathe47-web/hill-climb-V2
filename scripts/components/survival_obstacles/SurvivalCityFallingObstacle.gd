@@ -7,7 +7,8 @@ extends Node2D
 
 signal obstacle_hit(obstacle_id: String, hit_position: Vector2)
 
-const GroundShadowScene: PackedScene = preload("res://scenes/modes/survival/shadows/ground_shadow.tscn")
+static var GroundShadowScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/shadows/ground_shadow.tscn")
 
 @export var obstacle_id: String = "falling_metal_sheet"
 @export var fall_speed: float = 410.0
@@ -194,3 +195,7 @@ func _try_hit(node: Node) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.18)
 	tw.tween_callback(queue_free)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [GroundShadowScene]

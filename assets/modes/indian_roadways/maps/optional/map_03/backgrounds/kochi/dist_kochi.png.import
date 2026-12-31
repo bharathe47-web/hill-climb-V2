@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tbkm4enwatok"
-path.s3tc="res://.godot/imported/dist_kochi.png-5f10e125552d969ab3dc9ca439b44b6d.s3tc.ctex"
-path.etc2="res://.godot/imported/dist_kochi.png-5f10e125552d969ab3dc9ca439b44b6d.etc2.ctex"
+path="res://.godot/imported/dist_kochi.png-5f10e125552d969ab3dc9ca439b44b6d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/kochi/dist_kochi.png"
-dest_files=["res://.godot/imported/dist_kochi.png-5f10e125552d969ab3dc9ca439b44b6d.s3tc.ctex", "res://.godot/imported/dist_kochi.png-5f10e125552d969ab3dc9ca439b44b6d.etc2.ctex"]
+dest_files=["res://.godot/imported/dist_kochi.png-5f10e125552d969ab3dc9ca439b44b6d.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

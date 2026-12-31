@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbd8418512gqt"
-path.s3tc="res://.godot/imported/hell_volcanic_basalt_road_v2.png-b10f9f5d0ce07dffbbb4f5509b2d7e26.s3tc.ctex"
-path.etc2="res://.godot/imported/hell_volcanic_basalt_road_v2.png-b10f9f5d0ce07dffbbb4f5509b2d7e26.etc2.ctex"
+path="res://.godot/imported/hell_volcanic_basalt_road_v2.png-b10f9f5d0ce07dffbbb4f5509b2d7e26.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/environments/hell/architecture/stone_terrain/hell_volcanic_basalt_road_v2.png"
-dest_files=["res://.godot/imported/hell_volcanic_basalt_road_v2.png-b10f9f5d0ce07dffbbb4f5509b2d7e26.s3tc.ctex", "res://.godot/imported/hell_volcanic_basalt_road_v2.png-b10f9f5d0ce07dffbbb4f5509b2d7e26.etc2.ctex"]
+dest_files=["res://.godot/imported/hell_volcanic_basalt_road_v2.png-b10f9f5d0ce07dffbbb4f5509b2d7e26.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

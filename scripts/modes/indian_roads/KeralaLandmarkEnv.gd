@@ -13,7 +13,7 @@ enum EnvKind {
 const VALARA_CLIFF_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/waterfalls/valara_cliff_backdrop.png"
 const CHEEYAPPARA_CLIFF_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/waterfalls/cheeyappara_cliff_backdrop.png"
 const FERN_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_fern_tuft.png"
-const BOULDER_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/props/fg_wet_boulders.png"
+const BOULDER_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/foreground/fg_coastal_rocks_3.png"
 const KShadowHelper = preload("res://scripts/modes/indian_roads/GroundContactShadowHelper.gd")
 
 @export var env_kind: EnvKind = EnvKind.VALARA_WATERFALLS

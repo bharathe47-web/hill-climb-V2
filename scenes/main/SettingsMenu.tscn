@@ -1,7 +1,7 @@
 [gd_scene load_steps=8 format=3 uid="uid://settings_menu_scene_001"]
 
 [ext_resource type="Script" path="res://scripts/core/SettingsMenuController.gd" id="1_controller"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="2_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="2_font_future"]
 [ext_resource type="FontFile" path="res://assets/fonts/Boxy-Bold.ttf" id="3_font_bold"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]

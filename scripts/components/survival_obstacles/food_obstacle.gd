@@ -18,13 +18,18 @@ enum MovementType {
 	BOUNCE       # Coconut
 }
 
-const GroundShadowScene: PackedScene = preload("res://scenes/modes/survival/shadows/ground_shadow.tscn")
+static var GroundShadowScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/survival/shadows/ground_shadow.tscn")
 const GroundShadowClass = preload("res://scripts/components/survival_obstacles/ground_shadow.gd")
-const LandingDustEffectScene: PackedScene = preload("res://scenes/components/effects/landing_dust_effect.tscn")
+static var LandingDustEffectScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/components/effects/landing_dust_effect.tscn")
 const LandingDustEffectClass = preload("res://scripts/components/effects/landing_dust_effect.gd")
-const TEX_IMPACT_BURST: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/ground_contact_impact_burst.png")
-const TEX_DUST_PARTICLE: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/small_dust_impact_particles.png")
-const TEX_VEHICLE_IMPACT: Texture2D = preload("res://assets/obstacles/survival/support/impact_effects/generic_collision_impact_effect.webp")
+static var TEX_IMPACT_BURST: Texture2D:
+	get: return ModeArt.tex("res://assets/obstacles/survival/support/impact_effects/ground_contact_impact_burst.png")
+static var TEX_DUST_PARTICLE: Texture2D:
+	get: return ModeArt.tex("res://assets/obstacles/survival/support/impact_effects/small_dust_impact_particles.png")
+static var TEX_VEHICLE_IMPACT: Texture2D:
+	get: return ModeArt.tex("res://assets/obstacles/survival/support/impact_effects/generic_collision_impact_effect.webp")
 
 @export var obstacle_id: String = "idli"
 @export var movement_type: MovementType = MovementType.STRAIGHT
@@ -503,3 +508,8 @@ func _spawn_bounce_dust(pos: Vector2) -> void:
 		dust_tw.tween_property(dust, "scale", Vector2(1.2, 1.2), 0.22)
 		dust_tw.tween_property(dust, "modulate:a", 0.0, 0.22)
 		dust_tw.chain().tween_callback(dust.queue_free)
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [GroundShadowScene, LandingDustEffectScene, TEX_IMPACT_BURST, TEX_DUST_PARTICLE,
+		TEX_VEHICLE_IMPACT]

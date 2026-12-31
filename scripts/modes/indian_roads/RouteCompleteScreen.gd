@@ -20,7 +20,7 @@ signal return_to_main_menu_requested
 @onready var menu_button: Button = %MenuButton
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
-const RewardsFont: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const RewardsFont: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 
 var next_unlocked_id: String = ""
 var route_run_id: String = ""

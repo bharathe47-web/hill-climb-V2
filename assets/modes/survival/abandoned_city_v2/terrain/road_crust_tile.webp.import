@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfuoiy67g3kee"
-path.s3tc="res://.godot/imported/road_crust_tile.webp-4b457fc3e97dd9eba4e08d7b58f67d70.s3tc.ctex"
-path.etc2="res://.godot/imported/road_crust_tile.webp-4b457fc3e97dd9eba4e08d7b58f67d70.etc2.ctex"
+path="res://.godot/imported/road_crust_tile.webp-4b457fc3e97dd9eba4e08d7b58f67d70.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/survival/abandoned_city_v2/terrain/road_crust_tile.webp"
-dest_files=["res://.godot/imported/road_crust_tile.webp-4b457fc3e97dd9eba4e08d7b58f67d70.s3tc.ctex", "res://.godot/imported/road_crust_tile.webp-4b457fc3e97dd9eba4e08d7b58f67d70.etc2.ctex"]
+dest_files=["res://.godot/imported/road_crust_tile.webp-4b457fc3e97dd9eba4e08d7b58f67d70.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

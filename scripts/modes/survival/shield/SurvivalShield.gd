@@ -22,27 +22,46 @@ const IMPACT_COOLDOWN: float = 0.24
 const DOME_SHADER: Shader = preload("res://scripts/shaders/gem_crystal_dome.gdshader")
 const SEMICIRCLE_GLOW_SHADER: Shader = preload("res://scripts/shaders/semicircle_glow.gdshader")
 const SEMICIRCLE_GLASS_SHADER: Shader = preload("res://scripts/shaders/semicircle_glass.gdshader")
-const DOME_RIM_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/shield_white_rim.webp")
-const DOME_GLASS_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/bubble_shield.webp")
-const FACET_PATTERN_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/crystal_facet_pattern.webp")
-const GROUND_AURA_SHEET: Texture2D = preload("res://assets/effects/survival/gem_shield/ground_aura_sheet.webp")
-const ACTIVATION_BURST_SHEET: Texture2D = preload("res://assets/effects/survival/gem_shield/activation_burst_sheet.webp")
-const GLOW_RING_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/glow_ring.webp")
-const SOFT_GLOW_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/soft_glow_dot.webp")
-const STAR_SPARKLE_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/star_sparkle_4pt.webp")
-const STAR_FLARE_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/star_sparkle_flare.webp")
-const CRYSTAL_SHARD_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/crystal_cluster_purple.png")
-const PINK_SHARD_SHEET: Texture2D = preload("res://assets/effects/survival/gem_shield/crystal_shard_pink_sheet.webp")
-const GEM_SHARD_VIOLET_TEX: Texture2D = preload("res://assets/effects/survival/gem_shield/crystal_shard_violet.webp")
+static var DOME_RIM_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/shield_white_rim.webp")
+static var DOME_GLASS_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/bubble_shield.webp")
+static var FACET_PATTERN_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/crystal_facet_pattern.webp")
+static var GROUND_AURA_SHEET: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/ground_aura_sheet.webp")
+static var ACTIVATION_BURST_SHEET: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/activation_burst_sheet.webp")
+static var GLOW_RING_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/glow_ring.webp")
+static var SOFT_GLOW_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/soft_glow_dot.webp")
+static var STAR_SPARKLE_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/star_sparkle_4pt.webp")
+static var STAR_FLARE_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/star_sparkle_flare.webp")
+static var CRYSTAL_SHARD_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/crystal_cluster_purple.png")
+static var PINK_SHARD_SHEET: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/crystal_shard_pink_sheet.webp")
+static var GEM_SHARD_VIOLET_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/gem_shield/crystal_shard_violet.webp")
 
 # Existing obstacle impact & deflection assets (preserved)
-const HIT_FLASH_TEX: Texture2D = preload("res://assets/effects/survival/shield/shield_hit_flash.webp")
-const IMPACT_RING_TEX: Texture2D = preload("res://assets/effects/survival/shield/shield_impact_ring.webp")
-const SPARK_TEX: Texture2D = preload("res://assets/effects/survival/shield/shield_spark_particles.webp")
-const BOUNCE_TEX: Texture2D = preload("res://assets/effects/survival/shield/obstacle_bounce_effect.webp")
-const DEFLECT_FLASH_TEX: Texture2D = preload("res://assets/effects/survival/shield/obstacle_deflect_flash.webp")
-const DUST_TEX: Texture2D = preload("res://assets/effects/survival/shield/obstacle_dust_effect.webp")
-const TRAIL_TEX: Texture2D = preload("res://assets/effects/survival/shield/obstacle_deflect_trail.webp")
+static var HIT_FLASH_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/shield_hit_flash.webp")
+static var IMPACT_RING_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/shield_impact_ring.webp")
+static var SPARK_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/shield_spark_particles.webp")
+static var BOUNCE_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/obstacle_bounce_effect.webp")
+static var DEFLECT_FLASH_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/obstacle_deflect_flash.webp")
+static var DUST_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/obstacle_dust_effect.webp")
+static var TRAIL_TEX: Texture2D:
+	get: return ModeArt.tex("res://assets/effects/survival/shield/obstacle_deflect_trail.webp")
 
 const SFX_ACTIVATE: AudioStream = preload("res://assets/audio/survival/sfx/shield/shield_activate.wav")
 const SFX_IMPACT: AudioStream = preload("res://assets/audio/survival/sfx/shield/shield_impact.wav")
@@ -1061,3 +1080,10 @@ static func _make_sparkle_gradient() -> Gradient:
 	grad.add_point(0.55, Color(0.88, 0.45, 1.0, 0.88))
 	grad.set_color(grad.get_point_count() - 1, Color(0.7, 0.25, 1.0, 0.0))
 	return grad
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [DOME_RIM_TEX, DOME_GLASS_TEX, FACET_PATTERN_TEX, GROUND_AURA_SHEET, ACTIVATION_BURST_SHEET,
+		GLOW_RING_TEX, SOFT_GLOW_TEX, STAR_SPARKLE_TEX, STAR_FLARE_TEX, CRYSTAL_SHARD_TEX, PINK_SHARD_SHEET,
+		GEM_SHARD_VIOLET_TEX, HIT_FLASH_TEX, IMPACT_RING_TEX, SPARK_TEX, BOUNCE_TEX, DEFLECT_FLASH_TEX,
+		DUST_TEX, TRAIL_TEX]

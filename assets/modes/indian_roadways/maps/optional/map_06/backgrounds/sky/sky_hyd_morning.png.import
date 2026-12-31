@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brcoqxhon3ihq"
-path.s3tc="res://.godot/imported/sky_hyd_morning.png-d53763b3976f9808c4b6047611990af3.s3tc.ctex"
-path.etc2="res://.godot/imported/sky_hyd_morning.png-d53763b3976f9808c4b6047611990af3.etc2.ctex"
+path="res://.godot/imported/sky_hyd_morning.png-d53763b3976f9808c4b6047611990af3.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/sky/sky_hyd_morning.png"
-dest_files=["res://.godot/imported/sky_hyd_morning.png-d53763b3976f9808c4b6047611990af3.s3tc.ctex", "res://.godot/imported/sky_hyd_morning.png-d53763b3976f9808c4b6047611990af3.etc2.ctex"]
+dest_files=["res://.godot/imported/sky_hyd_morning.png-d53763b3976f9808c4b6047611990af3.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

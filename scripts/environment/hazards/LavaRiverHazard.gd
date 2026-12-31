@@ -7,10 +7,14 @@ extends Area2D
 
 signal vehicle_entered_lava(hazard: LavaRiverHazard, vehicle: Node)
 
-const TEX_FOREGROUND_LAVA: Texture2D = preload("res://assets/environments/hell/vfx/lava/foreground_lava_river.webp")
-const TEX_LAVA_STRIP: Texture2D = preload("res://assets/environments/hell/vfx/lava/lava_strip8.png")
-const TEX_EMBER_ORB: Texture2D = preload("res://assets/environments/hell/vfx/particles/floating_ember_orb.webp")
-const TEX_SPARK: Texture2D = preload("res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.webp")
+static var TEX_FOREGROUND_LAVA: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/vfx/lava/foreground_lava_river.webp")
+static var TEX_LAVA_STRIP: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/vfx/lava/lava_strip8.png")
+static var TEX_EMBER_ORB: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/vfx/particles/floating_ember_orb.webp")
+static var TEX_SPARK: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/hell/vfx/particles/volcanic_cinder_spark_01.webp")
 const SHADER_MOLTEN_LAVA: Shader = preload("res://scripts/shaders/molten_lava_flow.gdshader")
 
 @export var cycle_index: int = 0
@@ -340,3 +344,7 @@ func _resolve_vehicle_node(body: Node) -> Node:
 	if parent and (parent.name == "Vehicle" or parent.get("current_nitro") != null):
 		return parent
 	return null
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [TEX_FOREGROUND_LAVA, TEX_LAVA_STRIP, TEX_EMBER_ORB, TEX_SPARK]

@@ -32,6 +32,7 @@ var _settings_instance: Node = null
 var _pending_load_path: String = ""
 var _pending_load_kind: String = ""
 var _pending_survival_diff: int = -1
+var _pending_scene: PackedScene = null  # Loaded; waiting for the mode's art.
 
 func _ready() -> void:
 	set_process(false)
@@ -68,7 +69,9 @@ func load_startup_loading_screen() -> void:
 			default_menu_scene = scenes[MENU_SCENE_PATH]
 		if default_settings_scene == null:
 			default_settings_scene = scenes[SETTINGS_SCENE_PATH]
-		load_menu()
+		# If a mode was already asked for, opening the menu now would cancel it.
+		if _pending_load_path.is_empty():
+			load_menu()
 		screen.complete()
 	)
 	screen.loading_failed.connect(func(_path: String): load_menu())
@@ -97,10 +100,17 @@ func _process(_delta: float) -> void:
 	if _pending_load_path.is_empty():
 		set_process(false)
 		return
+	if _pending_scene != null:
+		if ModeArt.is_warm():
+			_finish_mode_load(_pending_scene)
+		return
 	var status := ResourceLoader.load_threaded_get_status(_pending_load_path)
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		var packed := ResourceLoader.load_threaded_get(_pending_load_path) as PackedScene
-		_finish_mode_load(packed)
+		_pending_scene = ResourceLoader.load_threaded_get(_pending_load_path) as PackedScene
+		if _pending_scene == null:
+			_finish_mode_load(null)
+			return
+		ModeArt.start_warm_up(_pending_load_kind)
 	elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		push_error("MainController: threaded load failed for %s" % _pending_load_path)
 		_pending_load_path = ""
@@ -111,6 +121,7 @@ func _process(_delta: float) -> void:
 func _finish_mode_load(packed: PackedScene) -> void:
 	var kind := _pending_load_kind
 	_pending_load_path = ""
+	_pending_scene = null
 	_pending_load_kind = ""
 	set_process(false)
 	if packed == null:
@@ -152,6 +163,7 @@ func _apply_startup_audio_settings() -> void:
 
 func load_menu() -> void:
 	_pending_load_path = ""
+	_pending_scene = null
 	_pending_load_kind = ""
 	set_process(false)
 	_release_mode_scene_refs()
@@ -171,6 +183,14 @@ func load_menu() -> void:
 			current_scene_node.start_indian_roads_requested.connect(load_indian_roads)
 		if current_scene_node.has_signal("settings_requested") and not current_scene_node.settings_requested.is_connected(open_settings):
 			current_scene_node.settings_requested.connect(open_settings)
+	_release_mode_art()
+
+## Frees the closed mode's images once its nodes are gone (queue_free runs at the end of the frame).
+func _release_mode_art() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if current_scene_node is MainMenuController and _pending_load_path.is_empty():
+		ModeArt.release()
 
 func _instantiate_game(game_scene: PackedScene) -> void:
 	var game_inst = game_scene.instantiate()

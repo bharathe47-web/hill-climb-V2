@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://chptegh7s6tqf"
-path.s3tc="res://.godot/imported/house_tamil_modern_terrace.png-7e98baa48bde74381d47b3845050ceab.s3tc.ctex"
-path.etc2="res://.godot/imported/house_tamil_modern_terrace.png-7e98baa48bde74381d47b3845050ceab.etc2.ctex"
+path="res://.godot/imported/house_tamil_modern_terrace.png-7e98baa48bde74381d47b3845050ceab.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/buildings/house_tamil_modern_terrace.png"
-dest_files=["res://.godot/imported/house_tamil_modern_terrace.png-7e98baa48bde74381d47b3845050ceab.s3tc.ctex", "res://.godot/imported/house_tamil_modern_terrace.png-7e98baa48bde74381d47b3845050ceab.etc2.ctex"]
+dest_files=["res://.godot/imported/house_tamil_modern_terrace.png-7e98baa48bde74381d47b3845050ceab.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

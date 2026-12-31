@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/ui/PauseMenuController.gd" id="1_controller"]
 [ext_resource type="Texture2D" path="res://assets/ui/panels/pause_panel_background.png" id="2_panel_tex"]
-[ext_resource type="Texture2D" path="res://assets/ui/buttons/button_resume_normal.png" id="3_resume_n"]
+[ext_resource type="Texture2D" path="res://assets/ui/buttons/button_retry_normal.png" id="3_resume_n"]
 [ext_resource type="Texture2D" path="res://assets/ui/buttons/button_resume_pressed.png" id="4_resume_p"]
 [ext_resource type="Texture2D" path="res://assets/ui/buttons/button_retry_normal.png" id="5_retry_n"]
-[ext_resource type="Texture2D" path="res://assets/ui/buttons/button_retry_pressed.png" id="6_retry_p"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="7_font_future"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="8_font_narrow"]
+[ext_resource type="Texture2D" path="res://assets/ui/buttons/button_resume_pressed.png" id="6_retry_p"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="7_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf" id="8_font_narrow"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_card"]
 texture = ExtResource("2_panel_tex")

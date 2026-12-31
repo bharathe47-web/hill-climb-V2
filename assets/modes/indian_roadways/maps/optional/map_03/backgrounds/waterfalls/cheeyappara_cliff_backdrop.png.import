@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2dj5rjqijq6y"
-path.s3tc="res://.godot/imported/cheeyappara_cliff_backdrop.png-a9e8e66c254f3a66c55e7de3c1a2ee3f.s3tc.ctex"
-path.etc2="res://.godot/imported/cheeyappara_cliff_backdrop.png-a9e8e66c254f3a66c55e7de3c1a2ee3f.etc2.ctex"
+path="res://.godot/imported/cheeyappara_cliff_backdrop.png-a9e8e66c254f3a66c55e7de3c1a2ee3f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/waterfalls/cheeyappara_cliff_backdrop.png"
-dest_files=["res://.godot/imported/cheeyappara_cliff_backdrop.png-a9e8e66c254f3a66c55e7de3c1a2ee3f.s3tc.ctex", "res://.godot/imported/cheeyappara_cliff_backdrop.png-a9e8e66c254f3a66c55e7de3c1a2ee3f.etc2.ctex"]
+dest_files=["res://.godot/imported/cheeyappara_cliff_backdrop.png-a9e8e66c254f3a66c55e7de3c1a2ee3f.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

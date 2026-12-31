@@ -6,9 +6,12 @@ extends Node2D
 
 const RouteData = preload("res://resources/routes/RouteData.gd")
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
-const CheckpointScene = preload("res://scenes/modes/indian_roads/Checkpoint.tscn")
-const LandmarkScene = preload("res://scenes/modes/indian_roads/Landmark.tscn")
-const FinishArchScene = preload("res://scenes/modes/indian_roads/FinishArch.tscn")
+static var CheckpointScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/Checkpoint.tscn")
+static var LandmarkScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/Landmark.tscn")
+static var FinishArchScene: PackedScene:
+	get: return ModeArt.scene("res://scenes/modes/indian_roads/FinishArch.tscn")
 
 signal checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData)
 signal landmark_reached(landmark_id: String, waypoint: WaypointData)
@@ -315,11 +318,11 @@ func _spawn_roadside_props() -> void:
 		return
 
 	# Load textures
-	var tex_banyan = load("res://assets/modes/indian_roadways/common/roads/tropical_roadside_banyan_tree.png") if ResourceLoader.exists("res://assets/modes/indian_roadways/common/roads/tropical_roadside_banyan_tree.png") else load("res://assets/modes/indian_roadways/common/roads/indian_roadside_banyan_tree.png")
-	var tex_coconut = load("res://assets/modes/indian_roadways/common/roads/tropical_roadside_coconut_tree.png") if ResourceLoader.exists("res://assets/modes/indian_roadways/common/roads/tropical_roadside_coconut_tree.png") else load("res://assets/modes/indian_roadways/common/roads/indian_roadside_coconut_tree.png")
-	var tex_dhaba = load("res://assets/modes/indian_roadways/common/roads/indian_roadside_dhaba_stall.png")
-	var tex_tea = load("res://assets/modes/indian_roadways/common/roads/indian_roadside_tea_stall.png")
-	var tex_sign_nh44 = load("res://assets/modes/indian_roadways/common/roads/indian_road_sign_nh44.png")
+	var tex_banyan = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_banyan_tree.png") if ResourceLoader.exists("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_banyan_tree.png") else load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_banyan_tree.png")
+	var tex_coconut = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/tropical_roadside_coconut_tree.png") if ResourceLoader.exists("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/tropical_roadside_coconut_tree.png") else load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/tropical_roadside_coconut_tree.png")
+	var tex_dhaba = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_dhaba_stall.png")
+	var tex_tea = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_tea_stall.png")
+	var tex_sign_nh44 = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_sign_nh44.png")
 	var tex_sign_speed = load("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_sign_speed_limit.png")
 	var tex_milestone = load("res://assets/modes/indian_roadways/common/roads/indian_roadside_milestone_km.png")
 	var tex_guardrail = load("res://assets/modes/indian_roadways/common/roads/indian_guardrail_concrete.png")
@@ -453,4 +456,6 @@ func _draw() -> void:
 		if dist_along < stripe_len:
 			draw_line(c1, c2, stripe_color, 3.0, true)
 
-
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [CheckpointScene, LandmarkScene, FinishArchScene]

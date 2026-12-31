@@ -17,13 +17,15 @@ const FEATHER_HARD_CLEAR_LOCAL_M: float = 288.0
 const POOL_SIZE: int = 36
 const BACK_LAYER_RATIO: float = 0.55
 
-const FEATHER_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/effects/heaven_feathers/feather_01_white.png"),
-	preload("res://assets/effects/heaven_feathers/feather_02_white_curved.png"),
-	preload("res://assets/effects/heaven_feathers/feather_03_gold_tipped.png"),
-	preload("res://assets/effects/heaven_feathers/feather_04_pale_gold.png"),
-]
-const TEX_GLINT: Texture2D = preload("res://assets/environments/heaven/vfx/particles/spark_01.png")
+static var FEATHER_TEXTURES: Array[Texture2D]:
+	get: return [
+		ModeArt.tex("res://assets/effects/heaven_feathers/feather_01_white.png"),
+		ModeArt.tex("res://assets/effects/heaven_feathers/feather_02_white_curved.png"),
+		ModeArt.tex("res://assets/effects/heaven_feathers/feather_03_gold_tipped.png"),
+		ModeArt.tex("res://assets/effects/heaven_feathers/feather_04_pale_gold.png"),
+	]
+static var TEX_GLINT: Texture2D:
+	get: return ModeArt.tex("res://assets/environments/heaven/vfx/particles/spark_01.png")
 
 @export_group("Trigger Rules")
 @export_range(0.0, 1.0, 0.01) var feather_chance: float = HEAVEN_FEATHER_CHANCE
@@ -453,3 +455,7 @@ func _update_active(dt: float, global_fade: float) -> void:
 			var shimmer: float = pow(0.5 + 0.5 * sin(age * float(item["glint_freq"]) + phase), 3.0)
 			glint.modulate.a = shimmer * 0.42 * eff_alpha
 			glint.rotation = age * 0.6
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [FEATHER_TEXTURES, TEX_GLINT]

@@ -6,8 +6,10 @@ extends Node2D
 ## or Candidate 3 (Impact Poof) from the imported landing_dust asset pack.
 ## Automatically cleans itself up upon animation completion.
 
-const SPRITE_FRAMES: SpriteFrames = preload("res://assets/effects/landing_dust/landing_dust_frames.tres")
-const SCENE_PATH: String = "res://scenes/components/effects/landing_dust_effect.tscn"
+static var SPRITE_FRAMES: SpriteFrames:
+	get: return ModeArt.frames("res://assets/effects/landing_dust/landing_dust_frames.tres")
+static var EFFECT_SCENE: PackedScene:
+	get: return ModeArt.scene("res://scenes/components/effects/landing_dust_effect.tscn")
 
 @export var animation_name: String = "mushroom_cloud"
 @export var effect_scale: Vector2 = Vector2(0.26, 0.26)
@@ -25,7 +27,7 @@ var _has_started: bool = false
 static func spawn_at(parent: Node, world_pos: Vector2, anim: String = "mushroom_cloud", scale_val: float = 0.26, with_ring: bool = false, with_particles: bool = true) -> LandingDustEffect:
 	if not is_instance_valid(parent):
 		return null
-	var scene_res = load(SCENE_PATH)
+	var scene_res := EFFECT_SCENE
 	if scene_res == null:
 		return null
 	var inst: LandingDustEffect = scene_res.instantiate()
@@ -96,3 +98,7 @@ func _on_animation_finished() -> void:
 func _on_safety_timeout() -> void:
 	if is_instance_valid(self):
 		queue_free()
+
+## Art that ModeArt loads in the background before the mode opens.
+static func mode_art() -> Array:
+	return [SPRITE_FRAMES, EFFECT_SCENE]

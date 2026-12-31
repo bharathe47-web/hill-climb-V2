@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw1k7l5yy7lna"
-path.s3tc="res://.godot/imported/ground_dust_01.png-0f708396facc1ec02bb7f66ce0d7c224.s3tc.ctex"
-path.etc2="res://.godot/imported/ground_dust_01.png-0f708396facc1ec02bb7f66ce0d7c224.etc2.ctex"
+path="res://.godot/imported/ground_dust_01.png-0f708396facc1ec02bb7f66ce0d7c224.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/vehicles/effects/dust_effects/ground_movement_dust/ground_dust_01.png"
-dest_files=["res://.godot/imported/ground_dust_01.png-0f708396facc1ec02bb7f66ce0d7c224.s3tc.ctex", "res://.godot/imported/ground_dust_01.png-0f708396facc1ec02bb7f66ce0d7c224.etc2.ctex"]
+dest_files=["res://.godot/imported/ground_dust_01.png-0f708396facc1ec02bb7f66ce0d7c224.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

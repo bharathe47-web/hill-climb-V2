@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://oe2c3xb42o3v"
-path.s3tc="res://.godot/imported/asteroid_rot_04.webp-0d03f80ac284ea2a9b5d3c929fc13969.s3tc.ctex"
-path.etc2="res://.godot/imported/asteroid_rot_04.webp-0d03f80ac284ea2a9b5d3c929fc13969.etc2.ctex"
+path="res://.godot/imported/asteroid_rot_04.webp-0d03f80ac284ea2a9b5d3c929fc13969.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_04.webp"
-dest_files=["res://.godot/imported/asteroid_rot_04.webp-0d03f80ac284ea2a9b5d3c929fc13969.s3tc.ctex", "res://.godot/imported/asteroid_rot_04.webp-0d03f80ac284ea2a9b5d3c929fc13969.etc2.ctex"]
+dest_files=["res://.godot/imported/asteroid_rot_04.webp-0d03f80ac284ea2a9b5d3c929fc13969.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

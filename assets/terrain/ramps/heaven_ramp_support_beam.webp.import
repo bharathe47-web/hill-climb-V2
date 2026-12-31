@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1n457t834ex0"
-path.s3tc="res://.godot/imported/heaven_ramp_support_beam.webp-375f3d03d4b4734b6fff1d0c40549a0b.s3tc.ctex"
-path.etc2="res://.godot/imported/heaven_ramp_support_beam.webp-375f3d03d4b4734b6fff1d0c40549a0b.etc2.ctex"
+path="res://.godot/imported/heaven_ramp_support_beam.webp-375f3d03d4b4734b6fff1d0c40549a0b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/terrain/ramps/heaven_ramp_support_beam.webp"
-dest_files=["res://.godot/imported/heaven_ramp_support_beam.webp-375f3d03d4b4734b6fff1d0c40549a0b.s3tc.ctex", "res://.godot/imported/heaven_ramp_support_beam.webp-375f3d03d4b4734b6fff1d0c40549a0b.etc2.ctex"]
+dest_files=["res://.godot/imported/heaven_ramp_support_beam.webp-375f3d03d4b4734b6fff1d0c40549a0b.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

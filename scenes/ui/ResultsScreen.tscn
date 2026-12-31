@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/ui/ResultsScreenController.gd" id="1_controller"]
 [ext_resource type="Texture2D" path="res://assets/ui/panels/game_over_panel_background.png" id="2_panel_tex"]
 [ext_resource type="Texture2D" path="res://assets/ui/buttons/button_retry_normal.png" id="3_retry_n"]
-[ext_resource type="Texture2D" path="res://assets/ui/buttons/button_retry_pressed.png" id="4_retry_p"]
+[ext_resource type="Texture2D" path="res://assets/ui/buttons/button_resume_pressed.png" id="4_retry_p"]
 [ext_resource type="FontFile" path="res://assets/fonts/Boxy-Bold.ttf" id="5_font_boxy"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="6_font_future"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="7_font_narrow"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="6_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf" id="7_font_narrow"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/game_over_sound.wav" id="8_sfx_gameover"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/ui_button_click.wav" id="9_sfx_click"]
+[ext_resource type="AudioStream" path="res://assets/garage/06_audio/ui/sfx_button_click.wav" id="9_sfx_click"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_card"]
 texture = ExtResource("2_panel_tex")

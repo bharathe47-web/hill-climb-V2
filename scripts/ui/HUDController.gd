@@ -948,7 +948,7 @@ func _on_progression_reset() -> void:
 # =========================================================================
 
 const WOOD_DIR := "res://assets/ui/endless_hud/"
-const WOOD_FONT: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const WOOD_FONT: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 const WOOD_WHITE := Color(1.0, 0.98, 0.93)
 const WOOD_YELLOW := Color(1.0, 0.84, 0.16)
 const WOOD_OUTLINE := Color(0.13, 0.06, 0.02)

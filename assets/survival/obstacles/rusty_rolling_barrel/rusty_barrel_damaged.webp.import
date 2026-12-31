@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://64dls7d1girl"
-path.s3tc="res://.godot/imported/rusty_barrel_damaged.webp-c288232d3b798398b8c79018da8aacea.s3tc.ctex"
-path.etc2="res://.godot/imported/rusty_barrel_damaged.webp-c288232d3b798398b8c79018da8aacea.etc2.ctex"
+path="res://.godot/imported/rusty_barrel_damaged.webp-c288232d3b798398b8c79018da8aacea.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/survival/obstacles/rusty_rolling_barrel/rusty_barrel_damaged.webp"
-dest_files=["res://.godot/imported/rusty_barrel_damaged.webp-c288232d3b798398b8c79018da8aacea.s3tc.ctex", "res://.godot/imported/rusty_barrel_damaged.webp-c288232d3b798398b8c79018da8aacea.etc2.ctex"]
+dest_files=["res://.godot/imported/rusty_barrel_damaged.webp-c288232d3b798398b8c79018da8aacea.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -3,24 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7oewe0aoalfd"
-path.s3tc="res://.godot/imported/pipe_vertical_right.png-086c54256818e86ffd04887a22e9bc3a.s3tc.ctex"
-path.etc2="res://.godot/imported/pipe_vertical_right.png-086c54256818e86ffd04887a22e9bc3a.etc2.ctex"
+path="res://.godot/imported/pipe_vertical_right.png-086c54256818e86ffd04887a22e9bc3a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/garage/02_decorations/pipe_vertical_right.png"
-dest_files=["res://.godot/imported/pipe_vertical_right.png-086c54256818e86ffd04887a22e9bc3a.s3tc.ctex", "res://.godot/imported/pipe_vertical_right.png-086c54256818e86ffd04887a22e9bc3a.etc2.ctex"]
+dest_files=["res://.godot/imported/pipe_vertical_right.png-086c54256818e86ffd04887a22e9bc3a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.85
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
