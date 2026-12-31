@@ -127,10 +127,10 @@ signal level_completed(difficulty: int, destination_m: float, distance_m: float,
 @export var rollover_grace_duration: float = 1.0
 var _rollover_timer: float = 0.0
 
-const BGM_SURVIVAL_LOOP: AudioStream = preload("res://assets/audio/survival/music/converted/survival_main_theme_loop.mp3")
-const BGM_SURVIVAL_EASY: AudioStream = preload("res://assets/audio/survival/music/converted/easy-survial.mp3")
-const BGM_SURVIVAL_MEDIUM: AudioStream = preload("res://assets/audio/survival/music/converted/survival-mid.mp3")
-const BGM_SURVIVAL_HARD: AudioStream = preload("res://assets/audio/survival/music/converted/hard.mp3")
+const BGM_SURVIVAL_LOOP: AudioStream = preload("res://assets/audio/survival/music/converted/survival_main_theme_loop.ogg")
+const BGM_SURVIVAL_EASY: AudioStream = preload("res://assets/audio/survival/music/converted/easy-survial.ogg")
+const BGM_SURVIVAL_MEDIUM: AudioStream = preload("res://assets/audio/survival/music/converted/survival-mid.ogg")
+const BGM_SURVIVAL_HARD: AudioStream = preload("res://assets/audio/survival/music/converted/hard.ogg")
 
 const SFX_ASTEROID_NORMAL: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/normal_asteroid_impact.wav")
 const SFX_ASTEROID_FLAMING: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/flaming_asteroid_impact.wav")

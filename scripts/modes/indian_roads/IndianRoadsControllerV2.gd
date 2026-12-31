@@ -25,7 +25,7 @@ const IndianRoadsGameplayDirectorScript = preload("res://scripts/modes/indian_ro
 const SHADER_SEAMLESS_STRIP = preload("res://scripts/shaders/parallax_seamless_strip.gdshader")
 const SHADER_RIDGE_DEPTH = preload("res://scripts/shaders/parallax_ridge_depth.gdshader")
 const SHADER_REALISTIC_SUN = preload("res://scripts/shaders/realistic_sun.gdshader")
-const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/converted/hitslab-indian-indian-music-634358.mp3")
+const BGM_INDIAN_ROADS: AudioStream = preload("res://assets/audio/indian_roads/music/converted/hitslab-indian-indian-music-634358.ogg")
 
 var _storm_controller: StormEventControllerScript = null
 var _obstacle_runtime: ObstacleRuntimeSystemScript = null

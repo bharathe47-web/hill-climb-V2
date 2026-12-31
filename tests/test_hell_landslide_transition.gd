@@ -365,7 +365,7 @@ func _test_vehicle_landslide_matrix() -> void:
 		_assert(saw_reveal_complete, "%s (%s): Phase E black fade-out revealed Hell cleanly" % [vid, label])
 		_assert(not veh.is_input_locked and not veh.freeze, "%s (%s): player input & physics restored after reveal" % [vid, label])
 		_assert(bool(end_tel["hell_active"]) and not bool(end_tel["normal_active"]), "%s (%s): Hell exclusive active at end" % [vid, label])
-		_assert(end_tel["active_music_stream"] == "hell.mp3" and end_tel["active_ambience_stream"] == "hell_fire_crackle.ogg", "%s (%s): Hell music & fire crackle ambience crossfaded" % [vid, label])
+		_assert(end_tel["active_music_stream"] == "hell.ogg" and end_tel["active_ambience_stream"] == "hell_fire_crackle.ogg", "%s (%s): Hell music & fire crackle ambience crossfaded" % [vid, label])
 		_assert(gm.coins_collected >= coins_before, "%s (%s): zero coin/score penalty (%d >= %d)" % [vid, label, gm.coins_collected, coins_before])
 		_assert(body_node.scale.is_equal_approx(init_body_scale) and drv_node.scale.is_equal_approx(init_drv_scale) and rear_tire_node.scale.is_equal_approx(init_rt_scale) and front_tire_node.scale.is_equal_approx(init_ft_scale),
 			"%s (%s): body/driver/wheel scales preserved after Hell reveal (%s, %s)" % [vid, label, body_node.scale, drv_node.scale])

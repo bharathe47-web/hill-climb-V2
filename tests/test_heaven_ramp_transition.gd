@@ -167,7 +167,7 @@ func _test_vehicle_flight_matrix() -> void:
 
 			if not prev_heaven_active and bool(tel["heaven_active"]):
 				swap_fog_density = float(tel["heaven_fog_density"])
-				swap_audio_synced = bool(tel["heaven_audio_swap_synced"]) and (tel["active_music_stream"] == "heaven.mp3")
+				swap_audio_synced = bool(tel["heaven_audio_swap_synced"]) and (tel["active_music_stream"] == "heaven.ogg")
 				if swap_fog_density < host.HEAVEN_SWAP_FOG_THRESHOLD:
 					swapped_prematurely_on_clear_frame = true
 			prev_heaven_active = bool(tel["heaven_active"])

@@ -9,7 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://hud_scene_001" path="res://scenes/ui/HUD.tscn" id="7_hud"]
 [ext_resource type="PackedScene" uid="uid://pause_menu_001" path="res://scenes/ui/PauseMenu.tscn" id="8_pause_menu"]
 [ext_resource type="PackedScene" uid="uid://results_screen_001" path="res://scenes/ui/ResultsScreen.tscn" id="9_results_screen"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/background_music_happy_adventure.mp3" id="10_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/background_music_happy_adventure.ogg" id="10_music"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/converted/countryside_wind_ambience.ogg" id="11_ambience"]
 [ext_resource type="PackedScene" uid="uid://snowfall_manager_001" path="res://scenes/environment/SnowfallManager.tscn" id="12_snowfall"]
 
