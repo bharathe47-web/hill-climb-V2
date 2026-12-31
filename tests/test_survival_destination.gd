@@ -190,13 +190,12 @@ func _test_difficulty(main: Node, diff: int) -> void:
 	check(surv.has_played_victory_effect and surv.victory_confetti.is_playing() and surv.victory_confetti.visible, "confetti starts as soon as the finish line is crossed")
 	await _wait(0.3)
 	await _shot("%s_celebration" % dname.to_lower())
-	var vp: VideoStreamPlayer = surv.victory_confetti.get_node("ConfettiVideo")
-	var pos_before: float = vp.stream_position
+	check(surv.victory_confetti.get_node_or_null("ConfettiBurst") is CPUParticles2D, "confetti is a particle burst")
 	surv._play_victory_effect()
 	surv.victory_confetti.play_once()
 	await _frames(3)
-	check(vp.stream_position >= pos_before, "repeat triggers do not restart the confetti (%.2fs -> %.2fs)" % [pos_before, vp.stream_position])
-	check(_count_video_players(surv) == 1, "a single confetti video player exists")
+	check(surv.victory_confetti.is_playing() and surv.victory_confetti.get_child_count() == 1, "repeat triggers do not add a second burst")
+	check(_count_video_players(surv) == 0, "no video player is created")
 	check(not moved, "gate stayed fixed in world space while the car and camera moved")
 	check(first_seen_dist > 300.0, "gate enters the view ahead of the car (%.0f px ahead when first visible)" % first_seen_dist)
 	check(surv.is_level_completed, "driving through the gate completes %s" % dname)
@@ -220,15 +219,14 @@ func _test_difficulty(main: Node, diff: int) -> void:
 		check(panel.destination_label.text == "DESTINATION REACHED: %dM" % int(expected_m), "popup: '%s'" % panel.destination_label.text)
 		check(panel.stats_label.text.begins_with("DISTANCE: %dM" % int(surv.completed_distance_m)), "popup: '%s'" % panel.stats_label.text)
 	check(surv.vehicle.freeze or (surv.vehicle as RigidBody2D).linear_velocity.length() < 15.0, "car brought to a stop after the finish")
-	check(surv.victory_confetti.is_playing(), "confetti keeps playing while the car is stopped and the popup is up")
 	await _shot("%s_completed" % dname.to_lower())
 	if diff == 0:
-		# Let the 10 s clip finish naturally: it hides and releases its stream; the popup stays.
+		# Let the burst finish naturally: it hides; the popup stays.
 		var waited := 0.0
 		while surv.victory_confetti.is_playing() and waited < 12.0:
 			await _wait(0.5)
 			waited += 0.5
-		check(not surv.victory_confetti.is_playing() and not surv.victory_confetti.visible and vp.stream == null, "confetti plays once to the end (~%.0fs) then hides and releases the video" % (waited + 2.2))
+		check(not surv.victory_confetti.is_playing() and not surv.victory_confetti.visible, "confetti plays once to the end (~%.0fs) then hides" % (waited + 2.2))
 		check(surv.level_complete_panel.visible and surv.has_played_victory_effect, "completion popup stays after the confetti ends; it does not replay")
 
 	# Restart from the popup: same difficulty, everything reset.
@@ -242,7 +240,7 @@ func _test_difficulty(main: Node, diff: int) -> void:
 	check(absf(surv.vehicle.global_position.x - surv._start_x) < 60.0 and not surv.vehicle.freeze, "restart: car back at the start and drivable")
 	check(_count_finish_lines(surv) == 1, "restart: still exactly one finish gate")
 	check(not fl.get_node("Effects/Sparks").visible and not fl.get_node("Effects/DustBurstLeft").visible, "restart: old finish effects cleared")
-	check(not _confetti_active(surv) and not surv.has_played_victory_effect and vp.stream == null, "restart: confetti stopped and victory flag reset")
+	check(not _confetti_active(surv) and not surv.has_played_victory_effect, "restart: confetti stopped and victory flag reset")
 
 func _wait(seconds: float) -> void:
 	await create_timer(seconds, true).timeout
