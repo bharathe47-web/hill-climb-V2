@@ -1926,19 +1926,22 @@ func _load_tex(path: String) -> Texture2D:
 		return load(path) as Texture2D
 	return null
 
+## Exported games list only "x.png.import", the editor lists both "x.png" and "x.png.import",
+## so the suffix is removed and each image is loaded once.
 func _load_textures_in_folder(dir_path: String) -> Array[Texture2D]:
 	var result: Array[Texture2D] = []
+	var seen := {}
 	var da := DirAccess.open(dir_path)
 	if da:
 		da.list_dir_begin()
 		var file_name := da.get_next()
 		while file_name != "":
-			if not da.current_is_dir() and file_name.ends_with(".png") and not file_name.ends_with(".import"):
-				var full_p := dir_path.path_join(file_name)
-				if ResourceLoader.exists(full_p):
-					var tex := load(full_p) as Texture2D
-					if tex:
-						result.append(tex)
+			var image_name := file_name.trim_suffix(".import")
+			if not da.current_is_dir() and image_name.ends_with(".png") and not seen.has(image_name):
+				seen[image_name] = true
+				var tex := _load_tex(dir_path.path_join(image_name))
+				if tex:
+					result.append(tex)
 			file_name = da.get_next()
 		da.list_dir_end()
 	return result
