@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://rtemapoverlay01"]
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/RouteMapOverlay.gd" id="1_script"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="2_font_future"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="3_font_narrow"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="2_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf" id="3_font_narrow"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
 bg_color = Color(0.07, 0.11, 0.17, 0.96)

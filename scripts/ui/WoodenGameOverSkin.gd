@@ -7,7 +7,7 @@ extends RefCounted
 ## Existing labels/buttons are MOVED onto the wooden art (same nodes, signals and unique names).
 
 const DIR := "res://assets/ui/gameover_wood/"
-const FONT: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const FONT: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 const WHITE := Color(1.0, 0.98, 0.93)
 const YELLOW := Color(1.0, 0.86, 0.12)
 const OUTLINE := Color(0.13, 0.06, 0.02)

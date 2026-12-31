@@ -23,7 +23,7 @@ var _entrance_tween: Tween = null
 signal menu_requested
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
-const RewardsFont: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const RewardsFont: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 
 var _last_run_coins: int = 0
 var _last_run_id: String = ""

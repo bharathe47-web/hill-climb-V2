@@ -10,8 +10,8 @@ extends Node2D
 const WaypointData = preload("res://resources/routes/WaypointData.gd")
 const IndianRoadSignBoardScript = preload("res://scripts/modes/indian_roads/IndianRoadSignBoard.gd")
 
-const TEX_CHECKPOST_2D := preload("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_checkpost_2d.png")
-const TEX_TOLL_NHAI_2D := preload("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_toll_booth.png")
+const TEX_CHECKPOST_2D := preload("res://assets/modes/indian_roadways/common/roads/indian_checkpoint_gate.png")
+const TEX_TOLL_NHAI_2D := preload("res://assets/modes/indian_roadways/common/roads/indian_checkpoint_toll_booth.png")
 const TEX_TOLL_RAJASTHAN_2D := preload("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_checkpoint_rajasthan_toll_2d.png")
 
 signal checkpoint_cleared(checkpoint_id: String, waypoint: WaypointData)

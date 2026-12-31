@@ -153,7 +153,7 @@ static func get_tamil_nadu_route() -> RouteData:
 	wp1.subtitle = "Padmanabhapuram Palace & Coconut Groves"
 	wp1.distance_m = 100.0
 	wp1.waypoint_type = WaypointData.WaypointType.LANDMARK
-	wp1.landmark_texture_path = "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/backgrounds/landmarks/padmanabhapuram_palace.png"
+	wp1.landmark_texture_path = "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/padmanabhapuram_palace.png"
 	wp1.announcement_text = "TOWN REACHED: NAGERCOIL (TN-02)"
 	wp1.coins_reward = 50
 	r.waypoints.append(wp1)
@@ -203,7 +203,7 @@ static func get_tamil_nadu_route() -> RouteData:
 	wp5.subtitle = "Meenakshi Amman Temple & Pandyan Capital"
 	wp5.distance_m = 500.0
 	wp5.waypoint_type = WaypointData.WaypointType.CHECKPOINT
-	wp5.landmark_texture_path = "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/locations/v3/landmarks/meenakshi_amman_temple.png"
+	wp5.landmark_texture_path = "res://assets/modes/indian_roadways/maps/starter/tamil_nadu/tamil_nadu_madurai_meenakshi_temple.png"
 	wp5.announcement_text = "CHECKPOINT 2 CLEARED: MADURAI (TN-06)"
 	wp5.coins_reward = 120
 	wp5.set_meta("is_toll_plaza", false)

@@ -246,7 +246,7 @@ func _draw_route_overlay() -> void:
 		_route_canvas.draw_polyline(completed_pts, Color(0.3, 0.95, 0.4, 0.95), 4.0, true)
 
 	# 5. Draw Waypoint Pins along route
-	var font_narrow: Font = load("res://assets/fonts/Kenney_Future_Narrow.ttf") as Font
+	var font_narrow: Font = load("res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf") as Font
 	for i in range(screen_points.size()):
 		var pt: Vector2 = screen_points[i]
 		var label_str: String = geom_list[i].get("label", "")
@@ -293,8 +293,8 @@ func _populate_waypoints(route: RouteData, cur_dist_m: float) -> void:
 	for child in waypoints_vbox.get_children():
 		child.queue_free()
 
-	var font_future: Font = load("res://assets/fonts/Kenney_Future.ttf") as Font
-	var font_narrow: Font = load("res://assets/fonts/Kenney_Future_Narrow.ttf") as Font
+	var font_future: Font = load("res://assets/garage/05_ui/fonts/Kenney_Future.ttf") as Font
+	var font_narrow: Font = load("res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf") as Font
 
 	var entries: Array[Dictionary] = []
 	for wp in route.waypoints:

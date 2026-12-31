@@ -12,7 +12,7 @@ const TEX_IMPACT_DUST: Texture2D = preload("res://assets/obstacles/survival/unbu
 const SFX_IMPACT: AudioStream = preload("res://assets/audio/survival/sfx/asteroids/normal_asteroid_impact.wav")
 
 const ROTATION_FRAMES: Array[Texture2D] = [
-	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_01.png"),
+	preload("res://assets/obstacles/survival/unburned_asteroid/unburned_asteroid_main_sprite.png"),
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_02.webp"),
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_03.png"),
 	preload("res://assets/obstacles/survival/unburned_asteroid/rotation_animation_frames/asteroid_rot_04.webp"),

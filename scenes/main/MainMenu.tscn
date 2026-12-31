@@ -1,7 +1,7 @@
 [gd_scene load_steps=33 format=3 uid="uid://main_menu_scene_001"]
 
 [ext_resource type="Script" path="res://scripts/core/MainMenuController.gd" id="1_controller"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="4_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="4_font_future"]
 [ext_resource type="FontFile" path="res://assets/fonts/Boxy-Bold.ttf" id="5_font_bold"]
 [ext_resource type="PackedScene" uid="uid://survival_difficulty_menu_001" path="res://scenes/ui/survival/SurvivalDifficultyMenu.tscn" id="13_diff_menu"]
 [ext_resource type="Texture2D" path="res://assets/ui/home_screen/environment/layer_01_sky.png" id="20_sky"]

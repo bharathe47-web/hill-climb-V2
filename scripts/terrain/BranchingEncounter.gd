@@ -200,11 +200,11 @@ const TEX_CLOUDS: Array = [
 	preload("res://assets/environments/heaven/vfx/clouds/white_puff_22.webp")
 ]
 const TEX_FLOWERS: Array = [
-	preload("res://assets/environments/heaven/decorations/flowers/flower_01.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_02.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_03.png"),
 	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
-	preload("res://assets/environments/heaven/decorations/flowers/flower_07.png")
+	preload("res://assets/environments/heaven/decorations/flowers/flower_06.png"),
+	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
+	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png"),
+	preload("res://assets/environments/heaven/decorations/flowers/flower_05.png")
 ]
 
 ## Dressed set pieces along the 500m Heaven route

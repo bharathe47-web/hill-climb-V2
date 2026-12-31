@@ -9,7 +9,7 @@ signal closed
 
 const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const AdConfig = preload("res://scripts/core/AdConfig.gd")
-const FONT_TITLE: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const FONT_TITLE: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 const FONT_BODY: FontFile = preload("res://assets/fonts/Boxy-Bold.ttf")
 
 var _status_label: Label = null

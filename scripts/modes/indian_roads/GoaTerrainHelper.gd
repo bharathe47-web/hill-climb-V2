@@ -387,7 +387,7 @@ static func _load_goa_textures() -> Dictionary:
 			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/tree_cashew_gulmohar.png",
 		]),
 		"shrubs": Renderer.load_list([
-			"res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/props/bush_hibiscus_painterly.png",
+			"res://assets/modes/indian_roadways/maps/optional/map_06/backgrounds/props/bush_hyd_bougainvillea.png",
 		]),
 		"coastal_props": Renderer.load_list([
 			"res://assets/modes/indian_roadways/maps/optional/map_02/locations/v3/props/prop_beach_shack.png",

@@ -11,7 +11,7 @@ const DROP_COUNT := 132
 var _view_w := 1280.0
 var _view_h := 720.0
 const CLOUD_TILE_W := 1920.0
-const MONSOON_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_monsoon.png"
+const MONSOON_CLOUDS_PATH := "res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_monsoon.png"
 
 var overcast_intensity: float = 0.0
 var mist_intensity: float = 0.0

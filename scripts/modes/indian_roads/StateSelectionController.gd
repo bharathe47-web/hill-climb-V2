@@ -223,8 +223,8 @@ func _play_click_sfx() -> void:
 	if _click_sfx == null:
 		_click_sfx = AudioStreamPlayer.new()
 		_click_sfx.bus = &"UI"
-		if ResourceLoader.exists("res://assets/audio/sfx/ui/ui_button_click.wav"):
-			_click_sfx.stream = load("res://assets/audio/sfx/ui/ui_button_click.wav")
+		if ResourceLoader.exists("res://assets/garage/06_audio/ui/sfx_button_click.wav"):
+			_click_sfx.stream = load("res://assets/garage/06_audio/ui/sfx_button_click.wav")
 		add_child(_click_sfx)
 	if is_instance_valid(_click_sfx) and _click_sfx.stream != null and _click_sfx.is_inside_tree():
 		_click_sfx.play()

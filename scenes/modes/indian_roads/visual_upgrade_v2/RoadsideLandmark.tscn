@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://r0adside_lm001"]
 
 [ext_resource type="Script" path="res://scripts/modes/indian_roads/RoadsideLandmark.gd" id="1_script"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future.ttf" id="2_font_future"]
-[ext_resource type="FontFile" path="res://assets/fonts/Kenney_Future_Narrow.ttf" id="3_font_narrow"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future.ttf" id="2_font_future"]
+[ext_resource type="FontFile" path="res://assets/garage/05_ui/fonts/Kenney_Future_Narrow.ttf" id="3_font_narrow"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
 size = Vector2(320, 360)

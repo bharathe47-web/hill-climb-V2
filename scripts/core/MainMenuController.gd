@@ -10,7 +10,7 @@ const SaveManager = preload("res://scripts/core/SaveManager.gd")
 const MobileSupport = preload("res://scripts/core/MobileSupport.gd")
 const MobileLayout = preload("res://scripts/ui/MobileLayout.gd")
 const RewardsHubScript = preload("res://scripts/ui/RewardsHub.gd")
-const RewardsFont: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const RewardsFont: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 
 signal start_game_requested
 signal start_survival_requested(difficulty: int)

@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/vehicles/blue_flame_truck/vehicle_body_truck_side.png" id="9_body"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/exhaust/exhaust_pipe.png" id="10_exhaust"]
 [ext_resource type="Texture2D" path="res://assets/vehicles/blue_flame_truck/wheel.png" id="11_rear_wheel"]
-[ext_resource type="Texture2D" path="res://assets/vehicles/blue_flame_truck/wheel_rim_hub_detailed.png" id="12_rim"]
+[ext_resource type="Texture2D" path="res://assets/vehicles/wheels/rims/wheel_rim_hub_detailed.png" id="12_rim"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/engine/converted/engine_acceleration_rev_high.ogg" id="14_turbo"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_truck_chassis"]

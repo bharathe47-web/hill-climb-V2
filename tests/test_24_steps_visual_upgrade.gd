@@ -71,7 +71,7 @@ func _run() -> void:
 
 	_check_image_transparent_and_loaded("res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_day.png", "Step 6/Phase 6 Goa Day Clouds", true)
 	_check_image_transparent_and_loaded("res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_monsoon.png", "Step 6/Phase 6 Goa Monsoon Clouds", true)
-	_check_image_transparent_and_loaded("res://assets/modes/indian_roadways/maps/optional/map_03/backgrounds/sky/clouds_kerala_monsoon.png", "Phase 6 Kerala Monsoon Clouds", true)
+	_check_image_transparent_and_loaded("res://assets/modes/indian_roadways/maps/optional/map_02/backgrounds/sky/clouds_goa_monsoon.png", "Phase 6 Kerala Monsoon Clouds", true)
 	_check_image_transparent_and_loaded("res://assets/modes/indian_roadways/maps/optional/map_05/backgrounds/sky/clouds_gujarat.png", "Step 15/Phase 6 Gujarat Clouds", true)
 
 	# 2. Registry & Helper static checks (Steps 2, 16, 18, 20, 24)

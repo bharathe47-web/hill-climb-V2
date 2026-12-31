@@ -165,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # =========================================================================
 
 const WOOD_PAUSE_DIR := "res://assets/ui/pause_wood/"
-const WOOD_PAUSE_FONT: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const WOOD_PAUSE_FONT: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 ## Source-pixel geometry of pause_panel.png (537x527): plank slots incl. outline.
 const WOOD_PANEL_SRC := Vector2(537.0, 527.0)
 const WOOD_SLOTS_TOP := 150.0

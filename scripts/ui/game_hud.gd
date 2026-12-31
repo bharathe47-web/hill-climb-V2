@@ -28,7 +28,7 @@ const ShieldTimerRingClass = preload("res://scripts/ui/survival/ShieldTimerRing.
 
 # --- Survival wooden HUD skin (applied ONLY in HUDMode.SURVIVAL; Endless uses HUD.tscn + HUDController.gd) ---
 const SKIN_DIR := "res://assets/ui/survival_hud/"
-const SKIN_FONT: FontFile = preload("res://assets/fonts/Kenney_Future.ttf")
+const SKIN_FONT: FontFile = preload("res://assets/garage/05_ui/fonts/Kenney_Future.ttf")
 const SKIN_YELLOW := Color(1.0, 0.84, 0.16)
 const SKIN_WHITE := Color(1.0, 0.98, 0.93)
 const SKIN_OUTLINE := Color(0.17, 0.08, 0.02)

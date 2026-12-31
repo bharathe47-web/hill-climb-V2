@@ -1145,10 +1145,10 @@ func _spawn_roadside_props() -> void:
 		return true
 
 	# 2. Warning signs handled by IndianRoadSignBoard.spawn_route_signage
-	var tex_barricade := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_road_barricade_yellow_black.png")
-	var tex_cone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_traffic_cone.png")
-	var tex_guardrail := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_guardrail_concrete.png")
-	var tex_milestone := _load_tex("res://assets/modes/indian_roadways/common/roads/visual_upgrade_v2/indian_roadside_milestone_km.png")
+	var tex_barricade := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_road_barricade_yellow_black.png")
+	var tex_cone := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_traffic_cone.png")
+	var tex_guardrail := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_guardrail_concrete.png")
+	var tex_milestone := _load_tex("res://assets/modes/indian_roadways/common/roads/indian_roadside_milestone_km.png")
 
 	# 3. Small roadwork barricades & traffic cones removed per gameplay update
 
