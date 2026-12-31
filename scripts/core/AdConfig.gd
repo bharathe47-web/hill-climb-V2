@@ -45,8 +45,9 @@ static func is_production_configured() -> bool:
 		and not PRODUCTION_REWARDED_ID.is_empty()
 	)
 
+## Release builds also show Google's test ads until the real IDs above are filled in and enabled.
 static func use_test_ads() -> bool:
-	return OS.is_debug_build()
+	return OS.is_debug_build() or not is_production_configured()
 
 static func are_ads_enabled() -> bool:
 	return use_test_ads() or is_production_configured()
